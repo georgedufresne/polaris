@@ -1,0 +1,19 @@
+#!/bin/bash -l
+#SBATCH --job-name=gcv7_gen
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=8G
+#SBATCH --time=06:00:00
+# W v1.4 (age head v7) isochrones for CLUSTER (47tuc | m15) from runs_$CLUSTER.txt (or RUNLIST): task k = array index +
+# OFFSET of NT takes list lines k+1, k+1+NT, ... -> gen_gc_iso.py (existing complete outputs are skipped).
+# Python: the home conda env (torch 2.8.0, zuko 1.2.0); outputs are checked afterwards (driver.sh), since a lapsed
+# Kerberos ticket can make a home-env job fail silently (memory: home-conda-env-silent-age-gaps).
+#   sbatch --account=physics --array=0-39 --export=ALL,CLUSTER=47tuc,NT=45,OFFSET=0 gen_gc.batch
+G=/dartfs-hpc/scratch/f007058/emul_W14/gc_v7
+PY=/dartfs-hpc/rc/home/8/f007058/.conda/envs/fidanka-env/bin/python
+export OMP_NUM_THREADS=4
+K=$((SLURM_ARRAY_TASK_ID + ${OFFSET:?}))
+RUNS=$(awk -v n=${NT:?} -v i=$K '(NR-1) % n == i' ${RUNLIST:-$G/runs_${CLUSTER:?}.txt} | tr '\n' ' ')
+echo "task $K of $NT ($CLUSTER) -> $(echo $RUNS | wc -w) runs  $(date '+%F %T')"
+$PY $G/gen_gc_iso.py --cluster $CLUSTER $RUNS
+echo "done $(date '+%F %T')"
