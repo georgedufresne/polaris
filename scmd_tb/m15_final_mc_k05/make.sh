@@ -1,11 +1,11 @@
 #!/bin/bash
-# DSEP4 Monte Carlo-on fit (m15_final_mc_refined) restricted to the KTTAU 0/5 runs that W v1.4 can emulate (W's training has only
+# DSEP4 Monte Carlo-on fit (m15_final_mc_refined) restricted to the 338 KTTAU 0/5 runs of the W v7 fit (../m15_final_W14v7/runs.txt; run 10029 left out there) (W's training has only
 # KTTAU 0 and 5), as the like-for-like baseline for the W v7 fit (2026-11-28). The rows of those runs and the fit's own
 # bootstrap null are copied; statistics as production: whole grid and the box.
 PY=/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python
 B=/dartfs-hpc/scratch/f007058/scmd_tb
 O=$B/m15_final_mc_k05; R=$B/m15_final_mc_refined
-cp /dartfs-hpc/scratch/f007058/emul_W14/gc_v7/runs_m15.txt $O/runs.txt
+cp $B/m15_final_W14v7/runs.txt $O/runs.txt
 cp $R/bootstrap_2d_ks_results.csv $R/setup.json $O/; cp $R/bootstrap/cell.json $O/bootstrap/
 $PY - <<PYEOF || exit 1
 import pandas as pd, numpy as np

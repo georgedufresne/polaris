@@ -89,3 +89,39 @@ only the isochrones change.
 - 47 Tuc: D17 = mu 13.15-13.45, E 0-0.05.
 - M15: D17 is 47 Tuc's box, so M15 uses Ying's own M15 prior, mu 15.3-15.6, E 0.08-0.15 (`_yingbox`), as
   `scmd_tb/m15_final_mc_refined` did.
+
+## Progress and issues (2026-11-30)
+
+**Isochrones** (done 2026-11-28 20:27).
+- Every run is complete: 692/692 for 47 Tuc with 61 ages, 339/339 for M15 with 71.
+- `check_iso.py` flagged truncated ages: 9 in 9 runs for 47 Tuc, 30 in 24 runs for M15 (`truncated_<cluster>.tsv`).
+
+**47 Tuc** (`scmd_tb/tuc_final_W14v7`).
+- The grid took 24 h, 2026-11-28 20:31 to 2026-11-29 20:33.
+- Five runs had failed grid units, so refinement could not finish them and `run.sh` stopped at the merge:
+  - 10027: empty ridge trace, as run 10128 of `tuc_final_mc_indeperr`;
+  - 10076 and 10426: NaN magnitudes. W's RGB-tip points (log g < -0.34, log Teff < 3.40) are outside the BC table, and
+    hundreds of near-equal tip masses let the mass interpolation hit them;
+  - 10732 and 10831: claimed units that never finished, in runs with a truncated age near 13.4 Gyr.
+- All five are poor DSEP4 fits (best KS 0.039-0.21; scaled cut 0.0175).
+- **Fix:** they are left out, with no code change.
+  - `runs.txt` now has 687 runs; the 692 are in `runs_692.txt`.
+  - `tuc_final_mc_k05` was rebuilt on the same 687 runs and is unchanged: strict 11.21, strict_D17 11.72. The 692-run
+    version is `tuc_final_mc_k05_692`.
+  - `resume.sh` runs from the merge on.
+- **Merge:** best KS 0.00857 on the grid, 0.00795 refined. The DSEP4 best was 0.00891.
+- **Bootstrap cell:** run 10005, 11.6 Gyr, mu 13.41, E 0.027.
+
+**M15** (`scmd_tb/m15_final_W14v7`).
+- The grid started early, 2026-11-29 22:05 to 2026-11-30 04:55, because its wait ended when the 47 Tuc driver
+  stopped.
+- One failed unit, 10029_8.9-9.7: NaN magnitudes, as above. DSEP4 best KS 0.0264.
+- 17 refinement tasks had logged "end" but stayed RUNNING (spank-auks crash at exit). They were cancelled
+  (`zombies_cancelled.txt`), and `run.sh` then stopped at the merge.
+- **Fix:** 10029 is left out (338 runs; `runs_339.txt` kept).
+  - `m15_final_mc_k05` was rebuilt on 338 runs and is unchanged: strict 13.71 +/- 0.45, scaled 13.75. The 339-run
+    version is `m15_final_mc_k05_339`.
+  - `resume.sh` runs from the merge on, after the 47 Tuc bootstrap.
+
+**Final table:** `finish.sh` (log `finish.log`) writes `compare_W14v7.txt` once both resumes log "all done". The
+`compare_W14v7.txt` from `driver.sh` was empty.
