@@ -125,3 +125,46 @@ only the isochrones change.
 
 **Final table:** `finish.sh` (log `finish.log`) writes `compare_W14v7.txt` once both resumes log "all done". The
 `compare_W14v7.txt` from `driver.sh` was empty.
+
+## Results (2026-11-30 14:41; `compare_W14v7.txt`, `../../scmd_tb/{tuc,m15}_final_W14v7/resume.log`)
+
+**47 Tuc** (687 KTTAU 0/5 runs).
+- W best fit: KS 0.00795, 1.4σ above its null (run 10005, 11.6 Gyr, mu 13.41, E 0.027). The DSEP4 best on these runs
+  is 0.00891 (2.0σ).
+
+| posterior (Gyr) | DSEP4, all 996 runs | DSEP4, same 687 runs | W v1.4 + age head v7 |
+|---|---|---|---|
+| strict | 11.20 +/- 0.84 (30 runs) | 11.21 +/- 0.84 (29) | 11.64 +/- 0.73 (42) |
+| **strict_D17** | 11.72 +/- 0.66 (17) | 11.72 +/- 0.66 (17) | **11.87 +/- 0.61 (36)** |
+| shifted_D17 | 11.72 +/- 0.68 | 11.76 +/- 0.69 | 12.00 +/- 0.76 |
+| scaled_D17 | 11.83 +/- 0.76 | 11.87 +/- 0.77 | 12.05 +/- 0.83 |
+
+- Other parameters, W strict_D17: [Fe/H] -0.743, mu 13.383, E 0.0245. DSEP4: -0.752, 13.390, 0.020.
+- In the D17 box, W is 0.15 Gyr older than DSEP4 on the same runs; Ying's 2D KS is 11.76.
+
+**M15** (338 runs). The W fit runs into the grid edges, so its posteriors are not usable.
+
+- Best fit at each age (σ above each fit's own null):
+
+| age (Gyr) | 12.0 | 13.0 | 13.5 | 14.0 | 14.5 | 15.0 (top of grid) |
+|---|---|---|---|---|---|---|
+| DSEP4, same runs | 3.9σ (E 0.072, mu 15.56) | 2.5σ (0.057, 15.45) | 2.7σ (0.050, 15.42) | 2.8σ (0.057, 15.49) | 2.8σ (0.087, 15.55) | 3.6σ (0.061, 15.31) |
+| W v7 | 3.9σ (0.081, 15.54) | 4.0σ (0.044, 15.38) | 3.0σ (0.037, 15.32) | 2.4σ (0.031, 15.31) | 2.7σ (0.030, 15.30) | 2.2σ (0.027, 15.36) |
+
+- The W minimum moves steadily older with lower E and smaller mu. It ends at the top of the age grid (15.0 Gyr) and
+  the bottom of the distance grid (15.30), with E about 0.03, well below Ying's prior (0.08-0.15) and our DSEP4 fit
+  (0.062).
+- W strict over the whole grid gives 14.60 +/- 0.40, but this is truncated by the grid.
+- Inside Ying's box (E >= 0.08), no W fit passes 3σ (best 3.7σ). Box shifted gives 12.83 +/- 1.30 and scaled
+  13.01 +/- 1.03: broad, and pulled to the young end.
+- **Why** (`colour_offsets.py`, `logs/colour_offsets.out`: W v7 minus DSEP4, 25 runs, mmag):
+  - M15 at 13.5 Gyr: main sequence -6 (M606 4.5) and -5 (5.5); turn-off +2; subgiant branch +3. 47 Tuc at 12 Gyr:
+    every offset within 3 mmag.
+  - So the M15 isochrones differ by under 10 mmag, but the main-sequence-to-subgiant colour span grows. M15's fit
+    valley is flat along the age-E-mu degeneracy (the DSEP4 fit is within 0.3σ from 13.0 to 14.5 Gyr), and that span
+    change slides the W minimum along it to the grid corner.
+  - So M15's age is sensitive to isochrone shape at the few-mmag level, consistent with the per-run ±1 Gyr spread of
+    `../../scmd_tb/m15_ying_isochrones`.
+- **Possible next steps** (not run):
+  - extend the M15 grid to older ages and smaller mu, to see where W's unconstrained minimum lies;
+  - impose a reddening prior.
