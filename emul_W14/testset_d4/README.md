@@ -30,7 +30,9 @@ metallicity and physics on a Sobol sequence, as a test set for the emulator. The
   - These three are dsepX's defaults (`parmin.f` DATA statement), the code of W's training grid.
   - DSEP4 defaults them to false, so our M15/47 Tuc DSEP4 grids ran without them.
 - **Binary** `dsep4_blouin/`: DSEP4 HEAD (`~/dsep4`, src unmodified; the production binary has the same md5 as
-  `~/dsep4/bin/dsep`) with one change in `src/mread.f90`. `~/dsep4` itself is untouched.
+  `~/dsep4/bin/dsep`) with two changes: `src/mread.f90` (below) and `src/main.f90` (the Monte Carlo stop at
+  log(L_3alpha/L) = -1.9, see Isochrones). The originals are kept as `dsep4_blouin/*.orig`, and `~/dsep4` itself is
+  untouched.
   - `mread` stopped on any negative cocoef, a check meant for the Hubbard multiplier.
   - Under LBlouin20, cocoef is a perturbation in [-1, 1] (`mainopac.f90`), as in dsepX, which has no check. The check
     now applies only without LBlouin20, and under LBlouin20 |cocoef| <= 1 is required.
@@ -82,8 +84,32 @@ Building it on the 47 Tuc run 10002 tracks (`proto/`) exposed four problems with
    does not reach the last EEP. That removed the 0.6-0.8 Msun tracks, which end on the main sequence only because of
    the age limit.
    - `very_low_mass_limit` (iso only) is set per set to the heaviest track that ran to the age limit.
-4. **The -2 rung.** Most giants reach the -4 rung (1017) but not -2 (1055) before the helium flash.
-   - Isochrones end at EEP 1017, just below the tip.
+4. **The RGB tip.** pyeep 1.4 puts EEP 1055 at log(L_He/L) = -2. DSEP's Monte Carlo branch stops a giant at exactly
+   that point ("triple-alpha luminosity reached 1% of total").
+   - **Change (2026-12-02, at the user's request):** the test-set binary stops at log(L_3alpha/L) = -1.9 (1.26 %)
+     instead (`dsep4_blouin/src/main.f90`; the log line keeps the original text), so every giant passes -2 and pyeep
+     finds the tip by itself.
+   - Test (`validate/validate_tip19.sbatch`, `validate/tip19/`):
+     - set 30000 at 1.0 Msun is bit-identical to the 1 % track for all its 8,413 models, then runs 4 more across -2
+       to -1.885;
+     - set 30047 ([Fe/H] -2.48) at 0.8 Msun crosses -2 two models before the end;
+     - the tip luminosity is unchanged (log L 3.4020 vs 3.4019).
+   - The grid restarted 2026-12-02 15:33 with this binary.
+   - The relabelling below stays only as a fallback; it acts only on a track whose last model is below -2.
+   - The first grid round with the 1 % stop (273 tracks by 15:00) is set aside in `try_1pct/`: tracks, claims, logs,
+     the driver log and the leftover work directories of the cancelled runs.
+   - The last saved model lands a hair above or below -2 by chance: -1.995 to -2.020 in the prototype, where pyeep found
+     the tip in only 4 of 17 giants.
+   - The final model is the brightest point of every such track, so the builder sets its log_LHe to log_L - 2 when the
+     track stopped within 0.05 dex below -2 with a He core >= 0.40 Msun. That places EEP 1055 on it and changes
+     nothing else.
+   - Isochrones now run to the tip.
+   - A first version cut the isochrones at EEP 1017 instead. That cut was also wrong below 1017: without the 1055
+     primary, pyeep spaces the giant-branch EEPs differently. On the 0.85 Msun track EEP 908 sat at log L 1.65 instead
+     of 2.93, and the last 17 EEPs jumped 0.6 dex. With the tip set, the giant branch is evenly sampled, as in W's
+     training tracks.
+   - The prototype tip build checks out: 131 ages, 708-841 points, all to EEP 1055. Its 14 Gyr isochrone at EEP 908
+     (log L 2.934) matches the bracketing 0.85/0.90 Msun tracks.
 
 **Interpolation.** "cubic" (default), as in Dotter (2016) and MIST: Steffen monotonic cubic, smoothing, PAV. pyeep
 1.4's shipped linear settings are available with `--interp linear`. The two gave the same point counts on the
@@ -98,7 +124,7 @@ prototype.
 **Lower limit.** Stars below about 0.36 Msun do not pass X_c/X_c(ZAMS) = 0.95 within the age limit, so they have no EEP
 after the ZAMS and the isochrones start near 0.36 Msun. W's own training has no real tracks below about 0.35 Msun.
 
-**Output:** `iso/<set>/isochrones.txt` (MIST format), `checks.json` and `build.log`. `build_iso.sbatch` runs an array
+**Output:** `iso/<set>/isochrones.txt` (MIST format, ZAMS region to the RGB tip), `checks.json` and `build.log`. `build_iso.sbatch` runs an array
 of 100 builds, at most 60 at a time with 4 CPUs each.
 
 ## Summary

@@ -9,7 +9,7 @@
 E=/dartfs-hpc/scratch/f007058/emul_W14/testset_d4
 export HOME=/dartfs-hpc/scratch/f007058 LD_LIBRARY_PATH=
 TASK=$1; DEADLINE=$2; MINLEFT=$(( ${MINLEFT_H:-1} * 3600 ))
-cd $E
+cd $E && mkdir -p claims logs/mass tracks   # claims/ must exist: mkdir claims/<unit> is the lock
 nlines() { zcat "$1" 2>/dev/null | wc -l; }
 at_tip() { zcat "$1" 2>/dev/null | awk 'NF>20{l=$0} END{split(l,a); exit !(a[4]+0 >= 0.40 && a[6]+0 >= 3.0)}'; }
 echo "worker $TASK on $(hostname) start $(date '+%F %T')"

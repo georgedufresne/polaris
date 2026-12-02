@@ -23,9 +23,13 @@ Replaces the bash/heredoc builders (tuc_dsep4_batch/build_tuc_d4_iso.sh, scmd_tb
   complete for their age, so very_low_mass_limit (&iso_controls only) is set per set to the heaviest track whose last
   model is within 1 % of the age limit (--age-limit, default 21 Gyr; 18 Gyr for the old 47 Tuc runs). Without it the
   0.6-0.8 Msun tracks were dropped and the isochrones lost their upper main sequence above about 7 Gyr;
-- isochrones end at EEP 1017, the log(L_He/L) = -4 rung just below the RGB tip (set_max_eep_number, MAX_EEP): most DSEP4
-  giants stop at the helium flash before reaching the -2 rung (EEP 1055), so 1055 alternates between neighbouring
-  tracks and would make the same holes;
+- the RGB tip: pyeep 1.4 puts EEP 1055 at log(L_He/L) = -2, and DSEP's Monte Carlo branch stops a giant at exactly that
+  point ("triple-alpha luminosity reached 1% of total"). The last saved model lands a hair above or below -2 by chance
+  (47 Tuc prototype: -1.995 to -2.020), so pyeep found the tip in only 4 of 17 giants. For a track that ended this way
+  (final log(L_He/L) within TIP_WINDOW = 0.05 dex below -2, He core >= 0.40 Msun) the final model's log_LHe is set to
+  log_L - 2 (+1e-9), which places EEP 1055 on it; nothing else changes (the final model is the brightest point of every
+  such track). Isochrones then run to the tip (MAX_EEP = 1055). Earlier versions stopped at EEP 1017, 0.026 dex in
+  log L below the tip;
 - checks written next to the output (checks.json) instead of a patch step: per age, the number of points, the EEP range,
   the lowest and highest initial mass, monotonic mass, the largest jump between neighbouring points in (log Teff,
   log L), and whether the isochrone reaches the RGB (max log L > 2).
@@ -53,7 +57,8 @@ GETZ = "/dartfs-hpc/scratch/f007058/M15/dsep4/env/run/gs98getz"
 ISO_COLS = ("initial_mass", "log_Teff", "log_L")
 
 
-MAX_EEP = 1017
+MAX_EEP = 1055
+TIP_WINDOW = 0.05
 
 
 def nml_with(interp, vlm):
@@ -98,7 +103,7 @@ def read_iso(path):
 
 def fix_dsep4_lum(path):
     """Rewrite a DSEP4 MESA-format history with log_LH and log_LHe as log10 of the linear values DSEP4 writes there.
-    Returns (rows, max linear L_H, max linear L_He, final age in years)."""
+    Returns (rows, max linear L_H, max linear L_He, final age in years, tip set on the last model)."""
     lines = open(path).read().split("\n")
     names = lines[5].split()
     iH, iHe = names.index("log_LH"), names.index("log_LHe")
@@ -108,10 +113,15 @@ def fix_dsep4_lum(path):
     for i in (iH, iHe):
         x = a[:, i]
         a[:, i] = np.where(x > 0, np.log10(np.where(x > 0, x, 1.0)), -99.0)
+    iL, ihc = names.index("log_L"), names.index("he_core_mass")
+    r = a[-1, iHe] - a[-1, iL]
+    tip = bool(a[-1, ihc] >= 0.40 and -2.0 - TIP_WINDOW <= r < -2.0)
+    if tip:                                                 # stopped by DSEP's 1% rule just short of -2: EEP 1055 here
+        a[-1, iHe] = a[-1, iL] - 2.0 + 1e-9
     with open(path, "w") as fh:
         fh.write("\n".join(lines[:6]) + "\n")
         np.savetxt(fh, a, fmt="%32.16E", delimiter="")
-    return len(a), mh, mhe, age_end
+    return len(a), mh, mhe, age_end, tip
 
 
 def eep_ends(eepdir):
@@ -199,7 +209,8 @@ def main():
     say(f"tracks that reached the age limit ({a.age_limit} Gyr): {len(aged)}, heaviest {max(aged) if aged else None}; "
         f"very_low_mass_limit (iso) = {vlm:.4f}")
     say(f"log_LH/log_LHe converted from DSEP4's linear values in {len(fixed)} histories (max linear L_H "
-        f"{max(x[1] for x in fixed):.3g}, L_He {max(x[2] for x in fixed):.3g} Lsun)")
+        f"{max(x[1] for x in fixed):.3g}, L_He {max(x[2] for x in fixed):.3g} Lsun); RGB tip set on the last model of "
+        f"{sum(x[4] for x in fixed)} tracks that stopped within {TIP_WINDOW} dex below log(L_He/L) = -2")
     vals = [l.split()[0] for l in open(var) if l.strip()]
     feh, y, afe = float(vals[0]), float(vals[1]), float(vals[2])
     z = float(subprocess.run([GETZ, f"{feh:.6f}", f"{afe:.6f}"], capture_output=True, text=True).stdout)
