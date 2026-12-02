@@ -1,0 +1,98 @@
+# testset_d4: a DSEP4 isochrone test set for the W emulator (2026-12-02)
+
+**Purpose.** The user asked for 100 isochrone sets spanning 1-14 Gyr, made with DSEP4 with the physics on, ranging in
+metallicity and physics on a Sobol sequence, as a test set for the emulator. The isochrone code was to be refreshed.
+
+## Physics sets (`sobol_params.py` -> `var/var.<set>`, `params.csv`, `logs/sobol_params.out`)
+
+- **Sampling:** 100 sets, numbered 30000-30099, from a scrambled Sobol sequence in 23 dimensions (seed 20261202).
+  - The dimensions are the 21 Monte Carlo inputs plus [alpha/Fe] and KTTAU.
+  - Sets are the first 100 points of a 256-point sequence with Z <= 0.06; 6 points were skipped.
+- **Distributions** are those of W's training grid (`DSEE_labels.h5` of the dsepX Monte Carlo grid). Details are in
+  the script's docstring:
+  - uniform over the training ranges for mixing length, the two diffusion factors, the two overshoots, low-T opacity,
+    conductive opacity (-1..1), y_prim and dY/dZ;
+  - [Fe/H] uniform from -2.5 to +0.45;
+  - normal, truncated at 2σ, for the nuclear rates, high-T opacity, triple-alpha, C12+He4 and plasma neutrinos;
+  - [alpha/Fe] in {-0.2, 0, 0.2, 0.4, 0.6, 0.8} (17-18 sets each, 13 at 0.8); KTTAU in {0, 5} (51/49).
+- **Helium:** Y = y_prim + dY/dZ x Z, with Z from the DSEP4 runner's gs98getz.
+- **Coverage:**
+  - every continuous input fills all 10 deciles (6-13 sets per decile);
+  - the centred L2 discrepancy is 1.30, against 1.63 for random points;
+  - Z runs from 0.0001 to 0.054 and Y from 0.244 to 0.368.
+- **Comparing with W:** W's grid computed Z with Martin's gs98getz (1.121 x ours). Feed W
+  [Fe/H]_W = getz^-1(getz([Fe/H]) / 1.121), as `../gc_v7` does.
+
+## DSEP4 set-up
+
+- **Namelists** `nml/`: `M15/dsep4/env/nml_mc` (LMonteCarlo=.TRUE. for every [alpha/Fe]), plus LBlouin20, LHS16 and
+  LdeBoer17 = .TRUE. in `phys1.low`, `phys1medm` and `physhighm`.
+  - These three are dsepX's defaults (`parmin.f` DATA statement), the code of W's training grid.
+  - DSEP4 defaults them to false, so our M15/47 Tuc DSEP4 grids ran without them.
+- **Binary** `dsep4_blouin/`: DSEP4 HEAD (`~/dsep4`, src unmodified; the production binary has the same md5 as
+  `~/dsep4/bin/dsep`) with one change in `src/mread.f90`. `~/dsep4` itself is untouched.
+  - `mread` stopped on any negative cocoef, a check meant for the Hubbard multiplier.
+  - Under LBlouin20, cocoef is a perturbation in [-1, 1] (`mainopac.f90`), as in dsepX, which has no check. The check
+    now applies only without LBlouin20, and under LBlouin20 |cocoef| <= 1 is required.
+  - Built with `build.sbatch` (cmake, as `~/dsep4/CLAUDE.md`); it loads its own `libfree_eos.so.1`.
+- **Runner** `run_one.sh`: a copy of `tuc_dsep4_batch/run_tuc_dsep4_one_scratch.sh`. Its changes: the var file, the
+  binary, the namelists, endage 21 Gyr (as `runmc_DSEE.sh`; 47 Tuc used 18) and the directories.
+  - `PROG`, `NML`, `VARDIR` and `STOREBASE` override for validation.
+- **Validation** (`validate/validate.sbatch`, `logs/validate_11279552_*.out`):
+  - The production and patched binaries on the same inputs (47 Tuc var 10002, 1.0 Msun, production namelists) print
+    identical models step by step (final track comparison: see below).
+  - Set 30000 at 1.0 Msun (cocoef -0.62, LBlouin20 on) runs cleanly in 12 min. It logs "triple-alpha luminosity
+    reached 1% of total" and ends at the helium flash (He core 0.481 Msun, log L 3.40, L_He/L = 0.01).
+
+## Tracks (`make_units.py`, `worker.sh`, `worker.sbatch`, `driver.sh`)
+
+- **Masses:** 80 per set, 0.20-3.00 Msun (`masses.txt`): 0.20-0.48 in 0.04, 0.50-0.98 in 0.02, 1.000-1.600 in
+  0.025, 1.65-2.40 in 0.05, 2.5-3.0 in 0.1. The grid is dense where the turn-off masses of 1-14 Gyr lie. 8,000
+  tracks, about 1,430 CPU-h expected.
+- **Order:** the longest first (timings from the 47 Tuc logs).
+- **Workers:** they claim units with mkdir and use the 47 Tuc grid's retry rules (a helium-flash crash after the tip is
+  kept; any other failure is rerun from the mass-dependent seed and the longer track kept). Outcomes go to
+  `tracks/<set>/status/<mass>.txt`.
+
+## Isochrones: the refreshed builder (`build_iso.py`)
+
+**What it uses.** pyeep 1.4 from isochrone-toolbox `origin/main` 8dfe850, exported read-only into
+`isochrone-toolbox_8dfe850/`. That is W v1.4's EEP definition: ZAMS 202, the X_c ladder, TAMS 454, RGBBase 626,
+log(L_He/L) = -4 at 1017 and -2 at 1055.
+
+Building it on the 47 Tuc run 10002 tracks (`proto/`) exposed four problems with the old recipe:
+
+1. **DSEP4 history columns.** DSEP4 writes the linear hydrogen- and helium-burning luminosities (`hlum`, `helum` in
+   Lsun; `src/wrtout.f90`) under the names `log_LH` and `log_LHe`.
+   - pyeep 1.4 places its helium rungs from these, so every EEP track stopped at the TAMS.
+   - The builder converts them to log10 (values <= 0 become -99).
+   - This is a labelling bug in DSEP4's output, not in its physics.
+2. **Holes in mass.** Tracks that end early (0.56 Msun at EEP 246 between 0.52 and 0.60) broke Dotter's method, which
+   needs the tracks at each EEP to be contiguous in mass. This is why the old builders needed `patch_lower_ms.py`.
+   - A track ending below both its neighbours is dropped.
+3. **Incomplete-track rule.** pyeep, like MIST's `make_iso`, drops any track above `very_low_mass_limit` (0.5) that
+   does not reach the last EEP. That removed the 0.6-0.8 Msun tracks, which end on the main sequence only because of
+   the age limit.
+   - `very_low_mass_limit` (iso only) is set per set to the heaviest track that ran to the age limit.
+4. **The -2 rung.** Most giants reach the -4 rung (1017) but not -2 (1055) before the helium flash.
+   - Isochrones end at EEP 1017, just below the tip.
+
+**Interpolation.** "cubic" (default), as in Dotter (2016) and MIST: Steffen monotonic cubic, smoothing, PAV. pyeep
+1.4's shipped linear settings are available with `--interp linear`. The two gave the same point counts on the
+prototype.
+
+**Prototype result** (47 Tuc tracks, 37 masses, 18 Gyr endage):
+- all 131 ages run from about 0.36 Msun to EEP 1017, with 670-803 points, monotonic in mass;
+- no EEP gaps up to 6.2 Gyr;
+- a few small lower main-sequence gaps above 7 Gyr, from that grid's 0.04 Msun spacing and 18 Gyr endage. The test set
+  uses 0.02 and 21 Gyr.
+
+**Lower limit.** Stars below about 0.36 Msun do not pass X_c/X_c(ZAMS) = 0.95 within the age limit, so they have no EEP
+after the ZAMS and the isochrones start near 0.36 Msun. W's own training has no real tracks below about 0.35 Msun.
+
+**Output:** `iso/<set>/isochrones.txt` (MIST format), `checks.json` and `build.log`. `build_iso.sbatch` runs an array
+of 100 builds, at most 60 at a time with 4 CPUs each.
+
+## Summary
+
+`summarize.py` writes `summary.txt` and `summary.csv`: track outcomes and isochrone checks per set.

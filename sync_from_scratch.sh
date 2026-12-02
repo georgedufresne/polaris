@@ -12,7 +12,7 @@ rsync -rlt -m --max-size=1M \
   --exclude='/envs/' --exclude='/.cache/' --exclude='/.config/' --exclude='/isochrone-toolbox/' \
   --exclude='/repository-instructions-main/' --exclude='/Files_from_Martin/' --exclude='/storage_survey/' \
   --exclude='/sCMD_*/' --exclude='/Isochrones_*/' --exclude='/Tracks_*/' --exclude='/plots_for_2d_*/' --exclude='/47Tuc_iso/' \
-  --exclude='/emul_W14/CONF1DENCE-W_*/' --exclude='/M15/zenodo_ying2025/' --exclude='/M15/iso_*/' --exclude='/M15/tracks_*/' \
+  --exclude='/emul_W14/CONF1DENCE-W_*/' --exclude='/emul_W14/*/isochrone-toolbox_*/' --exclude='/M15/zenodo_ying2025/' --exclude='/M15/iso_*/' --exclude='/M15/tracks_*/' \
   --exclude='*verbatim*' --exclude='units/' --exclude='claims/' --exclude='logs/' --exclude='logs_*/' \
   --exclude='/tuc_dsep4_batch/work/' --exclude='/M15/dsep4/work/' --exclude='/M15/dsep4/env/DSEPmisc/' \
   --exclude='/scmd_tb/tuc_iso*/[0-9]*/' --exclude='/scmd_tb/tuc_iso*/w[0-9]*/' \
