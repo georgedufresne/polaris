@@ -39,8 +39,11 @@ metallicity and physics on a Sobol sequence, as a test set for the emulator. The
   binary, the namelists, endage 21 Gyr (as `runmc_DSEE.sh`; 47 Tuc used 18) and the directories.
   - `PROG`, `NML`, `VARDIR` and `STOREBASE` override for validation.
 - **Validation** (`validate/validate.sbatch`, `logs/validate_11279552_*.out`):
-  - The production and patched binaries on the same inputs (47 Tuc var 10002, 1.0 Msun, production namelists) print
-    identical models step by step (final track comparison: see below).
+  - The production and patched binaries on the same inputs (47 Tuc var 10002, 1.0 Msun, production namelists) give
+    byte-identical track and isochrone files (md5 9bdc0a02 / f5e13e2d, 8,203 lines; `validate/prod`,
+    `validate/patched`).
+  - Those two runs did not copy their files at the end, because I edited `run_one.sh` (endage) while they were still
+    reading it. The files were recovered from their work directories. All grid workers started after the edit.
   - Set 30000 at 1.0 Msun (cocoef -0.62, LBlouin20 on) runs cleanly in 12 min. It logs "triple-alpha luminosity
     reached 1% of total" and ends at the helium flash (He core 0.481 Msun, log L 3.40, L_He/L = 0.01).
 
@@ -53,6 +56,11 @@ metallicity and physics on a Sobol sequence, as a test set for the emulator. The
 - **Workers:** they claim units with mkdir and use the 47 Tuc grid's retry rules (a helium-flash crash after the tip is
   kept; any other failure is rerun from the mass-dependent seed and the longer track kept). Outcomes go to
   `tracks/<set>/status/<mass>.txt`.
+
+**Start.**
+- The first worker round (2026-12-02 14:21) ran nothing: `claims/` did not exist, so every `mkdir claims/<unit>` lock
+  failed and each worker skipped all units within a minute.
+- After the directory was created, the driver's resubmission (14:36, 240 physics + 32 free) started the grid.
 
 ## Isochrones: the refreshed builder (`build_iso.py`)
 
