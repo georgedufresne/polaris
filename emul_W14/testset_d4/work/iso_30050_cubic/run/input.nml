@@ -1,0 +1,153 @@
+&track_controls
+
+!write the new tracks to the original EEP directory if true
+!otherwise you can specify an absolute path for each track in the input 
+output_to_eep_dir = .false.
+
+/
+
+&cmd_controls
+
+   BC_table_list = 'bc_table.list'
+
+   cmd_suffix = ''
+
+   extinction_Av = 0.0
+   extinction_Rv = 3.1
+
+   set_fixed_Fe_div_H = .false.
+   Fe_div_H = 0
+
+/
+
+
+&iso_controls
+
+   !if true and new_max_eep_number > 0 then isochrones 
+   !will stop at this EEP number regardless of how many 
+   !EEPs are in the .eep tracks
+   set_max_eep_number = .true.
+   new_max_eep_number = 1055
+
+   do_smooth = .true.
+
+   do_PAV = .true.
+
+   do_linear_interpolation = .false.
+
+   !the age-delta variable allows you to select tracks within a given range of age
+   !namely +
+
+   very_low_mass_limit = 0.6401
+
+/-log_age_delta for each EEP; only those within the limits will be
+   !considered for age-mass and mass-etc. interpolation
+   log_age_delta = 0.2
+
+   very_low_mass_limit=0.6
+
+   iso_debug = .true.
+
+/ !end of iso_controls namelist
+
+
+&eep_controls
+
+   eep_input_file = 'input_dsee_v14.eep'
+   do_he_star = .false.
+
+   !if making isochrones repeatedly from the same set of tracks, set to true
+   !this creates a binary track file that is read in much faster than text
+   make_bin_tracks = .false.
+
+   !include FSPS phases in EEPs and isochrones
+   do_phases = .false.
+
+   !set the WDCS primary EEP if center_gamma < center_gamma_limit
+   center_gamma_limit = 19
+
+   !set the CarbonBurn primary EEP if center_c12 < center_carbon_limit
+   center_carbon_limit = 0.05
+
+   !set star_type to high_mass_star if max(log_center_T) > this 
+   log_center_T_limit = 8.5 
+
+   !set star_type to high mass star if M_init >= this
+   high_mass_limit = 10.0 !Msun
+
+   !if Minit < this treat the last point in the track as the TAMS
+   !regardless of center h1
+   very_low_mass_limit = 0.7 !Msun
+
+   !weight the distance metric center Rho and T terms by central H
+   !suggested values
+   !weight_center_rho_T_by_Xc = .true.
+   !Tc_scale = 1d0
+   !Rhoc_scale = 1d0
+   !or if not weighting these terms
+   weight_center_rho_T_by_Xc = .false.
+   Tc_scale = 1d-2
+   Rhoc_scale = 1d-2
+
+   !suggested values
+   age_scale = 1d0
+   Teff_scale = 2.0d0
+   logL_scale = 2.0d0     !0.125 in input.nml: log L weighted like Teff here
+
+   !primary-EEP rules used for the DSEE/CONF1DENCE training grid.
+   !input.nml leaves all of these at the Fortran behaviour.
+   IAMS_Xc = 0.30d0                    !IAMS at central X = 0.30 (MIST) instead of 0.35
+   RGBTip_require_He_ignition = .true. !no RGB tip unless log(L_He/L_H) > He_ignition_log_ratio after TAMS
+   He_ignition_log_ratio = -3.0d0
+   RGBTip_take_later = .true.          !tip = the later of max log L and min log Teff
+   add_RGBBase = .true.                !RGBBase primary between TAMS and RGBTip (needs input_dsee.eep)
+   VLM_fallback_min_age = 2.09d10      !very-low-mass TAMS fallback only for runs that reached the 21 Gyr limit
+   merger_fallback = .false.           !no last-row TAMS for mergers
+
+   !the Xc/HeL ladder: PreMS, ZAMS, 11 rungs of Xc/Xc(ZAMS), TAMS, 5 rungs of
+   !log(L_He/L).  It replaces IAMS, RGBBase and RGBTip, so the four switches
+   !above that place those three do nothing while it is on.  Needs the 19
+   !primaries of input_dsee_ladder.eep.
+   xc_hel_ladder = .true.
+
+   !version 1.4 (the DSEE v1.4 tags). Needs the 17 primaries of input_dsee_v14.eep.
+   !Only two He rungs after the RGBBase: -10 (and -8, -6) sit too close to the
+   !knee -- -10 lands on it in ~6% of red giants, squeezing a whole interval
+   !between two models -- so the giant branch is RGBBase -> -4 -> -2 (the tip).
+   HeL_ladder = '-4.0, -2.0'
+   !RGBBase after the TAMS: the subgiant/giant knee (argmax of x - y on TAMS ->
+   !log(L_He/L) = -2, or the last row), kept only for a real red giant -- the run
+   !gets onto the giant branch, its He core is degenerate at the end
+   !(log rho_c - 1.5 log T_c >= -6.2), log L climbs >= 0.3 dex after the knee and
+   !He burning is still off there (log(L_He/L) < -10, a test, not a rung). Otherwise the track ends
+   !at the TAMS.
+   ladder_RGBBase = .true.
+   RGB_onto_branch_min = 0.25d0
+   RGB_climb_min = 0.3d0
+   RGB_knee_HeL_max = -10.0d0
+   RGB_degeneracy_min = -6.2d0
+
+   !secondary EEPs: arc length in the emulator's six outputs, normalised as the
+   !network sees them (CONF1DENCE DSEE_mcdsep_eep data_header / data_scale),
+   !weighted by curvature, w = min(sqrt(1 + (kappa/15)^2), 6); he_core_mass is
+   !smoothed along the track for the distance only (it moves in mesh-zone steps).
+   !The Teff/L/age/rho_c/T_c scales above are not used with this metric.
+   distance_metric = 'output_curvature'
+   metric_columns = 'log_Teff, log_g, log_L, log_R, center_he4, he_core_mass'
+   metric_lo = '3.0, -1.0, -3.0, -2.0, -2.0, 0.0'
+   metric_hi = '5.0,  5.5,  5.0,  4.0,  0.0, 1.0'
+   metric_log_columns = 'center_he4'
+   metric_smooth_columns = 'he_core_mass'
+   metric_smooth_sigma = 5.0d0
+   curvature_k0 = 15.0d0
+   curvature_cap = 6.0d0
+   curvature_ds = 1.0d-3
+   curvature_sigma_y = 3.0d0
+   curvature_sigma_k = 10.0d0
+
+   !join the primaries with a monotone C1 curve (PCHIP) from the ZAMS on, so
+   !the EEP spacing changes smoothly through every primary
+   smooth_eep_coordinate = .true.
+
+/ !end of eep_controls
+

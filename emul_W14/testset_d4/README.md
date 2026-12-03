@@ -204,3 +204,27 @@ is deterministic).
 | real numerical early stops | 510 | 348 near 1.0, 102 near 1.5, 51 near 2.0, 9 near 0.5 Msun |
 
 **Failures in total:** 1,268 start-up crashes + 510 early stops + 15 hung = 1,793 of 8,000 (22 %).
+
+## Package (2026-12-03): `package/testset_d4_isochrones_1-5-9-12-14Gyr.zip`
+
+**Contents:** the isochrones at 1, 5, 9, 12 and 14 Gyr that pass every check, with their sets' var files
+(`package_testset.py`; the package README source is `package_README.md`).
+
+**Selection** (`package_selection.csv`; per-set failures in `bad_masses.json`). An isochrone is included if all hold:
+- smooth, monotonic in mass, and running to the tip;
+- every track in its mass range complete;
+- within 0.005 dex in log Teff and 0.02 dex in log L of its own tracks on the main sequence.
+
+**Result:** 115 isochrones from 29 sets: 8 / 29 / 27 / 26 / 25 at 1 / 5 / 9 / 12 / 14 Gyr. Seven sets have all five
+ages.
+- Of the 270 "smooth to the tip" isochrones, 153 were interpolated across failed tracks and are left out.
+- The worst of those was 0.11 dex off in log L near the turn-off (set 30050, 9 Gyr, where the 0.78-0.82 Msun tracks
+  stopped early).
+
+**Monte Carlo check:** all 1,920 tracks of the 29 sets carry their var-file values in their DSEP iso headers. The 209
+exceptions are tracks of 30018, 30084 and 30091, whose ALPHAC is below DSEP4's 0.005 floor and was set to 0.
+
+**Overshoot floors:** dsepX switches core overshoot off below ALPHAC = 0.01, DSEP4 below 0.005. Packaged sets 30012 and
+30040 sit between the two floors.
+
+**Archive:** copied to `/dartfs-hpc/rc/lab/C/ChaboyerB/george/isochrones/` (`archive_log.tsv`, george/README.md).
