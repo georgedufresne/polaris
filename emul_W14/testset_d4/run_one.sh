@@ -7,6 +7,7 @@
 #  - namelists: /dartfs-hpc/scratch/f007058/emul_W14/testset_d4/nml (= M15/dsep4/env/nml_mc, LMonteCarlo=.TRUE. for every [a/Fe], + LBlouin20, LHS16 and
 #    LdeBoer17 = .TRUE. in phys1.low, phys1medm and physhighm, the dsepX physics of W's training grid);
 #  - work and output directories; endage 2.1D10 (21 Gyr, as W's training runs) instead of 1.8D10.
+# START=dsee (2026-12-03): pre-MS start of W's training runner (see below); DSEP_TIMEOUT: wall limit per run.
 # Usage: run_one.sh <set> T <mass*1000>. Exit 0 clean, 3 dsep crashed with a partial track (kept), 1 no track.
 #
 # script which automatically runs the Dartmouth stellar evolution code  
@@ -182,6 +183,10 @@ setupmix
 #Tadjust=$(awk "BEGIN {print 0.04724*$mixlen+3.52}") #Change March-1-2025
 Ladjust=$(awk "BEGIN {print 0.13141*$mixlen+1.375}") #Change March-2-2025
 Tadjust=$(awk "BEGIN {print 0.04724*$mixlen+3.525}") #Change March-2-2025
+if [ "${START:-}" = "dsee" ]; then   # testset_d4 retry (2026-12-03): the starting point of W's training runner
+  Ladjust=$(awk "BEGIN {print 0.13141*$mixlen+1.5197}")   # (Catherine/run/runmc_DSEE.sh), 0.145 dex brighter and
+  Tadjust=$(awk "BEGIN {print 0.04724*$mixlen+3.5936}")   # 0.069 dex hotter than the March-2025 values above
+fi
 
 #Original above
 
@@ -208,6 +213,9 @@ echo "mass = $mass"
     # START=massdep: mass-dependent pre-MS seed (the formula get_teff_lum computes
     # and then overrides with the mixing-length-only Ladjust/Tadjust). Used as a
     # retry when DSEP4 cannot converge on the standard seed.
+    if [ "${START:-}" = "custom" ]; then   # testset_d4 start-point scan (2026-12-03): TEFF0, LUM0 (log Teff, log L)
+      teff=${TEFF0:?}; lum=${LUM0:?}
+    fi
     if [ "${START:-}" = "massdep" ]; then
       if (( mass <= 390 )); then
         teff=$(awk "BEGIN {print 0.430 * $sumass + 3.410}")
@@ -244,7 +252,7 @@ echo "mass = $mass"
     ln -s $out/$fnameiso fort.37
 
     echo "about to start DSEP"
-    time $prog/dsep
+    time timeout ${DSEP_TIMEOUT:-0} $prog/dsep   # DSEP_TIMEOUT (e.g. 3h) only for retries; 0 = none
     rc_dsep=$?
     echo "dsep exit status $rc_dsep"
     gzip $out/$fname
@@ -252,6 +260,7 @@ echo "mass = $mass"
 
 #    mv $out/$fname.gz $storeoutput/.
  
+    mkdir -p $storeoutput && tail -n 80 fort.20 > $storeoutput/short_m$mprefix.txt 2>/dev/null   # testset_d4: keep the end of DSEP's short output (STOP reasons)
     rm fort.{11,12,13,35,19,20,22,37}
  
 done

@@ -130,3 +130,77 @@ of 100 builds, at most 60 at a time with 4 CPUs each.
 ## Summary
 
 `summarize.py` writes `summary.txt` and `summary.csv`: track outcomes and isochrone checks per set.
+
+## Track grid result and the start-up failures (2026-12-03)
+
+**Grid.**
+- 8,000 units finished by 2026-12-03 10:47.
+- 15 units hung: sets 30003, 30049 and 30094 at 1.525-1.70 Msun, ages 1.4-2.5 Gyr, near the end of the main
+  sequence; their logs stopped at 18:2x-18:5x on 12-02.
+  - These three sets are metal-rich (Z 0.033-0.054), helium-rich (Y 0.31-0.37), have mixing length 1.3-1.4 and
+    KTTAU 0.
+  - They were cancelled on 12-03, and their status files say `standard_rc=hung`.
+- 1,268 tracks produced nothing: an instant SIGSEGV at the same address with both seeds.
+  - The failures follow metallicity (Spearman -0.94 with Z per set) and rise with mass: 1-2 sets at 1.0-1.1 Msun,
+    25 at 1.6, 40 at 2.0, 72 at 3.0.
+  - They do not depend on the other inputs (|rho| <= 0.14).
+
+**First isochrone build** (driver 11:01, with those tracks missing): 66 sets with a failing age, 92 with EEP gaps. It
+is to be rebuilt after the retry.
+
+**Diagnosis** (debug build `dsep4_blouin/build_debug.sbatch`: `-g -fcheck=bounds`; `validate/debug_crash.sbatch`,
+set 30047 [Fe/H] -2.48 at 1.0 Msun):
+1. `starin.f90:180` read `hcomp(:, jcore)` with `jcore = 0`: the pre-MS polytrope from `newpoly` had no core
+   boundary.
+   - dsepX has the same code (F77, no bounds checks) and survives by accident.
+   - Fix in the copy: `jcore`/`jenv` are clamped to >= 1. A normal run stays bit-identical (`validate/clamp`:
+     set 30000 at 1.0 Msun, md5 45e18bfc, same as the grid track).
+2. After that, `eqrelv.f90:110` gets a NaN temperature index in the first iterations: the starting model itself is
+   bad.
+   - The runner's starting point (log L 0.13141 alpha_MLT + 1.375, log Teff 0.04724 alpha_MLT + 3.525, the
+     same for every mass and Z; "Change March-2-2025") is far to the cool side of the metal-poor Hayashi track.
+   - W's training runner (`runmc_DSEE.sh`) starts 0.145 dex brighter and 0.069 dex hotter. `START=dsee` is now in
+     `run_one.sh`. It got the 1.0 Msun case past start-up, but that run crashed after 40 s; 2.6 Msun still crashed
+     at once.
+   - A start-point scan (`validate/scan_start.sbatch`, `START=custom TEFF0/LUM0`) is testing log Teff 3.62-3.74 x
+     log L 1.6-2.8 at 1.0 and 2.6 Msun.
+
+**Other runner changes, all inactive unless set:** `DSEP_TIMEOUT` (wall limit per run, for retries) and the
+`START=dsee` / `START=custom` options. `worker.sh` takes `UNITS` (a unit list; `units_retry.txt` holds the 1,283
+failed units).
+
+**Start-point scan result** (set 30047, [Fe/H] -2.48; 20-min runs):
+- 2.6 Msun: every start with log Teff >= 3.66 and log L >= 2.0 (except 3.74/2.8) runs to the tip (0.277 Gyr).
+  log Teff 3.62 works only with log L 2.8, and 3.70 works at every log L.
+- 1.0 Msun: only log Teff 3.70 and 3.74 with log L 1.6 reach the tip (5.5 Gyr). Most other starts end cleanly
+  (exit 0) at about 3.8 Gyr, near core hydrogen exhaustion.
+
+**Second failure mode: clean early stops.**
+- From the first isochrone build's track ends: 1,191 tracks that the grid counted as successful end before the tip
+  although a lighter track of the same set reaches it.
+  - By last EEP: 692 at 454 (TAMS), 210 at 370, 115 at 339, 98 at 626, 40 at 1017.
+  - 90 sets; mostly 0.75-1.25 and 1.75-2.75 Msun.
+- Many DSEP4 error paths (convergence failures in eqrelv, kemcom and envint, atmosphere tables out of range, shell
+  array overflow) write to the short output (unit 20, `fort.20`) and `STOP` with exit status 0, which the runner reads
+  as success.
+- `run_one.sh` now keeps the last 80 lines of `fort.20` as `short_m<mass>.txt` next to each track.
+- `validate/early_rerun.sbatch` reruns 7 such tracks (`validate/early_sample.txt`) to read their stop reasons.
+
+**Early-stop reruns** (`validate/early/`, short outputs kept): the 7 reruns are bit-identical to the grid tracks (DSEP4
+is deterministic).
+- 30077 at 0.98 and 30028 at 1.35 Msun: near core hydrogen exhaustion the corrections diverge, then "LOG T OF 125.8
+  (9.87) OUT OF OPAL 95 TABLE RANGE" and STOP.
+- 30050 at 0.90 Msun: "EQRELV NON-CONV" with NaN, then STOP.
+- 30069 at 1.65 Msun: "CORRECTIONS EXCEEDED TOLERANCES" near the RGB tip (He core 0.456 Msun, log L 3.35).
+- 30071 at 1.85 Msun: core log T 8.97 beyond the OPAL table just before helium ignition (log L_He/L -2.59).
+- 30034 at 2.05 and 30087 at 2.5 Msun are complete: non-degenerate helium ignition (log L_He/L -1.83, He core 0.32-0.33,
+  log L 2.33). pyeep 1.4, like W's training tags, ends stars without a degenerate red giant branch at the TAMS.
+
+**All 1,191 early-ending tracks, classified from their last model:**
+
+| class | tracks | masses |
+|---|---|---|
+| complete (log(L_He/L) >= -2 at the end, i.e. EEP 454 by pyeep's rule, as in W's tags) | 681 | 2.0-3.0 Msun |
+| real numerical early stops | 510 | 348 near 1.0, 102 near 1.5, 51 near 2.0, 9 near 0.5 Msun |
+
+**Failures in total:** 1,268 start-up crashes + 510 early stops + 15 hung = 1,793 of 8,000 (22 %).

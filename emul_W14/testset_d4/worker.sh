@@ -40,5 +40,5 @@ while read -r S M; do
   fi
   echo "$M standard_rc=$c0 massdep_rc=$c1 kept=$used lines=$(nlines $trk) seconds=$(( $(date +%s) - t0 ))" > $T/status/$M.txt
   echo "  $S $M: standard_rc=$c0 massdep_rc=$c1 kept=$used $(( $(date +%s) - t0 ))s"
-done < units.txt
+done < ${UNITS:-units.txt}   # UNITS: another unit list (the 2026-12-03 retry: units_retry.txt)
 echo "worker $TASK finished $(date '+%F %T')"
