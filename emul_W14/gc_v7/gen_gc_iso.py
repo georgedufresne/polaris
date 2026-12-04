@@ -86,6 +86,9 @@ CLUSTERS = {
                   ages=(8.0, 14.0), outdir=f"{G}/iso_47tuc"),
     "m15": dict(vardir="/dartfs-hpc/scratch/f007058/M15/dsep4/var", prefix="varfeh-227.",
                 ages=(8.0, 15.0), outdir=f"{G}/iso_m15"),
+    # 2026-12-04: 1000 KTTAU 0/5 M15 sets (m15_1000/var, from M15/M15_var.tar with ALPHAC = 0 and deboercoef = 1 as
+    # the production files), ages 10-16 Gyr for the extended grid of scmd_tb/m15_final_W14v7_1000
+    "m15w1000": dict(vardir=f"{G}/m15_1000/var", prefix="varfeh-227.", ages=(10.0, 16.0), outdir=f"{G}/iso_m15w1000"),
 }
 PREFIX = "varfeh+031."
 

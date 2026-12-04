@@ -10,7 +10,7 @@ import numpy as np
 
 G = "/dartfs-hpc/scratch/f007058/emul_W14/gc_v7"
 cl = sys.argv[1]
-nexp = {"47tuc": 61, "m15": 71}[cl]
+nexp = {"47tuc": 61, "m15": 71, "m15w1000": 61}[cl]
 runs = open(f"{G}/runs_{cl}.txt").read().split()
 ok, bad, trunc = [], [], []
 for r in runs:
