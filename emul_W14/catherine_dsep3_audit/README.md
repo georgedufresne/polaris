@@ -68,3 +68,31 @@
 
 **Also note:** tracks stop at L_3alpha/L = 1%, the RGB-tip EEP itself, which is why pyeep misses the tip unless it is
 relabelled.
+
+## [Fe/H] -> Z in each grid's runner (checked 2026-12-06)
+
+Each runner computes `zz=$($rundir/gs98getz $feh $afe)` and `xx = 1 - zz - yy`. I checked each grid's isochrone or track
+header Z against both gs98getz builds.
+
+| grid | runner | gs98getz | header check |
+|---|---|---|---|
+| W training (DSEE) | `Catherine/run/runmc_DSEE.sh` | Martin's (`Catherine/run`, md5 ac629b17) | mc2418418: Z 4.1103e-4 = Martin's (ours 3.667e-4) |
+| Ying's runs | `Catherine/run/runmcying.sh` | Martin's | |
+| NGC 6791 OG | `~/mcdsep/run/runmc_2.sh` | ours (`~/mcdsep/run`, md5 ef636f35) | run 20000: Z 2.78910e-2 = ours (Martin's 3.127e-2) |
+| NGC 6791 New (DSEP3, physics on) | `~/mcdsep/run/runmc2_noco.sh` | ours | |
+| M15 DSEP4 | `M15/dsep4` runners, `env/run/gs98getz` | ours | run 10000: 1.34767e-4 = ours |
+| 47 Tuc DSEP4 | 47 Tuc runner, same gs98getz | ours | run 10000: 4.15115e-3 = ours |
+| DSEP4 test set | `testset_d4/run_one.sh` | ours | |
+
+**Against the standard Z/X = 0.023 convention** (Brian's; Z = (Z/X)(1 - Y)/(1 + Z/X), with gs98getz's own alpha factor):
+
+| case | ours | Martin's |
+|---|---|---|
+| NGC 6791 ([Fe/H] +0.30, Y 0.30) | +0.032 dex | +0.082 dex |
+| 47 Tuc (-0.75, alpha 0.4, Y 0.255) | +0.002 dex | +0.052 dex |
+| M15 (-2.30, alpha 0.4, Y 0.247) | -0.004 dex | +0.045 dex |
+
+- So our runners (every DSEP3 and DSEP4 grid of ours) give the right Z for their [Fe/H] to within 0.03 dex.
+- W's training labels and Ying's isochrones are 0.045-0.08 dex more metal-rich than their [Fe/H] label.
+- Feeding W the converted [Fe/H] ([Fe/H] - 0.050) makes it model the same, near-correct Z as our grids. W itself
+  reproduces its training tracks; only the meaning of its [Fe/H] input differs.

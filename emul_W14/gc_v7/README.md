@@ -191,3 +191,10 @@ only the isochrones change.
    - So the offset is a difference between Catherine's dsep3 and DSEP4 at the same var-file physics, not yet pinned down.
      Candidates: opalcoef1 = 0.98 at opalcoef2 = 1 in DSEP4, FreeEOS 2.2.1 vs 3.0.0, the opacity and boundary-condition
      tables.
+5. **Resolved** (`../m15_code_diff_test/README.md`): DSEP4 with its OPAL Monte Carlo scaling switched off matches W to
+   about 2 mmag and 0.5% in turn-off age. With the scaling on, the differences reach ±25 mmag and ±0.7 Gyr in turn-off
+   age. Each run's best-fit age in the DSEP4 M15 fit tracks opalcoef2 (rho +0.48); in the W fit it does not (0.0).
+   - 47 Tuc is less affected: its turn-off colour responds 1.2 mmag per 1 sigma of opalcoef2 against 3.2 for M15
+     (`logs/w_minus_d4_vs_physics_47tuc.out`), and the D17 box fixes distance and reddening.
+   - Both clusters respond to age about equally: turn-off colour 4.6 and 6.6 mmag per 0.5 Gyr
+     (`logs/age_sensitivity.out`).
