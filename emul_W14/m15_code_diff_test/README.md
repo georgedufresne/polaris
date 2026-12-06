@@ -8,7 +8,9 @@
   - **opal on:** `testset_d4/dsep4_blouin`, bit-identical to production for these runs;
   - **opal off:** `dsep4_noopal`, the same with the Monte Carlo OPAL scaling disabled. That is the Chaboyer & Krauss (2002)
     scheme: opalcoef1 = 0.98(2 opalcoef2 - 1) below log T 6.0, a ramp to opalcoef2 at 7.0.
-- `compare.py` -> `compare_partial.txt` (the 0.65 Msun tracks of two sets were still running).
+- `compare.py` -> `compare.txt` (all 18 tracks; `compare_partial.txt` is the earlier 14-track run).
+- For 0.65 Msun only the main-sequence columns mean anything: these stars do not reach the turn-off within W's EEP range
+  or 21 Gyr. Their MS log Teff follows the same pattern: opal on -5.4 to +2.2 mdex, opal off +0.0 to +0.5.
 
 **Result: the OPAL scaling is the difference.**
 
