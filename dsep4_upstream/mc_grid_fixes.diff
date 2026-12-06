@@ -1,0 +1,57 @@
+--- src/mread.f90
++++ src/mread.f90
+@@ -16,6 +16,7 @@
+ ! it is intent(inout) rather than intent(out).
+   use mod_kind_def
+   use montecarlo
++  use newcondopac2020, only: lblouin20
+   implicit none
+ 
+   real(dp), intent(out)   :: cmixla(50)
+@@ -137,10 +138,16 @@
+     write(*,*) 'MREAD ERROR: PLASCOEF read from fort.85 is negative:', plascoef
+     stop
+   end if
+-  if (cocoef < 0.0d0) then
++  ! testset_d4 (2026-12-02): with LBlouin20 cocoef is the Blouin (2020) perturbation in [-1, 1] (mainopac.f90), as in
++  ! dsepX, so it may be negative; the multiplier check applies only to the Hubbard (1969) opacity.
++  if (.not. lblouin20 .and. cocoef < 0.0d0) then
+     write(*,*) 'MREAD ERROR: COCOEF read from fort.85 is negative:', cocoef
+     stop
+   end if
++  if (lblouin20 .and. abs(cocoef) > 1.0d0) then
++    write(*,*) 'MREAD ERROR: COCOEF (Blouin20 perturbation) outside [-1, 1]:', cocoef
++    stop
++  end if
+   if (deboercoef < 0.0d0) then
+     write(*,*) 'MREAD ERROR: DEBOERCOEF read from fort.85 is negative:', deboercoef
+     stop
+--- src/main.f90
++++ src/main.f90
+@@ -592,8 +592,10 @@
+ !$$$ SRB 11/02 RGB monte carlo simulations
+ !$$$ stop evolutionary sequence when triple-alpha luminosity reaches 1%
+ !$$$  of total luminosity
+-        if (tlumx(5) >= (.01d0*10d0**bl)) then
+-          write(*,*) 'triple-alpha luminosity reached 1% of total'
++        ! testset_d4 (2026-12-02): stop at log(L_3alpha/L) = -1.9 (1.26 %) instead of -2 (1 %), so every giant passes
++        ! pyeep 1.4's RGB-tip EEP (log(L_He/L) = -2) before the run ends.
++        if (tlumx(5) >= (10d0**(-1.9d0)*10d0**bl)) then
++          write(*,*) 'triple-alpha luminosity reached 1% of total (testset_d4: stops at 10**-1.9 = 1.26%)'
+           exit model_loop
+         end if
+ !$$$ SRB 11/02 end changes
+--- src/starin.f90
++++ src/starin.f90
+@@ -121,6 +121,11 @@
+       deltsh = dabs(delts)
+       stotal = hstot
+       read(iread,30) lrot0,lexcp0,ljunk,ljunk,jcore,jenv,cmixl0
++      ! testset_d4 (2026-12-03): metal-poor, more massive pre-MS polytropes can come with jcore = 0 (no core
++      ! boundary). The composition read below then indexed hcomp(:,0); dsepX (F77, no bounds checks) survives it by
++      ! accident, DSEP4 segfaulted. Shell 1 (the centre) is used instead; inactive whenever jcore >= 1.
++      if (jcore < 1) jcore = 1
++      if (jenv < 1) jenv = 1
+ 30    format(4(l1,1x),2i4,f7.3)
+       jenv0 = jenv
+       if (model > 0) then

@@ -1,0 +1,640 @@
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/__pycache__/__init__.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/__pycache__/__init__.cpython-39.pyc differ
+diff -ru /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/ast.py /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/ast.py
+--- /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/ast.py	2026-10-24 18:05:18.568687000 -0400
++++ /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/ast.py	2026-10-25 12:47:49.419857235 -0400
+@@ -157,10 +157,30 @@
+     found once), at most one artificial-star spacing off.  The two bands' errors of one artificial star are strongly
+     correlated (a blend brightens both; r = 0.84 for 47 Tuc), which per-band
+     draws (MakeTestCMD) lose, roughly doubling the colour scatter.
++
++    ``smooth=True`` samples the neighbourhood's error distribution instead of
++    copying one of its values: the picked (recovered) neighbour's (dV, dI) plus a
++    Gaussian kernel offset with covariance h^2 x the neighbourhood's robust error
++    covariance (median centre, 1.48 MAD scales, correlation of the values
++    winsorised at 3 sigma), h = ``bw`` x n^(-1/6) (n^(-1/6) is Silverman's rule in
++    two dimensions, n = recovered neighbours; ``bw`` = 0.5 because the local error
++    distributions are cuspy and heavy-tailed, for which the Gaussian-reference rule
++    oversmooths -- at full width it broadened the core by up to 19% near the
++    centre), shrunk towards the median by 1/sqrt(1 + h^2) so that
++    the spread is not inflated -- the variance-corrected smoothed bootstrap
++    (Silverman 1986, sect. 6.4).  The draws are continuous and keep the two bands'
++    correlation and the blend tail; no two sCMDs share error values.
+     """
+ 
+     def __init__(self, a: pd.DataFrame, guess=(3000.0, 3000.0), guess_radius=200.0,
+-                 k: int = 30, scale_mag: float = 0.1, scale_r: float = 200.0):
++                 k: int = 30, scale_mag: float = 0.1, scale_r: float = 200.0, smooth: bool = False,
++                 bw: float = 0.5, metric: str = "linear", split=None):
++        """``metric="linear"``: magnitudes / ``scale_mag``, radius / ``scale_r``.
++        ``metric="crowding"``: magnitudes / ``scale_mag`` and ln(r + 200 px) / 0.09, so that
++        one unit is about a 10% change of the error scale everywhere (47 Tuc: 30-40% per
++        150 px inside 800 px, ~20% per 350 px outside), and with ``split`` = (F606W, F814W)
++        instrumental short/long exposure boundaries the two exposure regimes (errors differ
++        by ~2x) never share a neighbourhood."""
+         from scipy.spatial import cKDTree
+         x, y = a["InputX"].values, a["InputY"].values
+         vin, iin = a["InputF606W"].values.astype(float), a["InputF814W"].values.astype(float)
+@@ -171,30 +191,96 @@
+                     & (np.abs(vin - vout) < 0.75) & (np.abs(iin - iout) < 0.75))
+         self.ev, self.ei = vin - vout, iin - iout              # (input - output), as MakeTestCMD
+         self.k, self.scale = k, np.array([scale_mag, scale_mag, scale_r])
+-        pts = np.column_stack([vin, iin, r]) / self.scale
++        self.metric, self.split = metric, split
++        pts = self._coords(vin, iin, r)
+         self.tree = cKDTree(pts)
+         self.nbr = self.tree.query(pts, k=k)[1].astype(np.int32)
++        self.smooth, self.bw = smooth, bw
++        if smooth:
++            self._kernel()
++
++    def _coords(self, v_inst, i_inst, radius):
++        v_inst, i_inst, radius = (np.asarray(q, float) for q in (v_inst, i_inst, radius))
++        if self.metric == "linear":
++            return np.column_stack([v_inst, i_inst, radius]) / self.scale
++        cv, ci = v_inst / self.scale[0], i_inst / self.scale[1]
++        if self.split is not None:                  # short exposures (brighter) far from long ones
++            cv = cv + 1000.0 * (v_inst < self.split[0])
++            ci = ci + 1000.0 * (i_inst < self.split[1])
++        return np.column_stack([cv, ci, np.log(np.maximum(radius, 0.0) + 200.0) / 0.09])
++
++    def completeness(self, v_inst, i_inst, radius, k: int = 100) -> np.ndarray:
++        """Recovered fraction of the ``k`` artificial stars nearest to each point."""
++        _, idx = self.tree.query(self._coords(v_inst, i_inst, radius), k=k)
++        return self.rec[idx].mean(axis=1)
++
++    def _kernel(self):
++        """Per neighbourhood: robust centre, the Cholesky factor of h^2 x robust covariance, the shrink."""
++        import warnings
++        nb = self.nbr
++        ok = self.rec[nb]
++        n = ok.sum(axis=1)
++        ev = np.where(ok, self.ev[nb], np.nan).astype(np.float32)
++        ei = np.where(ok, self.ei[nb], np.nan).astype(np.float32)
++        with warnings.catch_warnings(), np.errstate(all="ignore"):
++            warnings.simplefilter("ignore", RuntimeWarning)
++            mv, mi = np.nanmedian(ev, axis=1), np.nanmedian(ei, axis=1)
++            sv = 1.4826 * np.nanmedian(np.abs(ev - mv[:, None]), axis=1)
++            si = 1.4826 * np.nanmedian(np.abs(ei - mi[:, None]), axis=1)
++            sv = np.maximum(np.nan_to_num(sv, nan=1e-4), 1e-4)
++            si = np.maximum(np.nan_to_num(si, nan=1e-4), 1e-4)
++            zv = np.clip((ev - mv[:, None]) / sv[:, None], -3, 3)
++            zi = np.clip((ei - mi[:, None]) / si[:, None], -3, 3)
++            zv -= np.nanmean(zv, axis=1, keepdims=True)
++            zi -= np.nanmean(zi, axis=1, keepdims=True)
++            rho = np.nansum(zv * zi, axis=1) / np.sqrt(np.nansum(zv * zv, axis=1) * np.nansum(zi * zi, axis=1))
++        rho = np.clip(np.nan_to_num(rho), -0.95, 0.95).astype(float)
++        h = self.bw * np.maximum(n, 1).astype(float) ** (-1.0 / 6.0)
++        self._m = np.column_stack([np.nan_to_num(mv), np.nan_to_num(mi)]).astype(float)
++        self._L = np.column_stack([h * sv, h * rho * si, h * si * np.sqrt(1.0 - rho ** 2)]).astype(float)
++        self._c = 1.0 / np.sqrt(1.0 + h ** 2)
+ 
+     def draw(self, rs: np.random.RandomState, radius, v_inst, i_inst):
+         """(recovered, F606W error, F814W error), errors as (input - output)."""
+-        _, near = self.tree.query(np.column_stack([v_inst, i_inst, radius]) / self.scale)
++        _, near = self.tree.query(self._coords(v_inst, i_inst, radius))
+         pick = self.nbr[near, np.minimum((rs.random_sample(len(near)) * self.k).astype(int), self.k - 1)]
+-        return self.rec[pick], self.ev[pick], self.ei[pick]
++        ok, ev, ei = self.rec[pick], self.ev[pick], self.ei[pick]
++        if not self.smooth:
++            return ok, ev, ei
++        z = rs.standard_normal((len(near), 2))
++        L, m, c = self._L[near], self._m[near], self._c[near]
++        ev = m[:, 0] + c * (ev - m[:, 0] + L[:, 0] * z[:, 0])
++        ei = m[:, 1] + c * (ei - m[:, 1] + L[:, 1] * z[:, 0] + L[:, 2] * z[:, 1])
++        return ok, ev, ei
+ 
+ 
+ class ArtificialStars:
+     """Both bands' error model plus the radial distribution of the observed stars."""
+ 
+-    def __init__(self, ast_csv: str, fit_stars: pd.DataFrame, zp: Dict[str, float],
++    def __init__(self, ast, fit_stars: pd.DataFrame, zp: Dict[str, float],
+                  window: Dict[str, Tuple[float, float]], short_long: Dict[str, float],
+                  n_rad=10, n_mag=12, guess=(3000.0, 3000.0), guess_radius=200.0,
+-                 rows: Optional[np.ndarray] = None):
+-        """``rows``: a boolean mask over the artificial stars to use (default all)."""
+-        a = pd.read_csv(ast_csv, dtype=F32)
+-        if rows is not None:
+-            a = a[np.asarray(rows, bool)].reset_index(drop=True)
++                 rows: Optional[np.ndarray] = None, k: int = 30, smooth: bool = False,
++                 metric: str = "linear", radial: str = "observed", radial_bin: float = 0.25):
++        """``ast``: the artificial-star CSV or its table; ``rows``: the artificial stars to
++        use, as indices (repeats allowed: a resample with replacement) or a boolean mask
++        (default all); ``k``, ``smooth``, ``metric``: the neighbourhood error model
++        (NearestErrors).  ``radial="observed"``: radii from the fit stars' distances, as
++        RadialDensity.f90; ``"corrected"``: per ``radial_bin``-mag bin of F606W, the fit
++        stars' distances weighted by 1/completeness at their magnitudes and radius (the
++        observed distribution has already lost faint stars in the crowded centre, so
++        drawing from it and then applying completeness would remove them twice; per
++        magnitude also carries mass segregation)."""
++        full = pd.read_csv(ast, dtype=F32) if isinstance(ast, str) else ast
++        if rows is None:
++            a = full
++        else:
++            rows = np.asarray(rows)
++            a = full.iloc[np.flatnonzero(rows) if rows.dtype == bool else rows].reset_index(drop=True)
+         self.n_ast = len(a)
+-        self._args = (ast_csv, fit_stars, zp, window, short_long, n_rad, n_mag, guess, guess_radius)
++        self._full = full
++        self._args = (fit_stars, zp, window, short_long, n_rad, n_mag, guess, guess_radius)
++        self._model = {"k": k, "smooth": smooth, "metric": metric, "radial": radial, "radial_bin": radial_bin}
+         self.zp = zp
+         self.band = {}
+         for b, (ci, co) in {"F606W": ("InputF606W", "OutputF606W"),
+@@ -204,23 +290,52 @@
+                 a["InputX"].values, a["InputY"].values, a[ci].values,
+                 a["OutputX"].values, a["OutputY"].values, a[co].values,
+                 lo - zp[b], hi - zp[b], short_long[b] - zp[b], n_rad, n_mag, guess, guess_radius)
+-        self.nearest = NearestErrors(a, guess, guess_radius)
++        split = (short_long["F606W"] - zp["F606W"], short_long["F814W"] - zp["F814W"])
++        self.nearest = NearestErrors(a, guess, guess_radius, k=k, smooth=smooth, metric=metric,
++                                     split=split if metric != "linear" else None)
+         # RadialDensity.f90: distances of the observed fit stars from their own centre
+         x, y = fit_stars["x"].values, fit_stars["y"].values
+         xc, yc = centre(x, y, guess, guess_radius)
+-        self.dist = np.sort(np.sqrt((x.astype(F32) - F32(xc)) ** 2 + (y.astype(F32) - F32(yc)) ** 2)).astype(float)
++        dist = np.sqrt((x.astype(F32) - F32(xc)) ** 2 + (y.astype(F32) - F32(yc)) ** 2).astype(float)
++        self.dist = np.sort(dist)
+         self.cdf = np.arange(1, len(self.dist) + 1) / len(self.dist)
+-
+-    def halves(self, seed: int = 0) -> Tuple["ArtificialStars", "ArtificialStars"]:
+-        """The same model built from two disjoint random halves of the artificial stars,
+-        so that two sCMDs can be given independent photometric errors (bootstrap.py)."""
+-        a = self._args
+-        n = len(pd.read_csv(a[0], usecols=["InputX"]))
+-        half = np.random.RandomState(seed).random_sample(n) < 0.5
+-        return ArtificialStars(*a, rows=half), ArtificialStars(*a, rows=~half)
+-
+-    def radii(self, rs: np.random.RandomState, n: int) -> np.ndarray:
+-        """Distances drawn from the observed radial distribution (inverse CDF)."""
++        self._rbins = None
++        if radial == "corrected":
++            v, i = fit_stars["v"].values.astype(float), fit_stars["i"].values.astype(float)
++            c = self.nearest.completeness(v - zp["F606W"], i - zp["F814W"], dist)
++            w = 1.0 / np.maximum(c, 0.1)
++            edges = np.arange(np.floor(v.min() / radial_bin) * radial_bin, v.max() + radial_bin, radial_bin)
++            kb = np.clip(np.digitize(v, edges) - 1, 0, len(edges) - 2)
++            self._redges, self._rdist, self._rcdf, self._rcomp = edges, [], [], []
++            for b in range(len(edges) - 1):
++                sel = kb == b
++                if sel.sum() < 20:                  # too few stars: use all magnitudes
++                    sel = np.ones(len(v), bool)
++                o = np.argsort(dist[sel])
++                ww = w[sel][o]
++                self._rdist.append(dist[sel][o])
++                self._rcdf.append(np.cumsum(ww) / ww.sum())
++                self._rcomp.append(float(np.average(c[sel], weights=w[sel])))
++            self._rbins = len(edges) - 1
++
++    def resample(self, seed: int) -> "ArtificialStars":
++        """The same model built from a resample with replacement of all the artificial
++        stars (seed ``seed``): one bootstrap sample of the error model (bootstrap.py)."""
++        n = len(self._full)
++        rows = np.random.RandomState(seed).randint(0, n, n)
++        return ArtificialStars(self._full, *self._args, rows=rows, **self._model)
++
++    def radii(self, rs: np.random.RandomState, n: int, mag: Optional[np.ndarray] = None) -> np.ndarray:
++        """Distances drawn from the radial distribution (inverse CDF): the observed one, or with
++        ``radial="corrected"`` the completeness-corrected one of each star's F606W bin ``mag``."""
++        if self._rbins is not None and mag is not None:
++            kb = np.clip(np.digitize(mag, self._redges) - 1, 0, self._rbins - 1)
++            u = rs.random_sample(n)
++            out = np.empty(n)
++            for b in np.unique(kb):
++                sel = kb == b
++                out[sel] = np.interp(u[sel], self._rcdf[b], self._rdist[b])
++            return out
+         u = rs.random_sample(n)
+         bad = u < self.cdf[0]
+         while bad.any():
+@@ -294,7 +409,9 @@
+     in each band, a completeness test and an artificial-star error
+     (``errors="independent"``, MakeTestCMD), or the recovery and both errors of
+     one of the artificial stars nearest in input magnitudes and radius
+-    (``"nearest"``, ``NearestErrors``).  Then the
++    (``"nearest"``, ``NearestErrors``), or a draw from a kernel density of those
++    neighbours' errors (``"smooth"``; the neighbourhood size and smoothing are
++    set when ``ast`` is built).  Then the
+     selection of the observed fit stars, the F606W window and
+ 
+     * ``cut="ridge"``: a ridge traced, with the observed ridge's settings,
+@@ -334,8 +451,8 @@
+             m2 = (0.5 + 0.5 * rs.random_sample(int(bb.sum()))) * ms[bb]
+             v[bb] = -2.5 * np.log10(10 ** (-0.4 * v[bb]) + 10 ** (-0.4 * fV(m2)))
+             i[bb] = -2.5 * np.log10(10 ** (-0.4 * i[bb]) + 10 ** (-0.4 * fI(m2)))
+-        rad = ast.radii(rs, n)
+-        if errors == "nearest":
++        rad = ast.radii(rs, n, v)
++        if errors in ("nearest", "smooth"):
+             ok, ev, ei = ast.nearest.draw(rs, rad, v - ast.zp["F606W"], i - ast.zp["F814W"])
+             return v + sign * ev, i + sign * ei, ok
+         okv, ev = ast.band["F606W"].draw(rs, rad, v - ast.zp["F606W"])
+diff -ru /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/bootstrap.py /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/bootstrap.py
+--- /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/bootstrap.py	2026-10-24 18:05:18.575032000 -0400
++++ /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/bootstrap.py	2026-10-25 12:52:44.029639445 -0400
+@@ -21,15 +21,17 @@
+ The null depends on the star count: ~1,100 stars in the NGC 6791 KS window,
+ ~47,000 for 47 Tuc, where it is ~6x narrower.
+ 
+-Artificial-star errors (``model="ast"``): every sCMD copies its errors from the
+-same finite list of artificial stars, so a reference and realisations drawn
+-from the whole list share its particular error values and agree better than
+-data and model can (the data's errors are not copies from that list).  For 47
+-Tuc that made the null ~2x too narrow (95th percentile 0.0050 against 0.0114).
+-So by default (``split_ast``) the reference takes its errors from one random
+-half of the artificial stars and the realisations from the other half --
+-independent errors, as for data and model.  The Gaia model draws its errors from
+-continuous distributions and is unaffected.
++Artificial-star errors (``model="ast"``): the model's photometric errors come
++from a finite sample of the true error distribution (the artificial stars), while
++the data's errors come from the true distribution itself, so data vs model also
++carries the uncertainty of that finite sample.  With 1,100 stars it is lost in
++the sampling noise; with 47,000 it is not.  By default (``resample_ast``) the
++bootstrap includes it the standard way: the full artificial-star set plays the
++true distribution -- the reference (the stand-in for the data) uses it -- and
++each realisation builds its error model from its own resample with replacement
++of the artificial stars (seed 1,000,000 + i), as one more finite sample of it.
++The Gaia model draws its errors from fixed continuous distributions and is
++unaffected.
+ """
+ 
+ from __future__ import annotations
+@@ -56,24 +58,36 @@
+     return pts[_window(pts, ctx.s.ks_window)]
+ 
+ 
++AST_SEED = 1_000_000          # artificial-star resample of realisation i: RandomState(AST_SEED + i)
++REF_SEED = 2_000_000          # fresh reference of realisation i: RandomState(REF_SEED + i)
++
++
+ def realisations(ctx: Context, run: int, age: float, dm: float, ebv: float,
+-                 ids: Iterable[int], log=None, split_ast: bool = True) -> List[dict]:
+-    """Stage-3 rows of realisations ``ids`` of one cell against its grid sCMD
+-    (with ``split_ast`` and artificial-star errors: reference from one half of the
+-    artificial stars, realisations from the other)."""
+-    split = split_ast and getattr(ctx, "ast", None) is not None
+-    full = ctx.ast if split else None
+-    try:
+-        if split:
+-            half_a, half_b = full.halves()
+-            ctx.ast = half_a
++                 ids: Iterable[int], log=None, resample_ast: bool = True,
++                 fresh_reference: bool = False) -> List[dict]:
++    """Stage-3 rows of realisations ``ids`` of one cell against a reference.  The reference
++    is the grid's sCMD of the cell, or with ``fresh_reference`` a new sCMD of it for every
++    realisation (RandomState(REF_SEED + i)), so the null also covers how the data could have
++    come out.  With ``resample_ast`` and artificial-star errors, realisation i builds its
++    error model from a resample with replacement of the artificial stars; references use
++    them all."""
++    boot = resample_ast and getattr(ctx, "ast", None) is not None
++    full = ctx.ast if boot else None
++    _, make = ctx.model(run, age)
++    if not fresh_reference:
+         ref = reference(ctx, run, age, dm, ebv)
+-        if split:
+-            ctx.ast = half_b
+         ref_cdf = rank2d(ref) / len(ref)
+-        _, make = ctx.model(run, age)
+-        rows = []
++    rows = []
++    try:
+         for i in ids:
++            if fresh_reference:
++                if boot:
++                    ctx.ast = full
++                ref = ctx.points(make(np.random.RandomState(REF_SEED + int(i)), dm, ebv))
++                ref = ref[_window(ref, ctx.s.ks_window)]
++                ref_cdf = rank2d(ref) / len(ref)
++            if boot:
++                ctx.ast = full.resample(AST_SEED + int(i))
+             cat = make(np.random.RandomState(int(i)), dm, ebv)
+             row = ctx.compare(ref, ref_cdf, cat)
+             row.update(bootstrap_number=int(i), simulation_id=int(run), age_gyr=float(age),
+@@ -81,10 +95,10 @@
+             rows.append(row)
+             if log:
+                 log(f"bootstrap {i}: KS {row['ks_statistic']:.6f}  JS {row['js_divergence']:.6f}")
+-        return rows
+     finally:
+-        if split:
++        if boot:
+             ctx.ast = full
++    return rows
+ 
+ 
+ def summary(ks: np.ndarray) -> dict:
+@@ -96,7 +110,7 @@
+ 
+ 
+ def run_slice(ctx: Context, out: str, cell: dict, n: int, task: int, ntasks: int, log=None,
+-              split_ast: bool = True) -> str:
++              resample_ast: bool = True, fresh_reference: bool = False) -> str:
+     """Realisations ``task, task + ntasks, ...`` below ``n`` into ``out/bootstrap/part_TASK.csv``.
+ 
+     The cell is recorded in ``out/bootstrap/cell.json`` by the first task; every
+@@ -106,7 +120,8 @@
+     want = {"simulation_id": int(cell["simulation_id"]), "age_gyr": float(cell["age_gyr"]),
+             "distance_modulus": round(float(cell["distance_modulus"]), 4),
+             "extinction_ebv": round(float(cell["extinction_ebv"]), 4), "n": int(n),
+-            "split_ast": bool(split_ast and getattr(ctx, "ast", None) is not None)}
++            "resample_ast": bool(resample_ast and getattr(ctx, "ast", None) is not None),
++            "fresh_reference": bool(fresh_reference)}
+     path = os.path.join(d, "cell.json")
+     if not os.path.exists(path):
+         tmp = f"{path}.tmp{os.getpid()}"
+@@ -123,7 +138,7 @@
+         raise SystemExit(f"{path} holds another bootstrap: {have} (asked for {want})")
+     ids = range(task, n, ntasks)
+     rows = realisations(ctx, want["simulation_id"], want["age_gyr"], want["distance_modulus"],
+-                        want["extinction_ebv"], ids, log, split_ast)
++                        want["extinction_ebv"], ids, log, resample_ast, fresh_reference)
+     part = os.path.join(d, f"part_{task:05d}.csv")
+     pd.DataFrame(rows)[COLUMNS].to_csv(f"{part}.tmp", index=False)
+     os.replace(f"{part}.tmp", part)
+diff -ru /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__main__.py /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__main__.py
+--- /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__main__.py	2026-10-24 18:05:18.654438000 -0400
++++ /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__main__.py	2026-10-25 12:52:44.042166965 -0400
+@@ -127,8 +127,10 @@
+     p.add_argument("--task-offset", type=int, default=0,
+                    help="bootstrap: added to SLURM_ARRAY_TASK_ID, so arrays on two accounts take distinct slices")
+     p.add_argument("--task", type=int, help="bootstrap: this slice (default offset + SLURM_ARRAY_TASK_ID, else 0)")
+-    p.add_argument("--shared-ast", action="store_true",
+-                   help="bootstrap: reference and realisations from the same artificial stars (default: independent halves)")
++    p.add_argument("--fresh-reference", action="store_true",
++                   help="bootstrap: a new reference sCMD of the cell for every realisation (default: the grid's sCMD)")
++    p.add_argument("--no-resample-ast", action="store_true",
++                   help="bootstrap: every realisation uses all the artificial stars (default: each its own resample of them)")
+     p.add_argument("--bootstrap", help="posterior: bootstrap KS table (default DIR/bootstrap_2d_ks_results.csv)")
+     p.add_argument("--mc", help="posterior: Monte Carlo inputs, a CSV with file_id or a pattern with {run}")
+     p.add_argument("--limit", type=float, help="posterior: KS cut (default bootstrap mean + 3 sigma)")
+@@ -167,7 +169,7 @@
+         ntasks = a.ntasks or int(env.get("SLURM_ARRAY_TASK_COUNT", 1))
+         task = a.task if a.task is not None else a.task_offset + int(env.get("SLURM_ARRAY_TASK_ID", 0))
+         part = B.run_slice(context(s), a.out, cell, a.n, task, ntasks, log=lambda m: print(m, flush=True),
+-                           split_ast=not a.shared_ast)
++                           resample_ast=not a.no_resample_ast, fresh_reference=a.fresh_reference)
+         print(f"bootstrap slice {task}/{ntasks} -> {part}", flush=True)
+     elif a.command == "bootstrap-collect":
+         from . import bootstrap as B
+diff -ru /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/pipeline.py /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/pipeline.py
+--- /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/pipeline.py	2026-10-24 17:23:54.222069000 -0400
++++ /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/pipeline.py	2026-10-25 12:45:52.593917103 -0400
+@@ -84,8 +84,16 @@
+     fid_width: float = 0.08               # half-width of the cut around the fiducial line
+     binary_fraction: float = 0.0
+     martin_sign: bool = False             # True: observed = true + (input - output)
+-    ast_errors: str = "independent"       # independent: per-band draws (MakeTestCMD) | nearest: one of
+-                                          # the nearest artificial stars, both its errors (ast.py)
++    ast_errors: str = "independent"       # independent: per-band draws (MakeTestCMD) | nearest: copy both
++                                          # errors of one of the ast_k nearest artificial stars | smooth:
++                                          # draw from a kernel density of those neighbours' errors (ast.py)
++    ast_k: int = 30                       # artificial stars per neighbourhood (nearest, smooth)
++    ast_metric: str = "linear"            # neighbour search: linear (0.1 mag, 200 px) | crowding (0.1 mag,
++                                          # ln(r + 200 px) / 0.09, short/long exposures kept apart)
++    radial: str = "observed"              # radii: observed fit-star distances | corrected: per 0.25-mag
++                                          # bin, weighted by 1/completeness (ast.py)
++    crn: bool = False                     # common random numbers: every cell of every (run, age) drawn
++    crn_seed: int = 20261025              # from RandomState(crn_seed), so cells differ only by parameters
+     cut: str = "isochrone"                # ridge | isochrone (0.08 mag) | fiducial | none
+     obs_raw: str = ""                     # cut="ridge": the raw photometry the fit stars come from
+     ridge_width: float = 0.05             # cut="ridge": normalised perpendicular distance (ridge.py)
+@@ -200,9 +208,16 @@
+         return age_yr, make
+ 
+     def grid(self, run: int, age: float):
+-        """(age in yr, iterator of (dm, ebv, catalogue or None)) in the original order,
+-        all cells drawn in turn from the (run, age) seed."""
++        """(age in yr, iterator of (dm, ebv, catalogue or None)) in the original order: all
++        cells drawn in turn from the (run, age) seed, or with ``crn`` each from a fresh
++        RandomState(crn_seed) -- the same random numbers for every cell of every run and age."""
+         age_yr, make = self.model(run, age)
++        if self.s.crn:
++            def cells():
++                for dm in self.s.dm:
++                    for ebv in self.s.ebv:
++                        yield dm, ebv, make(np.random.RandomState(self.s.crn_seed), dm, ebv)
++            return age_yr, cells()
+         rs = np.random.RandomState(seed(run, age))
+ 
+         def cells():
+@@ -267,7 +282,9 @@
+         # AST magnitude ranges: the fit stars' extent inside the window (M. Ying's notebook)
+         windows = {"F606W": (inwin["v"].min(), inwin["v"].max()), "F814W": (inwin["i"].min(), inwin["i"].max())}
+         zp = {"F606W": s.zp_v, "F814W": s.zp_i}
+-        self.ast = ArtificialStars(s.ast, fit, zp, windows, {"F606W": s.short_long_v, "F814W": s.short_long_i})
++        self.ast = ArtificialStars(s.ast, fit, zp, windows, {"F606W": s.short_long_v, "F814W": s.short_long_i},
++                                   k=s.ast_k, smooth=s.ast_errors == "smooth", metric=s.ast_metric,
++                                   radial=s.radial)
+         self.fid = Fiducial(s.fiducial, s.fid_width) if s.fiducial else None
+         self.v_window = (lo, hi)
+         o = obs[(obs[s.obs_mag] > lo) & (obs[s.obs_mag] < hi)]
+@@ -346,7 +363,13 @@
+ 
+ 
+ def regenerate(ctx: Context, run: int, age: float, dm: float, ebv: float) -> np.ndarray:
+-    """The catalogue of one grid cell, replayed from its (run, age) seed."""
++    """The catalogue of one grid cell, replayed from its (run, age) seed (with ``crn``
++    drawn directly: every cell starts from the same seed)."""
++    if ctx.s.crn:
++        if not (np.any(np.abs(ctx.s.dm - dm) < 5e-4) and np.any(np.abs(ctx.s.ebv - ebv) < 5e-4)):
++            raise KeyError(f"no grid cell DM={dm} E(B-V)={ebv}")
++        _, make = ctx.model(run, age)
++        return make(np.random.RandomState(ctx.s.crn_seed), dm, ebv)
+     for d, e, cat in ctx.grid(run, age)[1]:
+         if abs(d - dm) < 5e-4 and abs(e - ebv) < 5e-4:
+             return cat
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__/ast.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__pycache__/ast.cpython-39.pyc differ
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__/bootstrap.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__pycache__/bootstrap.cpython-39.pyc differ
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__/__init__.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__pycache__/__init__.cpython-39.pyc differ
+Only in /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__: __main__.cpython-39.pyc
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__/model.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__pycache__/model.cpython-39.pyc differ
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__/pipeline.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__pycache__/pipeline.cpython-39.pyc differ
+Only in /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__: plot.cpython-39.pyc
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__/posterior.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__pycache__/posterior.cpython-39.pyc differ
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__/ridge.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__pycache__/ridge.cpython-39.pyc differ
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/isochronetoolbox/scmd/__pycache__/stats.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/isochronetoolbox/scmd/__pycache__/stats.cpython-39.pyc differ
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/tests/scmd/__pycache__/test_bootstrap.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/tests/scmd/__pycache__/test_bootstrap.cpython-39.pyc differ
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/tests/scmd/__pycache__/test_ridge.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/tests/scmd/__pycache__/test_ridge.cpython-39.pyc differ
+Binary files /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/tests/scmd/__pycache__/test_scmd.cpython-39.pyc and /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/tests/scmd/__pycache__/test_scmd.cpython-39.pyc differ
+diff -ruN /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/tests/scmd/test_ast_model.py /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/tests/scmd/test_ast_model.py
+--- /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/tests/scmd/test_ast_model.py	1969-12-31 19:00:00.000000000 -0500
++++ /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/tests/scmd/test_ast_model.py	2026-10-25 12:46:25.062221837 -0400
+@@ -0,0 +1,104 @@
++"""Tests for the artificial-star error model options (ast.py) and common random numbers.
++
++  - metric="crowding" keeps short- and long-exposure artificial stars apart
++  - radial="corrected" undoes radius-dependent incompleteness of the fit stars
++  - common random numbers: every grid cell starts from the same seed, regenerate
++    returns the scored catalogue
++
++Synthetic inputs only.  Run directly (``python tests/scmd/test_ast_model.py``) or under pytest.
++"""
++
++from __future__ import annotations
++
++import os
++import sys
++
++import numpy as np
++import pandas as pd
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
++
++from isochronetoolbox.scmd import Context, Setup, process_age, regenerate  # noqa: E402
++from isochronetoolbox.scmd.ast import ArtificialStars, NearestErrors       # noqa: E402
++
++ZP = {"F606W": 30.0, "F814W": 29.0}
++
++
++def _asts(n=20000, seed=0, comp=None):
++    """Artificial stars over V_vega 15.5-19.5, radius 0-2500 px around (3000, 3000);
++    ``comp(r)`` sets the recovery probability."""
++    rs = np.random.RandomState(seed)
++    r = 2500 * np.sqrt(rs.random_sample(n))
++    t = rs.uniform(0, 2 * np.pi, n)
++    x, y = 3000 + r * np.cos(t), 3000 + r * np.sin(t)
++    v = rs.uniform(15.5, 19.5, n) - ZP["F606W"]
++    i = v + ZP["F606W"] - 0.6 - ZP["F814W"]
++    e = rs.normal(0, 0.01 + 0.03 * (r < 500), n)
++    lost = rs.random_sample(n) > (comp(r) if comp else 1.0)
++    out = pd.DataFrame({"InputX": x, "InputY": y, "InputF606W": v, "InputF814W": i,
++                        "OutputX": x + 2.0 * lost, "OutputY": y,
++                        "OutputF606W": v - e, "OutputF814W": i - e})
++    return out.astype(np.float32)
++
++
++def test_crowding_metric_keeps_exposures_apart():
++    a = _asts()
++    split = (16.48 - ZP["F606W"], 15.55 - ZP["F814W"])
++    ne = NearestErrors(a, k=30, metric="crowding", split=split)
++    vin = a["InputF606W"].values
++    short = vin < split[0]
++    mixed = short[ne.nbr].any(axis=1) & (~short[ne.nbr]).any(axis=1)
++    assert not mixed.any()
++    lin = NearestErrors(a, k=30)
++    assert (short[lin.nbr].any(axis=1) & (~short[lin.nbr]).any(axis=1)).any()   # the linear metric mixes them
++
++
++def test_corrected_radii_undo_incompleteness():
++    comp = lambda r: 0.5 + 0.5 * np.clip(r / 1500.0, 0, 1)        # half the core stars lost
++    a = _asts(60000, comp=comp)
++    rs = np.random.RandomState(1)
++    n = 40000
++    r_true = 2500 * np.sqrt(rs.random_sample(n))                    # uniform surface density
++    t = rs.uniform(0, 2 * np.pi, n)
++    keep = rs.random_sample(n) < comp(r_true)                       # the observed (incomplete) fit stars
++    v = rs.uniform(16.6, 19.4, n)[keep]
++    fit = pd.DataFrame({"x": 3000 + (r_true * np.cos(t))[keep], "y": 3000 + (r_true * np.sin(t))[keep],
++                        "v": v, "i": v - 0.6})
++    win = {"F606W": (15.5, 19.5), "F814W": (14.9, 18.9)}
++    sl = {"F606W": 16.48, "F814W": 15.55}
++    obs = ArtificialStars(a, fit, ZP, win, sl, k=30, metric="crowding")
++    cor = ArtificialStars(a, fit, ZP, win, sl, k=30, metric="crowding", radial="corrected")
++    draw = lambda m: m.radii(np.random.RandomState(2), 50000, np.full(50000, 18.0))
++    frac_core = lambda r: np.mean(r < 750)
++    truth = (750 / 2500) ** 2
++    assert abs(frac_core(draw(cor)) - truth) < 0.01                 # corrected: the true core fraction
++    assert frac_core(draw(obs)) < truth - 0.02                       # observed: core depleted
++
++
++def _ctx(crn):
++    s = Setup(iso=os.path.join(HERE, "data", "iso_20001_8.3Gyr.txt"), dm_grid=(13.27, 13.315, 0.01),
++              ebv_grid=(0.12, 0.145, 0.01), crn=crn)
++    return Context(s)
++
++
++def test_common_random_numbers():
++    ctx = _ctx(True)
++    _, make = ctx.model(20001, 8.3)
++    cells = list(ctx.grid(20001, 8.3)[1])
++    for dm, ebv, cat in cells[:3]:
++        assert np.array_equal(cat, make(np.random.RandomState(ctx.s.crn_seed), dm, ebv))
++        assert np.array_equal(cat, regenerate(ctx, 20001, 8.3, dm, ebv))
++    js, ks = process_age(ctx, 20001, 8.3)
++    r = ks[0]
++    again = ctx.stage3(regenerate(ctx, 20001, 8.3, r["distance_modulus"], r["extinction_ebv"]))
++    assert again["ks_statistic"] == r["ks_statistic"]
++    old = _ctx(False)                                                 # without crn: the legacy stream
++    assert not np.array_equal(list(old.grid(20001, 8.3)[1])[1][2], cells[1][2])
++
++
++if __name__ == "__main__":
++    for name, fn in sorted(globals().items()):
++        if name.startswith("test_") and callable(fn):
++            fn()
++            print(name, "OK")
+diff -ruN /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/tests/scmd/test_bootstrap.py /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/tests/scmd/test_bootstrap.py
+--- /dartfs-hpc/rc/home/8/f007058/isochrone-toolbox/tests/scmd/test_bootstrap.py	2026-10-24 15:46:15.848363000 -0400
++++ /dartfs-hpc/scratch/f007058/scmd_tb/smooth_dev/tests/scmd/test_bootstrap.py	2026-10-25 12:52:44.054185117 -0400
+@@ -46,6 +46,16 @@
+     assert len({r["ks_statistic"] for r in one}) == 6            # the realisations differ
+ 
+ 
++def test_fresh_reference():
++    ctx = _ctx()
++    a = B.realisations(ctx, 20001, 8.3, 13.28, 0.13, range(3), fresh_reference=True)
++    b = B.realisations(ctx, 20001, 8.3, 13.28, 0.13, [2], fresh_reference=True)
++    c = B.realisations(ctx, 20001, 8.3, 13.28, 0.13, range(3))
++    assert a[2]["ks_statistic"] == b[0]["ks_statistic"]                 # depends on the number only
++    assert [r["ks_statistic"] for r in a] != [r["ks_statistic"] for r in c]
++    assert len({r["n_observed"] for r in a}) >= 1
++
++
+ def test_cell_lock():
+     ctx = _ctx()
+     with tempfile.TemporaryDirectory() as out:
+@@ -74,6 +84,53 @@
+     assert 0.9 < ok.mean() < 1.0
+ 
+ 
++def _ast_frame(n=6000, seed=0):
++    rs = np.random.RandomState(seed)
++    vin, iin = rs.uniform(-12, -9, n), rs.uniform(-12, -9, n)
++    a = pd.DataFrame({"InputX": rs.uniform(2500, 3500, n), "InputY": rs.uniform(2500, 3500, n),
++                      "InputF606W": vin, "InputF814W": iin})
++    core = rs.normal(0, 0.02, n)
++    blend = np.where(rs.random_sample(n) < 0.05, -rs.exponential(0.15, n), 0.0)   # a brightening tail
++    a["OutputX"], a["OutputY"] = a["InputX"], a["InputY"]
++    a["OutputF606W"] = vin + core + blend + rs.normal(0, 0.01, n)
++    a["OutputF814W"] = iin + core + blend + rs.normal(0, 0.01, n)
++    return a.astype(np.float32)
++
++
++def test_smooth_draws():
++    from isochronetoolbox.scmd.ast import NearestErrors
++    a = _ast_frame()
++    copy, smooth = NearestErrors(a, k=100), NearestErrors(a, k=100, smooth=True)
++    q = np.random.RandomState(3)
++    m = 20000
++    args = (np.full(m, 300.0), q.uniform(-11.5, -9.5, m), q.uniform(-11.5, -9.5, m))
++    ok_c, ev_c, ei_c = copy.draw(np.random.RandomState(4), *args)
++    ok_s, ev_s, ei_s = smooth.draw(np.random.RandomState(4), *args)
++    assert np.array_equal(ok_c, ok_s)                                      # same completeness draws
++    assert len(np.unique(ev_s[ok_s])) == ok_s.sum()                         # continuous: no repeated values
++    assert len(np.unique(ev_c[ok_c])) < 0.5 * ok_c.sum()                    # copies repeat
++    mad = lambda x: 1.4826 * np.median(np.abs(x - np.median(x)))
++    assert abs(mad(ev_s[ok_s]) / mad(ev_c[ok_c]) - 1) < 0.05                # core width kept
++    assert abs(np.corrcoef(ev_s[ok_s], ei_s[ok_s])[0, 1] - np.corrcoef(ev_c[ok_c], ei_c[ok_c])[0, 1]) < 0.05
++    assert abs(np.mean(ev_s[ok_s] > 0.1) - np.mean(ev_c[ok_c] > 0.1)) < 0.01   # blend tail kept (dV = in - out > 0)
++
++
++def test_ast_resample():
++    import os
++    from isochronetoolbox.scmd.ast import ArtificialStars
++    a = _ast_frame()
++    fit = pd.DataFrame({"x": np.random.RandomState(1).uniform(2800, 3200, 500),
++                        "y": np.random.RandomState(2).uniform(2800, 3200, 500)})
++    zp = {"F606W": 30.0, "F814W": 29.0}
++    win = {"F606W": (18.2, 20.8), "F814W": (17.2, 19.8)}
++    full = ArtificialStars(a, fit, zp, win, {"F606W": 19.5, "F814W": 18.5}, k=50, smooth=True)
++    r1, r2, r1b = full.resample(7), full.resample(8), full.resample(7)
++    assert r1.n_ast == full.n_ast and np.array_equal(r1.nearest.ev, r1b.nearest.ev)
++    assert not np.array_equal(r1.nearest.ev, r2.nearest.ev)
++    assert len(np.unique(r1.nearest.ev)) < 0.7 * r1.n_ast                    # with replacement: ~37% repeats
++    assert r1.nearest.smooth and r1.nearest.k == 50
++
++
+ if __name__ == "__main__":
+     for name, fn in sorted(globals().items()):
+         if name.startswith("test_") and callable(fn):
