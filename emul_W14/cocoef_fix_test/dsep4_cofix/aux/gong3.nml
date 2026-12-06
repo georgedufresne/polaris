@@ -1,0 +1,22 @@
+ $DATA
+ 
+ H1ID = 'DSEP solar_pulse testcase'
+ H2COM= 'testsuite/standardoutput/m100p pulsation model (solar_pulse.sh), ASCII IPVER=2'
+ INCR = 1
+ LGONG = .FALSE.
+ LGONGE= .FALSE.
+ LSTRUC= .TRUE.
+ LSINK = .TRUE.
+ LMODEL= .FALSE.
+ LBINPULSE= .TRUE.
+ FPMOD = '/Users/chaboyer/evolve/dsep4/testsuite/standardoutput/m100p.pmod'
+ FPENV = '/Users/chaboyer/evolve/dsep4/testsuite/standardoutput/m100p.penv'
+ FPATM = '/Users/chaboyer/evolve/dsep4/testsuite/standardoutput/m100p.patm'
+ FMODIN= '/Users/chaboyer/evolve/dsep4/testsuite/standardoutput/m100p.last'
+
+ FMODOUT='/Users/chaboyer/evolve/dsep4/aux/m100p.model'
+ FSTRUC= '/Users/chaboyer/evolve/dsep4/aux/m100p.struc'
+ FSINK = '/Users/chaboyer/evolve/dsep4/aux/m100p.sink'
+ FGONG = '/Users/chaboyer/evolve/dsep4/aux/m100p.gonge'
+
+ $END

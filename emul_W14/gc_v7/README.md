@@ -168,3 +168,26 @@ only the isochrones change.
 - **Possible next steps** (not run):
   - extend the M15 grid to older ages and smaller mu, to see where W's unconstrained minimum lies;
   - impose a reddening prior.
+
+## Why the M15 W fit differs from DSEP4 (2026-12-06)
+
+1. **The [Fe/H] conversion is not it** (`feh_conversion_test/compare_z1.txt`, 10 runs).
+   - Converted minus unconverted W at 13.5 Gyr: turn-off colour -2.0 mmag, turn-off M606 -16 mmag.
+   - 0.5 Gyr of age gives +6.6 and +40 mmag, so the conversion is worth about +0.15-0.2 Gyr.
+2. **opalcoef2 drives the run-to-run W - DSEP4 differences** (`w_minus_d4_vs_physics.py` ->
+   `logs/w_minus_d4_vs_physics.out`, 100 runs at 13.5 Gyr).
+   - Spearman rho with opalcoef2: -0.78 (MS colour), -0.92 (turn-off colour), +0.46 (SGB-MS span). No other column
+     reaches |0.4|.
+   - DSEP4 applies the Chaboyer & Krauss scheme (opalcoef1 = 0.98(2 opalcoef2 - 1) below log T 6.0, a ramp to opalcoef2
+     at 7.0). In Catherine's code (W's training) it is dead (`../catherine_dsep3_audit/README.md`).
+   - Slope: about 3 mmag in MS and turn-off colour per 0.03 (1 sigma) of opalcoef2. After removing it, the scatter is
+     1-2 mmag.
+3. **A systematic offset remains at opalcoef2 = 1:**
+   - W - DSEP4: MS colour -4.4, turn-off +1.5, SGB +2.3, SGB-MS span +6.7 mmag;
+   - this span offset is what slides the fit to low E and old ages.
+4. **It is not emulator error** (`w_vs_training_tracks_m15.py` -> `logs/w_vs_training_tracks_m15.out`).
+   - W reproduces 25 of its own training tracks at [Fe/H] -2.45 to -2.15 and 0.72-0.86 Msun: MS log Teff +0.1 mdex,
+     turn-off +0.24 mdex, SGB +0.3 mdex (about 1 mmag), turn-off age +0.2%.
+   - So the offset is a difference between Catherine's dsep3 and DSEP4 at the same var-file physics, not yet pinned down.
+     Candidates: opalcoef1 = 0.98 at opalcoef2 = 1 in DSEP4, FreeEOS 2.2.1 vs 3.0.0, the opacity and boundary-condition
+     tables.
