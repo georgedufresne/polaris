@@ -37,3 +37,25 @@ Steps: generation -> check -> age limits (`age_limits_W.py ... 16.0 10.0`) -> gr
 
 **Expected time:** about 1 h of generation, then roughly a day of grid on 240 physics + 32 free CPUs (about 6,000 CPU-h),
 then refinement and bootstrap.
+
+## Results (finished 2026-12-05 16:25; `run.log`, `compare_dsep4.txt`)
+
+- **Runs:** 984 of 1000. 16 were dropped (`runs_dropped.txt`): 12 grid units failed or stuck, 4 refinement units failed
+  (NaN magnitudes at the RGB tip, empty ridge, one RecursionError).
+- **Null** (10,000 realisations of the best fit): mean 0.00770, sd 0.00261, 3σ 0.01552.
+- **Best fit:** KS 0.01017 = 1.0σ (run 11401, 16.0 Gyr, mu 15.26, E 0.063). The next two best are also at 16.0 Gyr.
+- **Best fit at each age** (σ above the null):
+
+| age (Gyr) | 12.0 | 13.0 | 13.4 | 14.0 | 14.5 | 15.0 | 15.5 | 16.0 (top of grid) |
+|---|---|---|---|---|---|---|---|---|
+| whole grid | 3.5 | 3.7 | 2.9 | 1.9 | 1.3 | 1.3 | 1.4 | 0.9 |
+| E at that fit | 0.069 | 0.041 | 0.033 | 0.025 | 0.019 | 0.013 | 0.031 | 0.063 |
+| Ying's box (E >= 0.08) | 3.9 | 5.3 | 5.9 | 5.4 | 4.4 | 3.6 | 3.0 | 2.5 |
+
+- **Posteriors:**
+  - whole grid: strict 15.55 ± 0.43 (571 runs), shifted 15.47 ± 0.50, scaled 15.36 ± 0.62; mode 16.0;
+  - Ying's box: strict 15.83 ± 0.14 (5 runs), shifted 14.77 ± 1.52, scaled 13.81 ± 1.52.
+- **Conclusion:** with the age grid extended to 16 Gyr and mu to 15.15, the W minimum moved to the new top of the age
+  grid. W's M15 fit is still unconstrained: it is not an age.
+  - Compare DSEP4 Monte Carlo on: strict 13.75 ± 0.43, best 13.2 Gyr at 2.2σ.
+  - Compare Ying et al. (arXiv:2505.02969, Table 7): 2D KS 13.39 ± 0.39; Voronoi 13.23.
