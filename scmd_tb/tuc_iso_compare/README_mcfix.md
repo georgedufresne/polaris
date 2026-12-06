@@ -35,3 +35,25 @@ DSEP4 - DSEP3 in log Teff (1e-3 dex), median (90% of |values| below), over the 2
 - **The code difference is negligible.** DSEP3 and DSEP4 with the physics on agree to about 1e-3 dex (~15 K) everywhere.
 - **The old figure's differences came from the missing Monte Carlo physics.** They were 5-10x larger, mostly a hotter
   RGB, from the default surface boundary condition and the missing diffusion and overshoot variations.
+
+## RGB tip: the DSEP3 tracks stop far below it (found 2026-12-06)
+
+The comparison above stops at log L 1.5. Higher up, `tip_d3_vs_d4.py` (-> `mcfix/tip_d3_vs_d4.txt`) finds that at 12 Gyr,
+over 18 runs, the brightest isochrone point is:
+
+| | log L | He core mass |
+|---|---|---|
+| DSEP3 (`~/dsepX_fixed`) | 2.58-2.63 | 0.353-0.357 Msun |
+| DSEP4, Monte Carlo on | 3.34-3.44 | 0.479-0.490 Msun |
+
+A real tip has a He core of about 0.48 Msun, so the DSEP3 isochrones lack the top ~0.75 dex of the RGB.
+
+**Likely cause:** `~/dsepX_fixed/src/engeb.f` applies the triple-alpha density and screening factor
+`RATE(12)=1.565315D21*RHO*RHO*RATE(12)*DEXP(UTOT(12))` twice (lines 837 and 847). This inflates the triple-alpha energy
+rate, so the Monte Carlo stop (L_3alpha/L = 1%) fires early.
+- `~/dsepX` (the OG grid) has the same duplicate.
+- Catherine's dsep3 (W's training code) and DSEP4 apply it once.
+- This is not yet confirmed by a rerun with the line removed.
+
+**Not affected:** the MS, turnoff and RGB below log L ~2.5, and therefore the NGC 6791 sCMD fits, whose window is only
+the turnoff region.
