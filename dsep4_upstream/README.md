@@ -39,3 +39,29 @@ re-pathed. It applies cleanly to 4f7d881 (`git apply -p0`).
   pipeline, rtol 1e-5 against `standardoutput`), results in `logs/test_upstream.log` and `test_upstream_output/`.
 - Then apply the patch, build `install_patched/bin/dsep`, and run the testsuite again (`logs/test_patched.log`). The
   patch is expected to change at most the Monte Carlo test, whose stop point moves.
+
+## Results (2026-12-06; `logs/build_and_test_11318430.out`, `logs/test_*.log`, `logs/mctest_*`)
+
+- **Builds:**
+  - `install_upstream/bin/dsep`, md5 ad6d6eb5;
+  - `install_patched/bin/dsep`, md5 17aacbab.
+  - Each also installs `gs98getz` and `newpoly`.
+- **Upstream vs patched:** identical output in all 26 standard scenarios. Only the `.log` timing lines differ. So the
+  patch does not touch normal runs.
+- **Against Brian's `standardoutput`, every scenario reports FAIL in both builds,** but all are platform-level
+  differences:
+  - at most 0.23% in age, L or R (mostly under 0.06%); same model counts.
+  - The one exception is `feh-2.0_newcond` (0.78 Msun, [Fe/H] -2, Blouin20 conductive opacity). It fails in the helium
+    flash at model 4593 ("LOG T OUT OF OPAL 95 TABLE RANGE"); the reference reaches 6000.
+  - Monte Carlo runs stop at the RGB tip, before the flash, so this does not affect them.
+- **Monte Carlo test:** `testsuite/mctest/mctestrun.sh` hard-codes `prog=/Users/chaboyer/...`, so the standard suite
+  cannot run it here. It was rerun with copies (`testsuite/mctest_{upstream,patched}`, `mctest.sbatch`):
+  - Both runs print "triple-alpha luminosity reached 1% of total", so Monte Carlo is on.
+  - **Upstream vs reference** at the tip: 1.0 Msun age -0.014%, log L +0.0003 dex, Mc +0.00005; 3.0 Msun age -0.005%,
+    log L -0.0003 dex.
+  - **Patched:** identical to upstream up to the stop, then runs 1-2 more models to log(L_3alpha/L) = -1.9, as intended.
+- **New gs98getz returns Z/X** (0.022936 at solar). The Monte Carlo runner then sets X = (1 - Y)/(1 + Z/X) and Z = X Z/X,
+  which is Brian's Z/X convention.
+  - M15 ([Fe/H] -2.30, alpha 0.4, Y 0.247): Z = 1.760e-4. Our older runners give 1.747e-4; Martin's gives 1.958e-4.
+  - A grid runner built on this version must compute Z this way. Our old runners passed gs98getz's output straight to
+    RSCLZ as Z.
