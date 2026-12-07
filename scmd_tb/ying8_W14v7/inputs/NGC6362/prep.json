@@ -1,0 +1,25 @@
+{
+ "cluster": "NGC6362",
+ "ngc": "NGC6362",
+ "raw": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/inputs/acs/NGC6362/final/REAL/NGC6362R.RDVIQ.cal.adj.zpt",
+ "n_raw": 34791,
+ "n_ast": 71000,
+ "rough_turnoff": [
+  0.54,
+  18.749999999999975
+ ],
+ "msto_vi": 0.5354258380249108,
+ "msto_v": 18.742746339661284,
+ "sgb_vi": 0.5854258380249109,
+ "sgb_v": 18.24,
+ "sgb_v_exact": 18.237001388450867,
+ "short_long_v": 17.33,
+ "long_share_v": 0.7073170731707317,
+ "short_long_i": 16.7,
+ "long_share_i": 0.7804878048780488,
+ "zp_v": 31.6287,
+ "zp_i": 30.9003,
+ "zp_n_ast": 6476,
+ "fiducial_points": 821,
+ "fiducial_trace_stars": 11919
+}

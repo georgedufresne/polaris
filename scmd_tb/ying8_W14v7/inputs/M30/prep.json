@@ -1,0 +1,25 @@
+{
+ "cluster": "M30",
+ "ngc": "NGC7099",
+ "raw": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/inputs/acs/NGC7099.M30/final/REAL/NGC7099R.RDVIQ.cal.adj.zpt",
+ "n_raw": 73710,
+ "n_ast": 99999,
+ "rough_turnoff": [
+  0.452,
+  18.549999999999972
+ ],
+ "msto_vi": 0.4456002174681073,
+ "msto_v": 18.537367106607395,
+ "sgb_vi": 0.4956002174681073,
+ "sgb_v": 18.06,
+ "sgb_v_exact": 18.056852017968858,
+ "short_long_v": 17.6,
+ "long_share_v": 0.6341463414634146,
+ "short_long_i": 16.66,
+ "long_share_i": 0.6341463414634146,
+ "zp_v": 31.7105,
+ "zp_i": 30.8259,
+ "zp_n_ast": 9022,
+ "fiducial_points": 875,
+ "fiducial_trace_stars": 20958
+}

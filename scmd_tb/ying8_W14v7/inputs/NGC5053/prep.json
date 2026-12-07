@@ -1,0 +1,25 @@
+{
+ "cluster": "NGC5053",
+ "ngc": "NGC5053",
+ "raw": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/inputs/acs/NGC5053/final/REAL/NGC5053R.RDVIQ.cal.adj.zpt",
+ "n_raw": 26878,
+ "n_ast": 99999,
+ "rough_turnoff": [
+  0.418,
+  19.949999999999974
+ ],
+ "msto_vi": 0.4190575394992928,
+ "msto_v": 20.097239849044474,
+ "sgb_vi": 0.4690575394992928,
+ "sgb_v": 19.49,
+ "sgb_v_exact": 19.489757892680085,
+ "short_long_v": 18.53,
+ "long_share_v": 0.926829268292683,
+ "short_long_i": 17.61,
+ "long_share_i": 0.975609756097561,
+ "zp_v": 32.6734,
+ "zp_i": 31.8202,
+ "zp_n_ast": 2122,
+ "fiducial_points": 892,
+ "fiducial_trace_stars": 5384
+}

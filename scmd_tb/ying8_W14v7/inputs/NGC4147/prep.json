@@ -1,0 +1,25 @@
+{
+ "cluster": "NGC4147",
+ "ngc": "NGC4147",
+ "raw": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/inputs/acs/NGC4147/final/REAL/NGC4147R.RDVIQ.cal.adj.zpt",
+ "n_raw": 21879,
+ "n_ast": 99999,
+ "rough_turnoff": [
+  0.444,
+  20.349999999999973
+ ],
+ "msto_vi": 0.43763546652545,
+ "msto_v": 20.334542965341203,
+ "sgb_vi": 0.48763546652545,
+ "sgb_v": 19.84,
+ "sgb_v_exact": 19.83920667955687,
+ "short_long_v": 18.49,
+ "long_share_v": 0.8536585365853658,
+ "short_long_i": 17.61,
+ "long_share_i": 0.9024390243902439,
+ "zp_v": 32.6706,
+ "zp_i": 31.7851,
+ "zp_n_ast": 4484,
+ "fiducial_points": 884,
+ "fiducial_trace_stars": 9119
+}

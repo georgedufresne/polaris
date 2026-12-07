@@ -1,0 +1,25 @@
+{
+ "cluster": "M55",
+ "ngc": "NGC6809",
+ "raw": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/inputs/acs/NGC6809.M55/final/REAL/NGC6809R.RDVIQ.cal.adj.zpt",
+ "n_raw": 47161,
+ "n_ast": 99999,
+ "rough_turnoff": [
+  0.538,
+  17.74999999999997
+ ],
+ "msto_vi": 0.5373824111789726,
+ "msto_v": 17.906855270851864,
+ "sgb_vi": 0.5873824111789726,
+ "sgb_v": 17.32,
+ "sgb_v_exact": 17.318382122702737,
+ "short_long_v": 16.86,
+ "long_share_v": 0.7804878048780488,
+ "short_long_i": 16.08,
+ "long_share_i": 0.7560975609756098,
+ "zp_v": 30.9626,
+ "zp_i": 30.2245,
+ "zp_n_ast": 6488,
+ "fiducial_points": 885,
+ "fiducial_trace_stars": 14299
+}

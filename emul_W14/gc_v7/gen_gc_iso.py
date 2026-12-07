@@ -89,6 +89,12 @@ CLUSTERS = {
     # 2026-12-04: 1000 KTTAU 0/5 M15 sets (m15_1000/var, from M15/M15_var.tar with ALPHAC = 0 and deboercoef = 1 as
     # the production files), ages 10-16 Gyr for the extended grid of scmd_tb/m15_final_W14v7_1000
     "m15w1000": dict(vardir=f"{G}/m15_1000/var", prefix="varfeh-227.", ages=(10.0, 16.0), outdir=f"{G}/iso_m15w1000"),
+    # 2026-12-07: the other six clusters of Ying et al. 2025 (scmd_tb/ying8_W14v7): the first 1000 KTTAU 0/5 sets of her
+    # Zenodo deposit (make_ying8_var.py, same treatment as m15_1000), ages 8-17 Gyr (her grid is 8-16; the M15 W fit ran
+    # into a 16 Gyr top)
+    **{f"{k}w1000": dict(vardir=f"{G}/{k}_1000/var", prefix=f"varfeh{t}.", ages=(8.0, 17.0), outdir=f"{G}/iso_{k}w1000")
+       for k, t in (("m30", "-231"), ("m55", "-190"), ("ngc4147", "-182"), ("ngc5053", "-225"), ("ngc5466", "-200"),
+                    ("ngc6362", "-108"))},
 }
 PREFIX = "varfeh+031."
 
