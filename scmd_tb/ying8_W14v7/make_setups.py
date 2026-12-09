@@ -6,13 +6,13 @@ shift) with only the cluster's own values changed:
 
 - photometry, artificial stars, fiducial, AST zero points, short/long boundaries, turnoff colour: inputs/<cl>/
   (prep_cluster.py, from the ACS Treasury files);
-- subgiant point (centre of the +/- 2 mag window): Ying's, read off her fit-star files (window = SGB +/- 2; M15 and
-  47 Tuc used her values too); NGC 6362 has no file, so the prep rule's value (which lies 0.02-0.07 fainter than hers
+- subgiant point (centre of the +/- 2 mag window): Ying's, read off his fit-star files (window = SGB +/- 2; M15 and
+  47 Tuc used his values too); NGC 6362 has no file, so the prep rule's value (which lies 0.02-0.07 fainter than his
   for the other seven clusters);
 - prior box (mu, E(V-I)): Ying et al. 2025 Table 4; grid steps 0.01, E refined in 0.001 (fits/<cl>/refine/
   setup_override.json);
-- mass function slope and binary fraction: her Table 5 (binary = Milone et al. 2012 f(q>0.5), WFC field; slopes as
-  Sollima & Baumgardt 2017 / Ebrahimi et al. 2020 in literature/gc_mass_functions.csv, NGC 4147 0.03 from her table);
+- mass function slope and binary fraction: his Table 5 (binary = Milone et al. 2012 f(q>0.5), WFC field; slopes as
+  Sollima & Baumgardt 2017 / Ebrahimi et al. 2020 in literature/gc_mass_functions.csv, NGC 4147 0.03 from his table);
 - bolometric corrections: MIST ACS/WFC at the 0.25-dex [Fe/H] node nearest the cluster's (M15 used -2.25 for -2.27);
 - the M15 settings that are positions in the CMD, moved with the cluster: colour windows (turnoff - 0.2 to + 0.8; M15
   0.3-1.3), ridge colour box (turnoff - 0.17 to + 0.43, widened if the fiducial leaves it), blue-straggler box (colour
@@ -54,10 +54,10 @@ def build(cl):
     p = json.load(open(f"{H}/inputs/{cl}/prep.json"))
     inp = f"{H}/inputs/{cl}"
     yf = ying_file(cl)
-    if yf:                                       # her fit stars, kept next to ours for comparison (not fitted)
+    if yf:                                       # his fit stars, kept next to ours for comparison (not fitted)
         shutil.copyfile(yf, f"{inp}/ying_{os.path.basename(yf)}")
         d = pd.read_csv(yf)
-        lo, hi = d.v.max() - 2.0, d.v.min() + 2.0      # her window SGB +/- 2 brackets her SGB
+        lo, hi = d.v.max() - 2.0, d.v.min() + 2.0      # his window SGB +/- 2 brackets his SGB
         assert lo - 0.005 <= c["sgb"] <= hi + 0.005, (cl, c["sgb"], lo, hi)
         obs = f"{inp}/ying_{os.path.basename(yf)}"
     else:

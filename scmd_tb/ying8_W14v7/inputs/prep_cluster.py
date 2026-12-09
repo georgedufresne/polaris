@@ -18,7 +18,7 @@ replaced by reproducible rules:
   failed there because the two exposures' error tracks overlap over 17.4-18.0);
 - turnoff and subgiant point: a ridge traced (ridge.Tracer, the M15/47 Tuc ridge settings) through the raw photometry
   around the turnoff; MSTO = the bluest ridge point, SGB = the ridge point 0.05 mag redder than the MSTO on the bright side
-  (Ying's definition; her M15 values 19.05, 0.488 -> 18.64);
+  (Ying's definition; his M15 values 19.05, 0.488 -> 18.64);
 - fiducial line: that ridge from SGB - 3.3 to SGB + 3.3 (the generator's range is SGB +/- 3), as fiducial_lines.csv (vi, v),
   used for the radial distribution's loose band (radial_source = "raw").
 Writes inputs/<cl>/ and prints / saves prep.json with every derived number, plus prep.png.

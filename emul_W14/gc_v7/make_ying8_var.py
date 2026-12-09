@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Var files for the W v7 fits of the six other clusters of Ying et al. 2025 (ApJ 987, 52; M30, M55, NGC 4147, NGC 5053,
-NGC 5466, NGC 6362), from her Zenodo deposit (doi:10.5281/zenodo.13998637, downloaded to
-scmd_tb/ying8_W14v7/zenodo/<cluster>/<cluster>_MC_iso.h5). Each set's '<run>/var' table holds the 21 values of her
+NGC 5466, NGC 6362), from his Zenodo deposit (doi:10.5281/zenodo.13998637, downloaded to
+scmd_tb/ying8_W14v7/zenodo/<cluster>/<cluster>_MC_iso.h5). Each set's '<run>/var' table holds the 21 values of his
 var file in the same order (checked on M15 run 10001: identical to M15/M15_var.tar's varfeh-227.10001).
 Written like the M15 1000-set files (m15_1000/var): the first NSETS sets in run order with KTTAU 0 or 5 (W was trained on
 those two only; KTTAU 1 sets are skipped), ALPHAC set to 0 (W has no core overshoot input) and deboercoef = 1 appended.
