@@ -1,0 +1,43 @@
+{
+ "key": "Tuc_D4",
+ "cl": "47Tuc",
+ "iso": "DSEP4",
+ "dir": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_final_mc_refined",
+ "lim": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_final_mc/tuc_age_limits_d4mc.json",
+ "var": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_d4v2_build/var/varfeh-077.{run}",
+ "box": [
+  13.15,
+  13.45,
+  0.0,
+  0.05
+ ],
+ "rows_all": 1235746,
+ "rows_in_box": 680704,
+ "rows_box_agelim": 678636,
+ "rows_no_age_limit_entry": 0,
+ "runs_in_csv": 996,
+ "runs_txt": 996,
+ "runs_in_csv_not_in_runs_txt": 0,
+ "n_observed": [
+  47418
+ ],
+ "unique_E_in_box": 51,
+ "unique_mu_in_box": 31,
+ "ages": [
+  8.0,
+  14.0,
+  61
+ ],
+ "grid_dm": [
+  13.15,
+  13.555,
+  0.01
+ ],
+ "grid_ebv": [
+  0.0,
+  0.0505,
+  0.001
+ ],
+ "runs_with_var": 996,
+ "seconds": 70.3
+}

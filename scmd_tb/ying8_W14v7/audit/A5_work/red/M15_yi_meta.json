@@ -1,0 +1,43 @@
+{
+ "key": "M15_yi",
+ "cl": "M15",
+ "iso": "Ying iso",
+ "dir": "/dartfs-hpc/scratch/f007058/scmd_tb/m15_final_yingiso_refined",
+ "lim": "/dartfs-hpc/scratch/f007058/M15/iso_ying2025/age_limits_ying.json",
+ "var": "/dartfs-hpc/scratch/f007058/M15/dsep4/var/varfeh-227.{run}",
+ "box": [
+  15.3,
+  15.6,
+  0.0,
+  0.12
+ ],
+ "rows_all": 633329,
+ "rows_in_box": 633329,
+ "rows_box_agelim": 633329,
+ "rows_no_age_limit_entry": 0,
+ "runs_in_csv": 500,
+ "runs_txt": 500,
+ "runs_in_csv_not_in_runs_txt": 0,
+ "n_observed": [
+  32085
+ ],
+ "unique_E_in_box": 121,
+ "unique_mu_in_box": 31,
+ "ages": [
+  8.0,
+  16.0,
+  41
+ ],
+ "grid_dm": [
+  15.3,
+  15.605,
+  0.01
+ ],
+ "grid_ebv": [
+  0.0,
+  0.1205,
+  0.001
+ ],
+ "runs_with_var": 500,
+ "seconds": 46.2
+}

@@ -1,0 +1,43 @@
+{
+ "key": "Tuc_W",
+ "cl": "47Tuc",
+ "iso": "W",
+ "dir": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_final_W14v7_refined",
+ "lim": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_final_W14v7/tuc_age_limits_W14v7.json",
+ "var": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_d4v2_build/var/varfeh-077.{run}",
+ "box": [
+  13.15,
+  13.45,
+  0.0,
+  0.05
+ ],
+ "rows_all": 850504,
+ "rows_in_box": 528111,
+ "rows_box_agelim": 528111,
+ "rows_no_age_limit_entry": 0,
+ "runs_in_csv": 687,
+ "runs_txt": 687,
+ "runs_in_csv_not_in_runs_txt": 0,
+ "n_observed": [
+  47418
+ ],
+ "unique_E_in_box": 51,
+ "unique_mu_in_box": 31,
+ "ages": [
+  8.0,
+  14.0,
+  61
+ ],
+ "grid_dm": [
+  13.15,
+  13.555,
+  0.01
+ ],
+ "grid_ebv": [
+  0.0,
+  0.0505,
+  0.001
+ ],
+ "runs_with_var": 687,
+ "seconds": 68.9
+}

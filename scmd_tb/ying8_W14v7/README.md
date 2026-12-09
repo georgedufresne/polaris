@@ -141,3 +141,62 @@ check -> age limits -> grid -> refinement -> drop failed runs -> merge -> bootst
 5. W vs his isochrones for the same physics (40 runs, 12 and 14 Gyr): W's turnoff is 0.07-0.11 mag brighter in F606W and
    0.02 bluer, the subgiant branch is the same. Candidates: our Z convention (z-factor 1.121; his models are 0.05 dex
    metal-richer in Z), bolometric corrections (MIST vs his), isochrone construction (pyeep + W vs his code).
+
+## NGC 4147: Martin Ying's isochrones vs W, set by set (2026-12-09; `tests/medoid_4147.py`, `tests/sensitivity_4147.txt`)
+
+- **Medoid plot** (`tests/medoid_4147.png`, the user's medoid / +-1 sigma method, colour on an M_F814W grid because his
+  files have no log L): at 12.4 Gyr W's medoid is 0.029 mag bluer at the turnoff and on the lower MS, with the same
+  turnoff M814; his ensemble is wider (lower-MS 1-sigma boundary 0.029 vs W 0.019) and skewed red. W at 14.0 Gyr has
+  about his 12.4 Gyr turnoff colour, 0.12 mag fainter: W(14 Gyr, mu ~16.36) mimics his (12.4 Gyr, mu 16.48), the age
+  and distance shift of the W fit (E is boxed to 0-0.03, so a colour offset goes into age).
+- **cocoef switch in his isochrones** (`tests/cocoef_step_4147.png`): his lower-MS colour jumps by 0.035 mag exactly at
+  cocoef = 1.0 (mixing-length trend removed: +0.017 below, -0.018 above, flat on both sides); turnoff M814, subgiant
+  point and RGB colour move too (10-22 mmag per sd of cocoef). cocoef >= 1 is uncorrelated with every other input and
+  with run number. W (conductive opacity set to 0) shows nothing. **His fits use only the cocoef >= 1 half:** 100 % of
+  the weight of his own results and 99.8 % in our pipeline with his isochrones; the other ~5,000 sets never fit.
+- **alexcoef (low-T opacity) does nothing in his isochrones** (W: +4.5 mmag per sd on the lower MS, +9.3 on the RGB).
+  The 2023 source in his tree (`Catherine/dsep3/dsepX_stable/src/alex.f:117-118`, "BC 07/15 put in a hack") sets
+  alexcoef = 1.5 whenever LMonteCarlo is true: every run gets 1.5x low-T opacity and no variation. The 2025 code W was
+  trained on (`dsepX/alex2.f`) has the assignment removed.
+- **Common-block mismatch in the 2023 source:** /montec/ ends "plascoef, cocoef, LMonteCarlo" in alex.f, opal95.f,
+  engeb.f, main.f, neut.f and condopac.f (HUNTOPAC) but "cocoef, alphafe, Yprim, feh, LMonteCarlo" in parmin.f,
+  condopac.f (Hubbard69) and wrthead.f, so in the first group LMonteCarlo reads the storage of alphafe: those Monte Carlo
+  switches would be off for [a/Fe] = 0 sets (M55: 149 of its 1000 sets). The 2025 code has one layout everywhere.
+- **Provenance:** his NGC 4147 results are dated 2024-05; the dsepX binary W's training used was rebuilt 2025-04. The
+  2023 source does not use cocoef in its Blouin branch, so his 2024 build lies between the two trees we have.
+- Physics responses otherwise agree (mixing length -15/-22/-52 mmag per sd on MS / turnoff / RGB colour in both; [Fe/H],
+  [a/Fe], He diffusion, KTTAU within ~1-2 mmag), except turnoff M814 vs [Fe/H] (W 36, his 25 mmag per sd) and vs He
+  diffusion (W 4, his 11).
+- **What is wrong with W for NGC 4147** (`tests/age_signal_4147.py` -> `.txt`, 121 cocoef >= 1 runs, i.e. the half his
+  fit uses):
+  - W does not carry less age information: its 14.0 Gyr isochrone, shifted in colour and F606W onto its 12.4 Gyr one,
+    leaves 14 % more mismatch than his (every run), and W ages like his (12.4 -> 14.0 Gyr: turnoff colour +0.019 vs
+    +0.017, turnoff F606W +0.136 vs +0.132, subgiant +0.119 vs +0.120).
+  - The difference is a fixed shape offset at the same physics and age: W's turnoff is 0.067 mag brighter and 0.013 bluer,
+    its subgiant point 0.012 fainter, so the turnoff-subgiant gap is 0.08 mag smaller. Ageing moves that gap by only
+    ~0.01 mag per Gyr, so no age removes it.
+  - W's three best fits leave 3-4 sigma residual pairs along the subgiant branch (V 19.5-19.8) and lower RGB (18.5-19.2)
+    and pick low mixing lengths (1.43-1.54) and metal-rich sets (-1.60 to -1.75); with his isochrones the residuals are
+    weak (mixing length 1.60-1.67, [Fe/H] -1.78 to -1.83). The fit offsets the misfit with older ages and smaller mu.
+  - The same structure difference appears in M15 between our DSEP4 isochrones (real tracks) and his, and survives
+    matching the colour tables (`../m15_isochrone_bc_test`: subgiant-turnoff gap -0.05 with MIST or PHOENIX BCs). So it is
+    not emulator error: it is the stellar models (2024 vs 2025 code) or the track-to-isochrone step (pyeep vs his code).
+
+## NGC 4147 statistics look (2026-12-09; `tests/stats_overview.py` -> `stats_overview_4147.png/.txt`, `tests/ks_noise_4147.py` -> `ks_noise_4147.png/.txt`)
+
+Observations only, for the W fit and the Ying-isochrone fit in our pipeline (same 983 runs, same statistics):
+- Under the 3-sigma cut: 554 W runs carry weight (56 under 1 sigma), 323 with his isochrones (149 under 1 sigma).
+  Runs passing at each age: his isochrones peak at 12.5-13 Gyr (~200) and fall to ~20 by 15-16 Gyr; W peaks at 13 Gyr and
+  stays at 100-135 runs per age from 14 to 17 Gyr.
+- Posterior age against the cut: his isochrones barely move (12.25 at 0.5 sigma -> 12.55 at 3 sigma); W moves from
+  12.0 (0.5 sigma) to 13.9 (3 sigma), 14.2 with uniform weights. 80 % of W's strict weight comes from fits with
+  KS > 0.022 (best 0.0126).
+- Passing cells lie on an age-distance diagonal; at young ages they sit on the box's upper edge mu = 16.50, and the old
+  end runs down to the lower edge 16.20 at 16-17 Gyr. Along the diagonal the weighted fits raise the mixing length
+  (W 1.62 -> 2.16, his 1.80 -> 2.13) and lower [Fe/H] (W -1.66 -> -1.85, his -1.69 -> -1.80).
+- KS noise: one sCMD draw has KS scatter 0.0034 (W) / 0.0038 (his) for a fixed cell; the grid's single-seed value of the
+  best cells is 0.007-0.008 lower than their 20-seed mean (choosing the minimum picks favourable draws).
+- Seed-averaged, his isochrones have a clear minimum at 11.6-12.0 Gyr (0.0155-0.016), rising to 0.030 at >= 14.5 Gyr
+  (4x the per-cell scatter). W's seed-averaged best cells are flat from 11.5 to 16.5 Gyr (0.0197-0.027; lowest at 16.0);
+  its grid minimum at 12.1 Gyr is not there after averaging. The one-sample rescoring (20x sCMDs) gives the same flat
+  W curve (12.0: 0.0154 ... 16.0: 0.0168).

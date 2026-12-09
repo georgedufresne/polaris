@@ -1,0 +1,43 @@
+{
+ "key": "NGC4147_yi",
+ "cl": "NGC4147",
+ "iso": "Ying iso",
+ "dir": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC4147_yingiso_refined",
+ "lim": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/iso_ying/NGC4147/age_limits_ying.json",
+ "var": "/dartfs-hpc/scratch/f007058/emul_W14/gc_v7/ngc4147_1000/var/varfeh-182.{run}",
+ "box": [
+  16.2,
+  16.5,
+  0.0,
+  0.03
+ ],
+ "rows_all": 793604,
+ "rows_in_box": 793604,
+ "rows_box_agelim": 793604,
+ "rows_no_age_limit_entry": 0,
+ "runs_in_csv": 977,
+ "runs_txt": 977,
+ "runs_in_csv_not_in_runs_txt": 0,
+ "n_observed": [
+  4203
+ ],
+ "unique_E_in_box": 31,
+ "unique_mu_in_box": 31,
+ "ages": [
+  8.0,
+  16.0,
+  41
+ ],
+ "grid_dm": [
+  16.2,
+  16.505,
+  0.01
+ ],
+ "grid_ebv": [
+  0.0,
+  0.0305,
+  0.001
+ ],
+ "runs_with_var": 977,
+ "seconds": 65.7
+}

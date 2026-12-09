@@ -1,0 +1,38 @@
+{
+ "key": "NGC6791_New",
+ "combined": "/dartfs-hpc/scratch/f007058/analysis_noco/combined_2d_ks_results_20261123_101219.csv",
+ "initial_vars": "/dartfs-hpc/scratch/f007058/analysis_noco/initial_vars.csv",
+ "rows_all": 589639,
+ "runs_all": 977,
+ "rows_kttau05": 461147,
+ "runs_kttau05": 663,
+ "n_observed": [
+  1180
+ ],
+ "ages_per_run_min_median_max": [
+  81,
+  81.0,
+  81
+ ],
+ "age_range": [
+  4.0,
+  12.0
+ ],
+ "mu_range": [
+  13.23,
+  13.5
+ ],
+ "E_range": [
+  0.1,
+  0.2
+ ],
+ "unique_mu": 28,
+ "unique_E": 11,
+ "box": [
+  13.23,
+  13.5,
+  0.1,
+  0.2
+ ],
+ "seconds": 2.9
+}

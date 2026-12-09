@@ -1,0 +1,43 @@
+{
+ "key": "M15_W",
+ "cl": "M15",
+ "iso": "W",
+ "dir": "/dartfs-hpc/scratch/f007058/scmd_tb/m15_final_W14v7_1000_refined",
+ "lim": "/dartfs-hpc/scratch/f007058/scmd_tb/m15_final_W14v7_1000/m15_age_limits.json",
+ "var": "/dartfs-hpc/scratch/f007058/emul_W14/gc_v7/m15_1000/var/varfeh-227.{run}",
+ "box": [
+  15.3,
+  15.6,
+  0.08,
+  0.15
+ ],
+ "rows_all": 1513758,
+ "rows_in_box": 797457,
+ "rows_box_agelim": 797457,
+ "rows_no_age_limit_entry": 0,
+ "runs_in_csv": 988,
+ "runs_txt": 984,
+ "runs_in_csv_not_in_runs_txt": 4,
+ "n_observed": [
+  32085
+ ],
+ "unique_E_in_box": 41,
+ "unique_mu_in_box": 31,
+ "ages": [
+  10.0,
+  16.0,
+  61
+ ],
+ "grid_dm": [
+  15.15,
+  15.605,
+  0.01
+ ],
+ "grid_ebv": [
+  0.0,
+  0.1205,
+  0.001
+ ],
+ "runs_with_var": 988,
+ "seconds": 95.2
+}

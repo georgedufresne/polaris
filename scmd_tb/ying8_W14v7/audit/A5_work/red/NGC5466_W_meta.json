@@ -1,0 +1,43 @@
+{
+ "key": "NGC5466_W",
+ "cl": "NGC5466",
+ "iso": "W",
+ "dir": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC5466_refined",
+ "lim": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC5466/age_limits.json",
+ "var": "/dartfs-hpc/scratch/f007058/emul_W14/gc_v7/ngc5466_1000/var/varfeh-200.{run}",
+ "box": [
+  15.95,
+  16.25,
+  0.0,
+  0.03
+ ],
+ "rows_all": 1788602,
+ "rows_in_box": 1788602,
+ "rows_box_agelim": 1788602,
+ "rows_no_age_limit_entry": 0,
+ "runs_in_csv": 997,
+ "runs_txt": 997,
+ "runs_in_csv_not_in_runs_txt": 0,
+ "n_observed": [
+  3215
+ ],
+ "unique_E_in_box": 31,
+ "unique_mu_in_box": 31,
+ "ages": [
+  8.0,
+  17.0,
+  91
+ ],
+ "grid_dm": [
+  15.95,
+  16.255,
+  0.01
+ ],
+ "grid_ebv": [
+  0.0,
+  0.0305,
+  0.001
+ ],
+ "runs_with_var": 997,
+ "seconds": 71.8
+}
