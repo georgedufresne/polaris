@@ -29,7 +29,7 @@ HOMEBOOT = "/dartfs-hpc/rc/home/8/f007058/Bootstrap/bootstrap_2d_ks_results.csv"
 
 # Ying et al. 2025 Table 7 (main.tex tab:results), 2D KS rows: age, sd
 YING = {"M15": (13.39, 0.39), "47Tuc": (11.76, 0.76), "NGC4147": (12.48, 0.54), "NGC5053": (13.14, 0.54),
-        "NGC5466": (11.82, 0.73), "NGC6362": (11.61, 0.98), "M55": (12.22, 0.56)}
+        "NGC5466": (11.82, 0.73), "NGC6362": (11.61, 0.98), "M55": (12.22, 0.56), "M30": (12.57, 0.54)}
 # key: (cluster, label, fit dir (bootstrap), reported posterior dir or None, reported script applied age limits?,
 #       comparison fit (DSEP4 / DSEP3) or None, group)
 FITS = {
@@ -47,6 +47,7 @@ FITS = {
     "NGC5466_W":      ("NGC5466", "NGC 5466 W", f"{Y8}/NGC5466_refined", "posterior_strict", True, None, "agree"),
     "NGC6362_W":      ("NGC6362", "NGC 6362 W", f"{Y8}/NGC6362_refined", "posterior_strict", True, None, "disagree"),
     "M55_W":          ("M55", "M55 W", f"{Y8}/M55_refined", "posterior_strict", True, None, "disagree"),
+    "M30_W":          ("M30", "M30 W", f"{Y8}/M30_refined", "posterior_strict", True, None, "disagree"),
     "NGC6791_New":    ("NGC6791", "NGC 6791 DSEP3 New (KTTAU 0/5)", None, None, True, None, "reference"),
     "NGC6791_W14feh": ("NGC6791", "NGC 6791 W14feh (KTTAU 0/5)", None, None, True, "NGC6791_New", "agree"),
 }

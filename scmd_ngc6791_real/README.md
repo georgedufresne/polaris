@@ -63,6 +63,18 @@ The driver steps:
 3. merge and prefilter per leg;
 4. `compare_real.py` -> `comparison_real.txt`.
 
+## Known gaps
+
+- **7 noco sets have no isochrones: 20004, 20006-20011.** `Isochrones_noco/<run>/isos/isochrones_example.txt` are
+  symlinks into `audit_ngc6791/pyeep_work/isos/noco<run>/`. The scratch purge of 2026-12-01 deleted these 7 files,
+  along with their DSEP3 tracks and EEPs (`extracted/`, `mesa/`, `eeps/`). Rebuilding them would mean rerunning
+  DSEP3, so the New leg has 656 sets and those 7 tasks fail quickly with 81 tracebacks each. The New-vs-OG pairs
+  lose them, about 1% of the sets.
+- **Isochrone timestamps refreshed.** On 2026-12-10 16:24 the other 656 noco isochrone files (dated Oct 9) were
+  `touch`ed so the purge does not take them during the run. Their contents are unchanged. The original mtimes
+  are in `logs/noco_iso_mtimes_before_touch.txt`. The W14feh files date from 2026-11-22 and were left alone; their
+  original mtimes are in `logs/W14feh_iso_mtimes_before_touch.txt`.
+
 ## Result
 
 (filled in when the driver finishes)

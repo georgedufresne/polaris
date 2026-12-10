@@ -1,0 +1,156 @@
+{
+ "summary": "No sign or convention error anywhere: papers, both codes and setups all use dN/dm ~ m^alpha, and our setup values are exact copies of global slopes (Ebrahimi 2020; SB17 for NGC 4147). Our gc_mass_functions.csv is Ebrahimi 2020, mislabelled as SB17. Ying's Table 5 swaps two citations: 47 Tuc -0.84 is Paust 2010 (Ebrahimi gives -0.45), and M15 -1.00 is Ebrahimi. The global 0.2-0.8 Msun slopes are not the central-field slope of the 0.6-0.93 Msun fit stars. In all 9 fits the sCMD has too many MS stars relative to evolved stars (a flatter local slope, or completeness/selection). For the faint ying8 clusters a +-0.5 slope change moves the KS-minimum age by <=0.8 Gyr and explains none of the gaps with Ying. For 47 Tuc our -0.45 is data-preferred; Ying's -0.84 worsens the KS by 0.0014-0.0048, empties our strict posterior and biases young. The M15 DSEP4 14.2 Gyr strict posterior is fragile: alpha -0.5 removes its passing 14-Gyr cells and favours ~12.5 Gyr. NGC 6791 uses an M92 slope (-1.02); its measured PDMF is ~-0.2.",
+ "report_path": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_mass_functions.md",
+ "findings": [
+  {
+   "title": "47 Tuc: Ying's -0.84 (Paust) is too steep for the central-field fit stars; our -0.45 is data-preferred",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "inputs/mass-function",
+   "severity": "medium",
+   "claim": "With alpha=-0.84 instead of our -0.45, the 2D KS of the best 47 Tuc DSEP4 cells rises by 0.0014-0.0048 at every age 10-13.5 Gyr, no tested cell passes the strict cut (0.01059), and the steeper slope favours younger ages. Our -0.45 matches the observed MS luminosity function.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/age_impact.csv (label 47Tuc_DSEP4_D17, seeds 0,7) and age_impact_seeds.csv (seeds 13,21): mean KS -0.45 vs -0.84 at 11.0 Gyr 0.0111 vs 0.0148, 12.0 0.0122 vs 0.0165, 13.0 0.0124 vs 0.0171; pass counts 3/0, 2/0; trend d(dKS)/dage +0.72+-0.24 and +1.05+-0.25 e-3/Gyr. slope_lf: MS-LF preferred alpha -0.45+-0.17, f_MS-matching -0.18; lf_table_47Tuc_DSEP4.txt faint-MS bins -4.2/-3.5/-3.0 sigma at -0.84 vs -3.2/-1.0/-0.1 at -0.45.",
+   "impact": "Our 47 Tuc fit is correct as set up. A fit with Ying's slope would bias the age young and empty the strict posterior. This does not explain any us-vs-Ying gap, because the ages agree (11.72 vs 11.76).",
+   "fix_or_test": "Keep -0.45 or fit alpha as a nuisance parameter. Note the slope difference when comparing with Ying.",
+   "confidence": "high"
+  },
+  {
+   "title": "M15 DSEP4 strict posterior (14.2 Gyr) depends on the PDMF slope",
+   "clusters": [
+    "M15"
+   ],
+   "category": "inputs/mass-function",
+   "severity": "medium",
+   "claim": "In the Ying box, alpha=-0.5 (toward the f_MS-matching -0.21) improves the 12-13.5 Gyr cells by 0.002-0.003 in KS and worsens the 14-14.5 Gyr cells by 0.001-0.002. No 14-Gyr cell passes the strict cut (0.01536) any more, and the best cell moves to 12.5 Gyr (0.0159). The steeper alpha_Med -1.36 keeps 14 Gyr.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/age_impact.csv label M15_DSEP4_yingbox: min KS at 14.0 Gyr -1.36/-1.00/-0.50 = 0.0138/0.0142/0.0164, at 12.5 = 0.0203/0.0174/0.0159; cells passing 3/4/0 at 14.0; paired trend +1.20+-0.43 e-3/Gyr for -0.5.",
+   "impact": "The 12-run strict posterior sits just under the cut. A plausible slope change could move M15 from ~14.2 toward 12.5-14 Gyr (direction verified, size not measured). Ying also used -0.99, so the slope does not explain the 14.21 vs 13.39 gap by itself.",
+   "fix_or_test": "Recompute stage-3/refined KS for the top few thousand M15 cells with alpha -0.5 and -0.2 and rebuild the strict posterior, or add alpha as a nuisance dimension.",
+   "confidence": "medium"
+  },
+  {
+   "title": "sCMDs over-produce main-sequence stars relative to turnoff/SGB/RGB stars at every best-fit cell",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "model/star-counts",
+   "severity": "medium",
+   "claim": "At each fit's bootstrap cell, the model's fraction of KS-window stars >=0.5 mag below the turnoff exceeds the observed fraction in all 9 fits (z +0.5 to +4.9; 7 above 2 sigma). A slope 0.2-1.4 flatter would match.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/slope_lf.csv: f_MS obs/model 47Tuc D4 0.5220/0.5288 (+2.7), 47Tuc W 0.5416/0.5538 (+4.9), M15 0.5618/0.5750 (+4.4), M30 0.5863/0.6053 (+3.2), M55 0.5691/0.5946 (+3.7), NGC4147 0.5349/0.5544 (+2.3), NGC5053 0.5730/0.5955 (+1.9), NGC5466 0.5701/0.5751 (+0.5), NGC6362 0.5554/0.5783 (+3.3).",
+   "impact": "A count-ratio misfit that age, mu and E partly absorb. It matters for the large clusters (M15, 47 Tuc), where it is comparable to the KS null. Possible causes: a central-field PDMF flatter than global (mass segregation), MS completeness, the selection cut, or isochrone lifetimes.",
+   "fix_or_test": "Fit alpha as a nuisance parameter; compare the AST-predicted and observed faint-MS completeness; refit with the f_MS-matched alpha.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Global 0.2-0.8 Msun slopes are used for 0.6-0.93 Msun stars in the central ACS field",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "inputs/mass-function",
+   "severity": "medium",
+   "claim": "Every literature slope used is a global single power law over ~0.2-0.8 Msun. The fit stars span 0.57-0.93 Msun in the central field. Above 0.4 Msun the global MF is steeper (Baumgardt+23 alpha_Med), and mass segregation flattens the central MF. Data-driven local slopes are flatter than the used global ones for 47 Tuc, NGC 5053 (-0.45+-0.36 vs -1.26) and NGC 5466 (-0.35+-0.25 vs -1.14).",
+   "evidence": "Ebrahimi H_Ebrahimi.tex:73-75,988-990; SB17 lines 647-653; Paust p.txt:746,758-762; Baumgardt+23 restab.tex (alpha_Med 47Tuc -1.33, M15 -1.36, NGC5053 -2.03, M30 -1.12). A2_scripts/slope_lf.csv mass ranges and MS-LF slopes.",
+   "impact": "Small for the faint ying8 clusters (see the ying8 finding). Up to 1-3 null sigma in KS for M15 and 47 Tuc.",
+   "fix_or_test": "Take alpha from the fit field (nuisance parameter, or the MS LF 1-3 mag below the turnoff) and carry the global-vs-local slope as a systematic.",
+   "confidence": "high"
+  },
+  {
+   "title": "Ying 2025 Table 5 mis-cites two PDMF slopes (47 Tuc and M15 citations swapped)",
+   "clusters": [
+    "47 Tuc",
+    "M15"
+   ],
+   "category": "literature",
+   "severity": "medium",
+   "claim": "Ebrahimi+2020 gives NGC 104 alpha=-0.45+-0.12. Ying's -0.84 'from Ebrahimi' is Paust+2010's NGC 104 value. Paust+2010 has no M15; Ying's M15 -1.00 'from Paust' is Ebrahimi's NGC 7078 -1.00+-0.04. His code uses -0.99 for M15 and -0.84 for 47 Tuc. All his other Table 5 slopes are exact copies of the cited tables.",
+   "evidence": "A2_lit/ebrahimi2020/x/H_Ebrahimi.tex:714,745; A2_lit/paust2010/p.txt:342-364 (17 clusters, no NGC 7078; NGC 104 -0.84+-0.12 line 346); A1_dl_ying2025/ying2025_layout.txt:327-340; Catherine/47Tuc/simulateCMD/global_var.py ('47Tuc' pdmf -0.84), Catherine/M15/simulateCMD/global_var.py:16 (pdmf=-0.99).",
+   "impact": "Citation error. For the ages, only the 47 Tuc slope difference (ours -0.45, his -0.84) matters; see the 47 Tuc finding.",
+   "fix_or_test": "Cite Ebrahimi for M15; for 47 Tuc either cite Paust for -0.84 or use Ebrahimi's -0.45.",
+   "confidence": "high"
+  },
+  {
+   "title": "NGC 6791 pipelines use imf_slope -1.02, an M92 local slope taken from a code comment",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "inputs/mass-function",
+   "severity": "medium",
+   "claim": "All NGC 6791 pipelines (noco, W14, W14feh) and the default in our pipeline.py use -1.02. It comes from the MakeTestCMD.f90 header (lines 7-11: M92 HST points 0.274-0.71 Msun). NGC 6791's measured PDMF is flat, ~-0.2 in our convention (King et al. 2005 via Martinez-Medina et al.).",
+   "evidence": "scmd_noco_pipeline/scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py:296,837,1101,1218-1221; scmd_W14(feh)_pipeline/...emul.py:837; code/isochronetoolbox/scmd/pipeline.py:72; A2_lit/ngc6791_mf/mb2017.txt:597-603,874-880.",
+   "impact": "None for the published mock-recovery numbers if the mock used the same slope (the mock's generator is not on disk; unverified). For a real Gaia fit the slope should be cluster-appropriate; the effect is limited by the narrow near-turnoff mass range.",
+   "fix_or_test": "State the slope's origin; for real-data NGC 6791 fits use ~-0.2 or test -1.02 vs -0.2.",
+   "confidence": "high"
+  },
+  {
+   "title": "PDMF slope uncertainty barely moves the ying8 cluster ages",
+   "clusters": [
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "M55",
+    "M30"
+   ],
+   "category": "impact",
+   "severity": "low",
+   "claim": "Changing alpha by about +-0.5 (or to SB17/Baumgardt values) changes the best-cell KS by <=0.005 and moves the KS-minimum age by <=0.8 Gyr, typically 0.0-0.3 Gyr, against posterior sd 0.8-1.7 Gyr. M55 and M30 stay at the 16-17 Gyr ceiling for every alpha. Our slopes for these clusters equal Ying's.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/age_impact_summary_ying8.txt and age_impact_summary_all.txt: minimum ages NGC4147 12.12/12.16/12.04, NGC5053 11.45/11.43/11.46, NGC5466 10.91/10.60/11.05, NGC6362 13.16/12.38/13.08, M55 17.0/16.49/17.0, M30 17.0/16.39/17.0.",
+   "impact": "The PDMF cannot explain the M55, M30 or NGC 4147 age discrepancies with Ying.",
+   "fix_or_test": "Carry a <=0.5 Gyr slope systematic; no rerun needed at the present precision.",
+   "confidence": "medium"
+  },
+  {
+   "title": "M15 main-sequence luminosity-function misfit does not depend on alpha",
+   "clusters": [
+    "M15"
+   ],
+   "category": "data/AST",
+   "severity": "low",
+   "claim": "At the M15 DSEP4 best cell the observed LF is -5.2/-8.2 sigma below the model at 0.43-0.93 mag under the turnoff and +6.7 sigma above it in the faintest bin, nearly unchanged for alpha -2, -1 and 0. The apparent MS-LF preference for alpha -2.8 is an artefact of the last bin.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/lf_table_M15_DSEP4.txt; run_slope_lf.log (lnL monotonic to the grid edge).",
+   "impact": "Not a PDMF issue. A completeness, ridge-cut or truncated-M15.dat effect for the AST/data auditors to check.",
+   "fix_or_test": "Compare AST completeness and the selection near F606W 19.6-20.6 with the observed counts.",
+   "confidence": "medium"
+  },
+  {
+   "title": "gc_mass_functions.csv is Ebrahimi et al. 2020, not Sollima & Baumgardt 2017",
+   "clusters": [
+    "all GCs"
+   ],
+   "category": "literature",
+   "severity": "info",
+   "claim": "All 32 rows match Ebrahimi+2020's table of best-fitting parameters exactly. None of its 28 rows in common with SB17 has SB17's alpha. The values are correct; only the attribution in the raw file and scmd_cluster_inputs.csv is wrong.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/check_csv_vs_papers.py output: '32 of 32 identical'; 'with identical alpha: 0'.",
+   "impact": "None on ages.",
+   "fix_or_test": "Relabel as Ebrahimi, Sollima, Haghi, Baumgardt & Hilker 2020, MNRAS 494, 4226.",
+   "confidence": "high"
+  },
+  {
+   "title": "Sign convention consistent from papers to codes; both samplers verified",
+   "clusters": [
+    "all"
+   ],
+   "category": "code",
+   "severity": "info",
+   "claim": "All papers use dN/dm ~ m^alpha with Salpeter -2.35. Our ast.py:486-498 and Ying's MakeTestCMD.f90:163-175 use the same exact inverse CDF. Ying's has no alpha=-1 branch, which is why his M15 uses -0.99. All fits ran ast.py md5 208ddb95, which has the alpha=-1 branch.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/check_sampling.py: input -2.35/-1.36/-0.99/-0.84/-0.45/+0.03 -> ML fit -2.355/-1.363/-0.988/-0.844/-0.444/+0.026 for both codes; md5 check of every fit's code/ast.py.",
+   "impact": "None: no sign or convention error.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  }
+ ]
+}

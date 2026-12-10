@@ -1,0 +1,269 @@
+{
+ "summary": "No configuration error moving a GC age by > ~0.05 Gyr was found: setups are consistent and follow their derivations, refined E grids, bootstrap cells and var files check out. Medium: every NGC 6791 leg uses [Fe/H]=-3 MIST BCs (absolute ages; mock test clean only if the mock used them). Low: M15 Ying-iso E<0.05 under-sampled; 1-2 % of W runs dropped by a ridge-trace crash (biased to low mixing length); W isochrone holes silently remove 0.04-0.28 % of (run, age) pairs at 14-17 Gyr; [alpha/Fe] histograms drop 0.6/0.8 runs; zp_mag_frac 0.57 not per-cluster but immaterial; tucf_statistics.py points at an empty var dir; some scripts lack the age-limit filter.",
+ "report_path": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A4_config_consistency.md",
+ "findings": [
+  {
+   "title": "All NGC 6791 legs use MIST [Fe/H]=-3.0 bolometric corrections",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "config/bc",
+   "severity": "medium",
+   "claim": "Every NGC 6791 leg (OG, New/noco, W14, W14feh) takes os.listdir(~/.fidanka/bol/MIST/UBVRIplus)[3] = fehm300.UBVRIplus for G/BP/RP BCs of a [Fe/H]~+0.3 cluster.",
+   "evidence": "scmd_noco_pipeline/scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py:57-77; listing order today fehm250, fehp075, fehm125, fehm300,...; scmd_W14feh_pipeline/README.md:28-34 documents it; pipeline.py:61 default bc_mist_gaia_edr3_fehm300.npz.",
+   "impact": "Leg-to-leg comparisons unaffected; absolute NGC 6791 ages from real data biased (size not measured); the mock-recovery test (8.49 vs 8.3 Gyr) is clean only if the mock was made with the same BCs, which is unverified (no generator script beside the mock).",
+   "fix_or_test": "Find the mock's generator and BC table; refit a few runs with fehp025 BCs; for real-data fits use the metal-rich table.",
+   "confidence": "high"
+  },
+  {
+   "title": "M15 Ying-iso: E < 0.05 reached only by refinement descent",
+   "clusters": [
+    "M15"
+   ],
+   "category": "grid-coverage",
+   "severity": "low",
+   "claim": "m15_final_yingiso (and m15_final_mc) coarse ebv_grid starts at 0.05; refined setup spans 0-0.12; the Ying-iso headline (whole grid) has strict weight at E 0.008-0.112.",
+   "evidence": "setup.json ebv_grid [0.05,0.1225,0.005] vs refine/setup_override.json [0.0,0.1205,0.001]; ks_refine/refine.py local 8-neighbour descent; A4_work/hist_coverage.txt E range 0.008..0.112.",
+   "impact": "The E<0.05 strip is only partially explored (along descent paths); direction of any age bias unknown; DSEP4 headline uses the Ying box (E>=0.08) and is unaffected.",
+   "fix_or_test": "Rerun the Ying-iso coarse grid from E=0 or quote it in Ying's box.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Whole runs dropped when a sCMD ridge trace crashes; drops biased to low mixing length",
+   "clusters": [
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "M15"
+   ],
+   "category": "silent-data-loss",
+   "severity": "low",
+   "claim": "17/8/3/1/9/14 (NGC4147/5053/5466/6362/M55/M30) and 16 (M15 W) of 1000 runs dropped by drop_unrefined because one 13-age unit failed; failures are ridge.py:229 np.interp 'fp and xp are not of the same length' while tracing a synthetic CMD's ridge (2 NGC5053 failures: 'x must be finite').",
+   "evidence": "runs_dropped.txt; run_all2.log:14,92,159,227,294,361; fits/NGC4147/logs/11326855_174.out:3-23; A4_work/dropped_runs_mc.txt: mean z CMIXLA -0.45 (sd 0.14), KTTAU=5 in 30/52.",
+   "impact": "1-2 % of runs removed with a mild physics bias; expected age shift << 0.05 Gyr.",
+   "fix_or_test": "Catch the ridge-trace failure per age in process_age (skip that age) instead of failing the unit, or rerun failed units.",
+   "confidence": "high"
+  },
+  {
+   "title": "W isochrone holes: (run, age) pairs silently missing, mostly 14-17 Gyr",
+   "clusters": [
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "silent-data-loss",
+   "severity": "low",
+   "claim": "0.04-0.28 % of expected (run, age) pairs have no rows (M55 249, NGC5466 179, NGC4147 161, NGC5053 146, M30 145, M15 W 74, NGC6362 39, 47 Tuc W 6); 94-100 % at >=14 Gyr. DSEP4 and Ying-iso fits have none.",
+   "evidence": "A4_work/missing_ages_summary.txt, missing_<fit>.json; A4_work/age_block.py on NGC4147 run 10002: 16.1/16.7 Gyr blocks have 804/684 points but none within the fit window +-pad (16.0 Gyr: 2108 points, 976 in window); age_limits.json all 17.1.",
+   "impact": "Zero weight for those pairs; at most 0.8 % of 14-17 Gyr pairs -> age bias < 0.01 Gyr.",
+   "fix_or_test": "Make age_limits_W.py/check_iso.py flag per-age holes; regenerate or explicitly exclude; check neighbouring ages for partial holes.",
+   "confidence": "high"
+  },
+  {
+   "title": "[alpha/Fe] histograms drop runs with [alpha/Fe] 0.6/0.8",
+   "clusters": [
+    "NGC 4147",
+    "NGC 5053",
+    "M15",
+    "M30",
+    "NGC 5466",
+    "M55"
+   ],
+   "category": "posterior-binning",
+   "severity": "low",
+   "claim": "posterior.py _bins_47tuc afe edges -0.1..0.5 used by all statistics scripts; np.histogram drops 0.6 and 0.8.",
+   "evidence": "A4_work/hist_coverage.txt: dropped strict weight NGC4147 16.1 % (mean 0.355 vs 0.394), NGC4147_yingiso 17.5 %, NGC5053 15.5 % (0.312 vs 0.356), M15 Ying-iso 6.5 %, M15 W 2.5 %, M30 2.2 %, NGC5466 1.4 %; cmix>2.495 0.06-0.4 %. Age/mu/E/[Fe/H]/Y means equal direct weighted means.",
+   "impact": "No effect on ages; reported [alpha/Fe] biased low for NGC 4147/5053.",
+   "fix_or_test": "Widen afe edges to -0.1..0.9 and cmix to 2.6.",
+   "confidence": "high"
+  },
+  {
+   "title": "zp_mag_frac 0.57 (M15) copied to all ying8 setups; per-cluster value unconstrained but immaterial",
+   "clusters": [
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "47 Tuc"
+   ],
+   "category": "config/zero-point",
+   "severity": "low",
+   "claim": "make_setups.py never changes zp_mag_frac; re-measured F606W share k (diag3 method) is M30 0.7-1.3, M55 0.0-0.6, NGC5053 1.4-1.9 +-2, NGC5466 0.9-2.1 +-1.5, NGC6362 -0.6-0.06 +-0.6, 47 Tuc 0.35-0.48 (production 0.08).",
+   "evidence": "m15_errchain/diag/diag3_10787759.out, README.md:15,36,41; A4_work/zpk_ying8.txt, zpk_controls.txt; A4_work/zp_impact.log: KS at best and +-2 Gyr cells with k=0/0.57/1.2 changes <= 0.001 (seed sd 0.001-0.005), ranking unchanged; seed 0 reproduces production KS exactly.",
+   "impact": "None measurable on ages (map F606W shift rms 0.003-0.004 mag, mean <= 0.0007).",
+   "fix_or_test": "Optional: document that k is unconstrained; no rerun needed.",
+   "confidence": "high"
+  },
+  {
+   "title": "tucf_statistics.py reads MC inputs from a now-empty directory",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "reproducibility",
+   "severity": "low",
+   "claim": "scmd_tb/tucf_statistics.py:33 uses /dartfs-hpc/scratch/f007058/47Tuc_var/varfeh-077.{run}; that directory has 0 files (mtime 2026-12-01).",
+   "evidence": "ls; existing 47 Tuc posterior_weights MC columns equal scmd_tb/tuc_d4v2_build/var exactly (A4_work/var_check.txt).",
+   "impact": "Existing results fine; a rerun would silently lose [Fe/H], Y, [alpha/Fe], mixing length posteriors.",
+   "fix_or_test": "Point the script at scmd_tb/tuc_d4v2_build/var.",
+   "confidence": "high"
+  },
+  {
+   "title": "Four statistics scripts do not apply age limits",
+   "clusters": [
+    "47 Tuc",
+    "M15"
+   ],
+   "category": "posterior-filter",
+   "severity": "low",
+   "claim": "m15f_statistics.py, m15f_statistics_1000.py, m15yi_statistics.py, tucf_statistics.py lack the age-limit filter that ying8_statistics.py:29 has.",
+   "evidence": "Refined tables have rows above limits: M15 DSEP4 36 rows (3 runs at the 15.0 top), 47 Tuc DSEP4 2796 rows (6 runs, limits 8.0-13.9); only the 47 Tuc DSEP4 whole-grid 'scaled' posterior includes 3 such rows (run 10534, limit 8.2), weight 0.00024, age mean 11.2070 vs 11.2072.",
+   "impact": "None on headline numbers (strict, _D17, _yingbox have 0 such rows).",
+   "fix_or_test": "Add the filter.",
+   "confidence": "high"
+  },
+  {
+   "title": "Every posterior used the right Monte Carlo var files",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "inputs/var",
+   "severity": "info",
+   "claim": "posterior_weights MC columns equal the CONTEXT var files for every weighted run of every strict posterior; Ying's M15_var.tar equals M15/dsep4/var except ALPHAC (ours 0) and the added deboercoef.",
+   "evidence": "A4_work/var_check.txt (max |diff| 0, no NaN); tar comparison of runs 10000, 10001, 10002, 10043, 10485.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Refined tables on the 0.001 E grid; bootstrap at the best cell; overrides consistent",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "NGC 4147 (Ying iso)"
+   ],
+   "category": "outputs",
+   "severity": "info",
+   "claim": "All 13 refined tables contain exactly the override's E values (0 off-grid), 82-92 % of refine rows off the coarse grid; refined setup = base + refine/setup_override.json (only ebv_grid differs); bootstrap cell = min-KS cell within age limits, 10,000 realisations, none missing.",
+   "evidence": "A4_work/check_outputs_all.txt; refine/setup_override.json of all 12 base fits; A4_work/tab_setups.txt.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Setup keys consistent; cluster values follow their derivations",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "config",
+   "severity": "info",
+   "claim": "Statistic/error-model/ridge keys identical in all 23 setups; zp_v/zp_i/short_long equal prep.json; windows, ridge box, BSS box, zp_ref follow make_setups.py rules (M15/47 Tuc obey the same rules); sgb_v equals Ying's fit-star window midpoints to 0.01 mag (NGC 6362 uses the prep rule, ~0.05 mag fainter convention); BC tables are the nearest 0.25-dex MIST nodes; NGC6791 completeness/scatter files, ks_3sigma 0.0105 and NGC 6362's obs=fiducial_lines.csv are inert for model=ast/cut=ridge.",
+   "evidence": "A4_work/tab_setups.txt; inputs/<CL>/prep.json; make_setups.py:35-89; pipeline.py:209-359,603; A4_work/bc_check.txt (differential TO-SGB BC change <=0.002 mag per 0.25 dex).",
+   "impact": "None; filtered_ks_scmd.csv files in GC fit dirs are cut at 47 Tuc's 0.0105 and should not be used.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Raw photometry and ASTs complete except the known M15 truncation",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "inputs",
+   "severity": "info",
+   "claim": "47 Tuc.dat 158,157 lines = ACS; ying8 <CL>.dat equal to ACS REAL files; ASTs 99,999 stars (NGC 6362 71,000 = the ACS ARTS file itself); M15.dat 231,848 vs ACS 270,681 (known).",
+   "evidence": "line counts vs ying8_W14v7/inputs/acs/*/final/REAL/*.RDVIQ.cal.adj.zpt and ARTS/*.XYVIQ.cal.zpt.",
+   "impact": "None new.",
+   "fix_or_test": "None new (M15 known).",
+   "confidence": "high"
+  },
+  {
+   "title": "Binary fractions, PDMF slopes and boxes match Ying's global_var.py except two deliberate departures",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "config",
+   "severity": "info",
+   "claim": "ying8 setups equal Ying's sCMD_vars/define_range values; M15 binary 0.017 (his 0.013) and 47 Tuc slope -0.45 (his -0.84) are deliberate; M15 E grid stops at 0.12 vs his 0.15 (not binding). Ying's define_range swaps feh for NGC4147/5053 but that feh is not used by his KS code.",
+   "evidence": "Catherine/NGC5466/simulateCMD/global_var.py:1-86; 47Tuc/simulateCMD/global_var.py:35-38; make_setups.py:35-42; tests/edge_check.txt.",
+   "impact": "Correctness of the departures is A1/A2's subject.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "NGC 6791 legs configured identically; binaries are zero everywhere",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "config",
+   "severity": "info",
+   "claim": "OG/noco/W14/W14feh generator, KS and KDE scripts differ only in paths; binary_fraction=0.0 ('2%' comment) is in simulate_stars, never called; quota_sample_stars uses imf -1.02 with no binaries; KS 95th percentile in 0.9-1.7 x 16.25-18.0; cut 0.0468 = one shared bootstrap (md5 0d7ee28a..., n_obs 1180) for all legs.",
+   "evidence": "diffs of the scripts; noco script lines 296, 330-331, 837, 1101; 2d_ks_comparison...:158, 452-457; prefilter_*.py:29; scmd_6way_compare.py:35.",
+   "impact": "None on leg comparisons.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Statistic and error-model settings identical across fits; no extra_sigma anywhere",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "config",
+   "severity": "info",
+   "claim": "ks_percentile 95, keep 12, crn seed 20261025, nearest k30 crowding ASTs, radial corrected/raw, extra_sigma 0 in every fit.",
+   "evidence": "A4_work/tab_setups.txt.",
+   "impact": "The known MS-width shortfall is unmodelled in all fits alike.",
+   "fix_or_test": "None (A5/A6 area).",
+   "confidence": "high"
+  }
+ ]
+}

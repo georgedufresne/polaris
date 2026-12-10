@@ -92,7 +92,7 @@ LIM = {"M15_D4": "/dartfs-hpc/scratch/f007058/scmd_tb/m15_final_mc/m15_age_limit
        "Tuc_D4": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_final_mc/tuc_age_limits_d4mc.json",
        "Tuc_W": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_final_W14v7/tuc_age_limits_W14v7.json"}
 Y8 = "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7"
-for cl in ("NGC4147", "NGC5053", "NGC5466", "NGC6362", "M55"):
+for cl in ("NGC4147", "NGC5053", "NGC5466", "NGC6362", "M55", "M30"):
     LIM[f"{cl}_W"] = f"{Y8}/fits/{cl}/age_limits.json"
 LIM["NGC4147_yi"] = f"{Y8}/iso_ying/NGC4147/age_limits_ying.json"
 for key, p in LIM.items():

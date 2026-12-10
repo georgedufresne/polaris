@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """A5 statistics audit: ../stats_profiles.png from profiles.csv and ../stats_table.csv (a5_stats.py).
 
-Panels 1-8 (one per cluster): the per-age best-KS profile of every fit in null-sd units, z(age) = (min KS over runs at
+Panels 1-9 (one per cluster): the per-age best-KS profile of every fit in null-sd units, z(age) = (min KS over runs at
 that age - null mean) / null sd, against age - reference age (Ying 2025 Table 7 2D-KS age; NGC 6791: the DSEP3 "New"
 strict posterior age).  Colour = isochrone family, line style = prior box variant.  Bars under the curves: strict
-posterior mean +- sd of each fit, and the reference age +- its sd (black).  Panel 9: z of the best fit at the oldest
+posterior mean +- sd of each fit, and the reference age +- its sd (black).  Panel 10: z of the best fit at the oldest
 grid age, the diagnostic that separates the fits that agree with Ying (or W with DSEP3) from those that do not.
 """
 import os
@@ -29,22 +29,22 @@ STY = {  # key: (family, dashed?, legend label)
     "Tuc_W": ("W", False, "W (D17 box)"), "Tuc_D4": ("DSEP", False, "DSEP4 (D17 box)"),
     "NGC4147_W": ("W", False, "W"), "NGC4147_yi": ("Ying", False, "Ying iso"),
     "NGC5053_W": ("W", False, "W"), "NGC5466_W": ("W", False, "W"), "NGC6362_W": ("W", False, "W"),
-    "M55_W": ("W", False, "W"), "NGC6791_W14feh": ("W", False, "W14feh (KTTAU 0/5)"),
+    "M55_W": ("W", False, "W"), "M30_W": ("W", False, "W"), "NGC6791_W14feh": ("W", False, "W14feh (KTTAU 0/5)"),
     "NGC6791_New": ("DSEP", False, "DSEP3 New (KTTAU 0/5)"),
 }
 PANELS = [("M15", ["M15_W", "M15_W_grid", "M15_D4", "M15_D4_grid", "M15_yi", "M15_yi_yingbox"]),
           ("47 Tuc", ["Tuc_W", "Tuc_D4"]), ("NGC 4147", ["NGC4147_W", "NGC4147_yi"]), ("NGC 5053", ["NGC5053_W"]),
-          ("NGC 5466", ["NGC5466_W"]), ("NGC 6362", ["NGC6362_W"]), ("M55", ["M55_W"]),
+          ("NGC 5466", ["NGC5466_W"]), ("NGC 6362", ["NGC6362_W"]), ("M55", ["M55_W"]), ("M30", ["M30_W"]),
           ("NGC 6791", ["NGC6791_W14feh", "NGC6791_New"])]
 REF = {"M15": (13.39, 0.39, "Ying 13.39"), "47 Tuc": (11.76, 0.76, "Ying 11.76"), "NGC 4147": (12.48, 0.54, "Ying 12.48"),
        "NGC 5053": (13.14, 0.54, "Ying 13.14"), "NGC 5466": (11.82, 0.73, "Ying 11.82"),
-       "NGC 6362": (11.61, 0.98, "Ying 11.61"), "M55": (12.22, 0.56, "Ying 12.22"),
+       "NGC 6362": (11.61, 0.98, "Ying 11.61"), "M55": (12.22, 0.56, "Ying 12.22"), "M30": (12.57, 0.54, "Ying 12.57"),
        "NGC 6791": (float(tab.loc["NGC6791_New", "age_k3"]), float(tab.loc["NGC6791_New", "age_sd_k3"]), "DSEP3 New 8.53")}
 YMIN, YMAX, CLIP = -5.2, 14.5, 10.0
 
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8.5, "axes.edgecolor": AXIS, "axes.labelcolor": INK2,
                      "xtick.color": INK2, "ytick.color": INK2, "axes.titlecolor": INK})
-fig, axes = plt.subplots(3, 3, figsize=(15, 12.5))
+fig, axes = plt.subplots(4, 3, figsize=(15, 16.5))
 for ax, (title, keys) in zip(axes.flat, PANELS):
     ref, ref_sd, ref_lab = REF[title]
     for k in (1, 2, 3):
@@ -85,12 +85,14 @@ for ax, (title, keys) in zip(axes.flat, PANELS):
     leg.get_title().set_color(INK2)
 
 # panel 9: z at the oldest grid age, by group
-ax = axes.flat[8]
+ax = axes.flat[9]
+for a_ in axes.flat[10:]:
+    a_.axis("off")
 groups = [("agrees (Ying, or W with DSEP3)", ["Tuc_D4", "Tuc_W", "NGC5466_W", "NGC6791_W14feh", "NGC4147_yi"]),
-          ("disagrees with Ying", ["NGC4147_W", "M55_W", "M15_W_grid", "M15_W", "NGC6362_W"]),
+          ("disagrees with Ying", ["NGC4147_W", "M55_W", "M30_W", "M15_W_grid", "M15_W", "NGC6362_W"]),
           ("other / ambiguous", ["NGC5053_W", "M15_D4", "M15_D4_grid", "M15_yi", "M15_yi_yingbox"])]
 NAME = {"Tuc_D4": "47 Tuc DSEP4", "Tuc_W": "47 Tuc W", "NGC5466_W": "NGC 5466 W", "NGC6791_W14feh": "NGC 6791 W14feh",
-        "NGC4147_yi": "NGC 4147 Ying iso", "NGC4147_W": "NGC 4147 W", "M55_W": "M55 W", "M15_W_grid": "M15 W (grid)",
+        "NGC4147_yi": "NGC 4147 Ying iso", "NGC4147_W": "NGC 4147 W", "M55_W": "M55 W", "M30_W": "M30 W", "M15_W_grid": "M15 W (grid)",
         "M15_W": "M15 W (Ying box)", "NGC6362_W": "NGC 6362 W", "NGC5053_W": "NGC 5053 W", "M15_D4": "M15 DSEP4 (Ying box)",
         "M15_D4_grid": "M15 DSEP4 (grid)", "M15_yi": "M15 Ying iso (E 0-0.12)", "M15_yi_yingbox": "M15 Ying iso (E>=0.08)"}
 y, ticks, labels = 0, [], []

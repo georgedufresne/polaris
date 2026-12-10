@@ -1,0 +1,214 @@
+{
+ "summary": "Isochrone provenance audit (A6). Verified OK: M15 DSEP4 (500/500) and 47 Tuc DSEP4 (996/996) ran with Monte Carlo physics on and our Z; W generation settings (z-factor 1.121, conductive opacity 0, KTTAU 0/5) hold in every log; Ying-isochrone conversions are exact; age units and limits are fine. Problems: (1) the NGC 6791 OG grid, used for the published real-data age, ran with Monte Carlo physics off (only [Fe/H], Y, [a/Fe], mixing length varied); its mock-window effect is +0.05 Gyr; (2) no NGC 6791 leg includes the core overshoot that its MC prior samples (ALPHAC 0-0.2); (3) Ying's 2024 isochrones have a 0.03-0.05 mag cocoef switch (only cocoef>=1 sets fit; confirmed in M15 and five ying8 clusters), alexcoef=1.5, Martin's Z, PHOENIX BCs; (4) at fixed physics and age W's turnoff-subgiant gap is 22 mmag smaller than DSEP4's (M15) and 77-113 mmag smaller than Ying's in all six metal-poor clusters, consistent with W's older, grid-edge ages; (5) ying8 W uses our Z (0.05 dex below Ying's; ~+0.2 Gyr). Minor: broken W age blocks with zero weight, one BC node per cluster, sparse 47 Tuc DSEP4 mid-MS, KTTAU-1 sets only in DSEP4 fits.",
+ "report_path": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A6_isochrones_physics.md",
+ "findings": [
+  {
+   "title": "NGC 6791 OG isochrones (Isochrones_Only_July_10) were built with Monte Carlo physics off",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "physics-off",
+   "severity": "high",
+   "claim": "OG was run by ~/mcdsep/run/runmc_2.sh with prog=$DSEPRoot/dsepX (broken home tree) and nml=~/nml, where no namelist sets LMonteCarlo, so mread never read the var files. Only [Fe/H], [a/Fe] (Z), Y and CMIXLA varied; KTTAU=5, FGRY=FGRZ=1, no core overshoot, S-factors/opacity/neutrino multipliers 1, plasma neutrinos x0. The Dufresne+2026 real-data NGC 6791 age (2025-12-30 run, sCMD_July_11) used this set.",
+   "evidence": "grep -il lmontecarlo ~/nml/* -> none; runmc_2.sh:32,37,40,95-104; subsrunmc.sh:137-138; ~/nml/phys1.nml:2-9 (KTTAU=5); phys1medm.nml has no LOVSTC, parmin.f:357-358 default LOVSTC false/ALPHAC 0; scmd_why_no_change.txt s.5 (alexcoef rho -0.041 OG vs -0.232 New; OG tip log L 2.50+-0.48 vs 2.666+-0.014); OG header Z 2.78910E-02 = our gs98getz.",
+   "impact": "Turnoff-window mock age: New - OG = +0.051 +- 0.027 Gyr (scmd_6way_comparison.txt); the KTTAU 0/5 restriction is meaningless for OG; OG posterior lacks the MC physics spread. Real-data size pending in scmd_ngc6791_real.",
+   "fix_or_test": "Use New (Isochrones_noco) as the DSEP3 baseline; report OG as legacy; read scmd_ngc6791_real/comparison_real.txt (OG vs New vs W14feh on real Gaia data) when it finishes.",
+   "confidence": "high"
+  },
+  {
+   "title": "No NGC 6791 leg includes core overshoot or the OPAL Monte Carlo scaling, although the MC prior samples ALPHAC 0-0.2",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "physics-missing",
+   "severity": "medium",
+   "claim": "MC_var ALPHAC is uniform 0-0.2 Hp (median 0.10), but OG never reads it (namelist default 0), New sets it to 0 (MC_var_noco), W's ALPHAC is dead; the OPAL scaling is dead in dsepX_fixed and Catherine's code. New (dsepX_fixed) is MC-on but has doubled triple-alpha (RGB stops at log L ~2.67), Blouin20 demo routine, LHS16/LdeBoer17 off.",
+   "evidence": "~/mcdsep/MC_var ALPHAC (300 files) 16/50/84% 0.032/0.099/0.168; diff MC_var vs MC_var_noco: only ALPHAC; bd_montec.f:46 LMonteCarlo TRUE; Isochrones_noco 20001/20002 max log L 2.68/2.67 at 8.5 Gyr; memory dsep3-fixed-tracks-stop-early; Tracks_noco tracks/logs deleted.",
+   "impact": "Leg-to-leg offsets cannot test this shared omission; 0.12-0.15 Hp overshoot lengthened 1.0-1.2 Msun DSEP4 TAMS ages by 7-19 % (track test, emul_W14/opacity_overshoot_6791_test), so the NGC 6791 age may be biased young by an untested amount. The early RGB stop is outside the turnoff fit window.",
+   "fix_or_test": "State the omission with every NGC 6791 age; a DSEP4 MC-on NGC 6791 grid (LMonteCarlo in all alpha files, ALPHAC from the var files) is the only way to include it.",
+   "confidence": "high"
+  },
+  {
+   "title": "Ying's 2024 isochrones: cocoef switch at 1.0 confirmed in M15 and five ying8 clusters; only cocoef>=1 sets ever fit",
+   "clusters": [
+    "M15",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "M55",
+    "M30"
+   ],
+   "category": "isochrone-defect",
+   "severity": "high",
+   "claim": "Ying's cocoef<1 isochrones are 0.03-0.05 mag redder everywhere than his cocoef>=1 ones; strict posteriors with his isochrones put 1.000 (M15) and 0.998 (NGC 4147) of the weight on cocoef>=1. His build also forces alexcoef=1.5, has a /montec/ layout mismatch, uses Martin's Z (+0.05 dex) and PHOENIX BCs.",
+   "evidence": "A6_work/iso3way.py -> iso3way_M15.txt / iso3way_ying8.txt: W - Ying colour for cocoef>=1 sets -7..-13 mmag (TO, MS) vs -36..-58 for cocoef<1, all six clusters; inline weight script on m15_final_yingiso_refined and NGC4147_yingiso_refined posterior_strict; dsepX_stable/src/alex.f:117-118.",
+   "impact": "Ying's published ages and our yingiso fits (M15 12.57, NGC 4147 12.55) use half his MC sample with fixed 1.5x low-T opacity; they are not the physics W or DSEP4 model, so model-to-model age gaps are expected.",
+   "fix_or_test": "Quote Ying-isochrone ages with this caveat; never use his cocoef<1 isochrones; treat his Table 7 ages as model-build dependent.",
+   "confidence": "high"
+  },
+  {
+   "title": "W's turnoff-to-subgiant gap is smaller than DSEP4 (M15, 22 mmag) and Ying (all six metal-poor clusters, 77-113 mmag) at the same set and age",
+   "clusters": [
+    "M15",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "M55",
+    "M30"
+   ],
+   "category": "isochrone-difference",
+   "severity": "medium",
+   "claim": "At fixed physics set and age, W's SGB point is 22 mmag fainter than DSEP4's with the turnoff unchanged (M15, 13.4 Gyr); W's turnoff is 61-88 mmag brighter and 7-12 mmag bluer than Ying's (cocoef>=1) and the SGB-TO gap 77-113 mmag smaller. DSEP4 lies between (Ying - DSEP4 gap -73).",
+   "evidence": "iso3way_M15.txt: W-DSEP4 SGB_v +22 (+14..+33), gap +22 (+10..+43), TO_c +2, TO_v -2; Ying-DSEP4 gap -73 (-104..-35). iso3way_ying8.txt (12.4 Gyr): gap +77 (NGC 4147), +97 (5053), +108 (5466), +113 (M55), +106 (M30). BC swaps move the gap by 6 mmag (m15_isochrone_bc_test); Z convention ~1/4 of the TO offset.",
+   "impact": "Ageing changes the gap by only ~0.01 mag/Gyr, so fits trade the mismatch against E and mu: consistent with W's older and grid-edge ages (M15 W 15.8, M30 16.4, M55 15.5, NGC 4147 13.9 vs Ying 12.2-13.4). Not a pipeline bug; a model-build difference (OPAL MC scaling dead in W's training code; Ying's 2024 build).",
+   "fix_or_test": "Run iso3way.py on the DSEP4 OPAL-scaling-off runs of emul_W14/m15_code_diff_test to see whether the 22-mmag SGB offset disappears; do not interpret W GC ages as independent of this.",
+   "confidence": "medium"
+  },
+  {
+   "title": "ying8 W sets model 12 % less Z than Ying's own isochrones for the same var file",
+   "clusters": [
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "M55",
+    "M30",
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "Z-convention",
+   "severity": "medium",
+   "claim": "gen_gc_iso.py converts [Fe/H] so W reproduces our gs98getz Z (z-factor 1.121, verified in every generation log); Ying's models used Martin's getz (1.121x). So 'same physics' W-vs-Ying comparisons differ by -0.05 dex in Z.",
+   "evidence": "gen_gc_iso.py:241-245; logs/gen_<key>_*.out all print z-factor=1.121, e.g. NGC 4147 run 10000 [Fe/H] -1.699190 -> W -1.748830; ours vs Martin's getz 0.027891 vs 0.031266 for [Fe/H] 0.2237; feh_conversion_test (M15): TO colour -2.0, TO M606 -16 mmag = ~+0.15-0.2 Gyr.",
+   "impact": "W ages ~0.15-0.2 Gyr older than with Ying's Z; physically our Z is the better-calibrated one (Z/X=0.023), so Ying's ages would be ~0.2 Gyr young by this lever. Far smaller than the 1-4 Gyr W-Ying gaps.",
+   "fix_or_test": "One-change test: regenerate ~50 NGC 4147 W runs with --z-factor 1.0 and refit them.",
+   "confidence": "high"
+  },
+  {
+   "title": "W isochrone files contain many broken 'truncated' age blocks, but they carry zero weight",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "M55",
+    "M30"
+   ],
+   "category": "isochrone-construction",
+   "severity": "low",
+   "claim": "check_iso.py flags 9-327 ages per cluster; these blocks lack the whole upper MS/turnoff/SGB/lower RGB (e.g. M55 20297 15.9 Gyr EEP 266 -> 938 at the same mass 0.4117) and give RGB points masses of 0.4-0.53 Msun.",
+   "evidence": "emul_W14/gc_v7/truncated_<key>.tsv; A6_work/trunc_gaps.txt; trunc_weight.txt: strict weight on flagged cells 0.0000 in every W fit; their best KS is 0.23-0.80 worse than neighbouring ages or the cell is absent; topcell_integrity.txt: the most-weighted blocks are intact.",
+   "impact": "Acts as scattered 0.1-Gyr holes in 15-20 % of runs; negligible on posteriors.",
+   "fix_or_test": "Regenerate or drop flagged blocks; add an EEP-gap test to check_iso.py.",
+   "confidence": "high"
+  },
+  {
+   "title": "One MIST BC table per cluster at the [Fe/H] node, not [M/H]; Ying used PHOENIX",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "M55",
+    "M30"
+   ],
+   "category": "BC-table",
+   "severity": "low",
+   "claim": "Each fit uses the 0.25-dex MIST ACS/WFC node nearest the mean set [Fe/H] for every run; alpha enhancement would put [M/H] about one node higher. Ying's isochrones carry PHOENIX magnitudes.",
+   "evidence": "setup.json bc entries; A6_work/bc_node2.txt: one node changes colours 1-4 mmag nearly uniformly, shapes <= 2 mmag in metal-poor clusters and <= 5 mmag (SGB-TO up to 11 mmag at fehm100) in 47 Tuc; m15_isochrone_bc_test: PHOENIX-MIST +0.035..+0.056 colour, gap change 6 mmag.",
+   "impact": "Small; colour offsets go into E. M15's flat age-E-mu valley could amplify few-mmag shape changes (untested).",
+   "fix_or_test": "Refit the best ~50 runs of M15 DSEP4 and NGC 4147 W with the next node up.",
+   "confidence": "medium"
+  },
+  {
+   "title": "47 Tuc DSEP4 mid main sequence is 3-4 patched track points 0.55 mag apart",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "isochrone-construction",
+   "severity": "low",
+   "claim": "In the weighted 47 Tuc DSEP4 blocks, the MS between 0.68 and 0.80 Msun comes from patch_lower_ms.py track points; the largest M606 step in the KS window is 0.53-0.62 mag (M15: 0.065).",
+   "evidence": "A6_work/patch_count.txt (top 8 D17 runs: 1 patched point in the window, 78.6 % of their weight); jump_locate.txt run 10567 11.6 Gyr: M606 6.14->5.94->5.40->4.84 at 0.68/0.70/0.75/0.80 Msun; linear-vs-quadratic midpoint 2.5-2.7 mmag colour.",
+   "impact": "Few-mmag interpolation error on the MS; W (dense) vs DSEP4 47 Tuc agree within 3 mmag and differ by 0.15 Gyr, an upper bound.",
+   "fix_or_test": "Rebuild with very_low_mass_limit set to the heaviest track that reached endage (emul_W14/testset_d4/build_iso.py recipe).",
+   "confidence": "high"
+  },
+  {
+   "title": "DSEP4 fits include KTTAU 1 sets that W cannot emulate",
+   "clusters": [
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "run-list",
+   "severity": "low",
+   "claim": "Headline DSEP4 numbers use all sets (M15 161, 47 Tuc 304 KTTAU-1); W fits only KTTAU 0/5. The surface BC is a strong selector: 47 Tuc D17 weight 100 % KTTAU 5 (DSEP4), 98.7 % (W); NGC 4147 and M15 W favour KTTAU 0.",
+   "evidence": "var-file KTTAU counts; posterior_weights KTTAU sums (inline script); gc_v7 README k05 baselines (M15 14.26 vs 14.21; 47 Tuc 11.72 both).",
+   "impact": "<= 0.05 Gyr.",
+   "fix_or_test": "Compare W with the _k05 DSEP4 baselines.",
+   "confidence": "high"
+  },
+  {
+   "title": "NGC 6791 W14 leg is Z-mismatched; W14feh is the like-for-like W leg",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "Z-convention",
+   "severity": "low",
+   "claim": "Isochrones_W14 feeds var [Fe/H] unconverted (Z 1.121x ours); W14feh converts. W14feh - W14 = +0.049 Gyr; W14feh - New = -0.139 +- 0.017 remains unexplained by Z.",
+   "evidence": "scmd_6way_comparison.txt; memory gs98getz-two-builds-w-feh; iso_truncation README (W14 3 runs truncated, W14feh 0).",
+   "impact": "Use W14feh only.",
+   "fix_or_test": "Drop W14 from comparisons.",
+   "confidence": "high"
+  },
+  {
+   "title": "M15 DSEP4 grid (iso_dsep4mc): Monte Carlo physics on in 500/500 runs",
+   "clusters": [
+    "M15"
+   ],
+   "category": "provenance",
+   "severity": "info",
+   "claim": "All six *_3_DATA.nml in M15/dsep4/env/nml_mc set LMonteCarlo=.TRUE.; var [a/Fe] 0/0.2/0.4/0.6 all covered; triple-alpha tip line present for every run; Z = our getz; var dir M15/dsep4/var; age limits from the MC-on set.",
+   "evidence": "grep of nml_mc; subsrunmc.sh:169-237; logs_mcfix/mass/<run>.800.log 500/500; age_limits_m15mc.py:18 reads M15/iso_dsep4mc.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "47 Tuc DSEP4 grid (tuc_iso_d4v2_mcfix): Monte Carlo physics on in 996/996 fitted runs",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "provenance",
+   "severity": "info",
+   "claim": "run_tuc_dsep4_mcfix.batch uses NML=M15/dsep4/env/nml_mc, the DSEP4 binary and var dir scmd_tb/tuc_d4v2_build/var; triple-alpha tip line found at 0.9/1.0 Msun for 995 runs and at >=1.1 Msun for the last (10655, whose lower masses hit the 18-Gyr endage). pyeep tip criterion is max L/min Teff, so the linear log_LH/log_LHe columns do not matter.",
+   "evidence": "run_tuc_dsep4_mcfix.batch:40; run_tuc_dsep4_one_scratch.sh:38-42,106; logs_mcfix/mass sweep; tuc_d4v2_build/pyeep/pyeep/eep.py:285-310; blocks reach EEP 605, log L 3.38.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "W generator settings verified in every log; var inputs and Ying conversions exact",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "M55",
+    "M30"
+   ],
+   "category": "provenance",
+   "severity": "info",
+   "claim": "All W GC generation logs print cond=zero, z-factor=1.121 with no KTTAU skips; M15 W var files equal the DSEP4 ones; Ying's M15 and NGC 4147 isochrones in our format reproduce his Zenodo HDF5 exactly; Myr->yr age conversion correct; no per-run age limit truncates any fit grid except 5 of 996 47 Tuc DSEP4 runs.",
+   "evidence": "emul_W14/gc_v7/logs/gen_*.out; diff of varfeh-227.10499; h5py check runs 10357/10002 (M15) and 10000 (NGC 4147), max diff 0 / 8.9e-16; age-limit JSON scan; topcell_integrity.txt.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  }
+ ]
+}

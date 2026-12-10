@@ -1,0 +1,43 @@
+{
+ "key": "M30_W",
+ "cl": "M30",
+ "iso": "W",
+ "dir": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/M30_refined",
+ "lim": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/M30/age_limits.json",
+ "var": "/dartfs-hpc/scratch/f007058/emul_W14/gc_v7/m30_1000/var/varfeh-231.{run}",
+ "box": [
+  14.6,
+  14.9,
+  0.0,
+  0.1
+ ],
+ "rows_all": 2013487,
+ "rows_in_box": 2013487,
+ "rows_box_agelim": 2013487,
+ "rows_no_age_limit_entry": 0,
+ "runs_in_csv": 994,
+ "runs_txt": 986,
+ "runs_in_csv_not_in_runs_txt": 8,
+ "n_observed": [
+  8441
+ ],
+ "unique_E_in_box": 101,
+ "unique_mu_in_box": 31,
+ "ages": [
+  8.0,
+  17.0,
+  91
+ ],
+ "grid_dm": [
+  14.6,
+  14.905,
+  0.01
+ ],
+ "grid_ebv": [
+  0.0,
+  0.1005,
+  0.001
+ ],
+ "runs_with_var": 994,
+ "seconds": 15.8
+}

@@ -1,0 +1,1864 @@
+{
+ "findings": [
+  {
+   "id": "F01",
+   "title": "Disagreeing ages are set by the age ceiling and box corners of W fits, not by the statistic",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 6362"
+   ],
+   "category": "statistics/diagnostics",
+   "severity": "high",
+   "claim": "No N-dependent statistic (N, null sd, best z, passing fractions, n_eff, edge weight, weighting rule) separates fits that agree with the reference from those that do not; only the old-age side of the KS profile does. Strongly disagreeing fits (M55, M30, M15 W) have their best fit at/near the age ceiling and their strict age moves 0.56-0.85 Gyr when the grid top drops 1 Gyr.",
+   "evidence": "A5_work/separation_v2.log: Spearman rho with |tension|: N +0.19, null sd -0.11, frac runs passing -0.07, n_eff -0.07, w on edges +0.05; clean splits only for z(best+3 Gyr) (agree 1.7-5.1 vs disagree 0.57-0.73), old contrast (1.24-2.21 vs 0.05-0.90), z at grid top (3.3-10.8 vs 0.33-2.52, except NGC4147 yingiso 1.8); d_age(top-1 Gyr) agree <=0.05 vs M55 0.60, M30 0.56, M15 W grid 0.85, NGC4147 W 0.41. One-change test NGC4147 W 13.89+-1.59 vs yingiso 12.55+-0.79 with identical N, null (0.0154/0.0155+-0.0053) and rule. Grid cut at 14 Gyr: M55 15.47->12.78, M30 16.36->11.80.",
+   "impact": "M55/M30/M15 W ages (15.5-16.4 Gyr) are prior-ceiling values; the statistics cannot correct an isochrone family that keeps improving with age.",
+   "fix_or_test": "Report the per-age profile and best-fit age/edge flags with every posterior; fix the isochrones (other auditors); do not treat a capped grid as a fix.",
+   "sources": [
+    "A5_statistics #1"
+   ]
+  },
+  {
+   "id": "F02",
+   "title": "Ying's 2024 isochrones: cocoef switch at 1.0 (0.03-0.05 mag colour jump); only the cocoef >= 1 half of his sets ever fits, the other half prefers older ages",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "isochrone-defect",
+   "severity": "high",
+   "claim": "Ying's cocoef < 1 isochrones are 0.03-0.05 mag redder everywhere than his cocoef >= 1 ones (conductive-opacity switch in his 2024 build), confirmed in M15 and five ying8 clusters. With his published rule 100% of the weight is on cocoef >= 1 sets; our strict posteriors with his isochrones put 1.000 (M15) and 0.998 (NGC 4147) of the weight there. The cocoef < 1 half, ranked against its own best, gives ages 0.3-1.1 Gyr older in four of five clusters. His build also forces alexcoef = 1.5, has a /montec/ common-block layout mismatch, uses Martin's Z (1.121x ours, +0.05 dex) and PHOENIX BCs.",
+   "evidence": "A6: A6_work/iso3way.py -> iso3way_M15.txt / iso3way_ying8.txt: W - Ying colour for cocoef >= 1 sets -7..-13 mmag (TO, MS) vs -36..-58 for cocoef < 1, all six clusters; inline weight script on m15_final_yingiso_refined and NGC4147_yingiso_refined posterior_strict; dsepX_stable/src/alex.f:117-118. A8: ying_posterior_diagnostics.txt: best KS cocoef >= 1 / < 1 = 0.0100/0.0278 (NGC 4147), 0.0149/0.0289 (5053), 0.0167/0.0225 (5466), 0.0135/0.0297 (M55), 0.0114/0.0237 (M30); ages all vs cocoef < 1 half: 12.42/12.70, 11.93/12.99, 11.64/11.37, 12.28/12.76, 12.60/13.27. Switch documented in README (0.035 mag lower-MS jump at cocoef = 1.0).",
+   "impact": "Ying's published ages and our yingiso fits (M15 12.57, NGC 4147 12.55) use half his MC sample with fixed 1.5x low-T opacity: a model-construction systematic of order +-0.5 Gyr absent from his error bars (the Table 1 cocoef prior is effectively truncated). They are not the physics W or DSEP4 model, so model-to-model age gaps are expected; his Z makes his ages ~0.2 Gyr younger than standard-Z models.",
+   "fix_or_test": "Quote Ying-isochrone ages with this caveat and never use his cocoef < 1 isochrones; rebuild a few hundred sets with continuous cocoef (2025 code) and refit; quote the split as a systematic; treat his Table 7 ages as model-build dependent.",
+   "sources": [
+    "A6_isochrones_physics #3",
+    "A8_ying_side #2"
+   ]
+  },
+  {
+   "id": "F03",
+   "title": "Published NGC 5053 '2D KS' row comes from his fiducial-line (simple isochrone) fit file, not his 2D-KS results",
+   "clusters": [
+    "NGC 5053"
+   ],
+   "category": "results-provenance",
+   "severity": "high",
+   "claim": "Table 7's NGC 5053 2D-KS row (13.14 +- 0.54 Gyr, [Fe/H] -2.31, mu 16.25, E 0.01) is reproduced to a few hundredths by his NGC5053_chi2_simple_iso.csv (iso_fit.py fiducial-line chi2) and not by his 2D-KS file, which gives 11.93 +- 0.53, -2.18, 16.34, 0.008.",
+   "evidence": "Gaussian rule s=0.003 (reproduces M30, M55, NGC 4147, NGC 5466 rows from their 2D-KS files): simple_iso file -> 13.16 +- 0.57, -2.33 +- 0.12, 16.257 +- 0.041, 0.008 +- 0.007; no width (0.002-0.01, 0.1-1x best) or [Fe/H] cut brings the 2D-KS file above 12.5 Gyr or mu below 16.33. Control: other clusters' simple_iso files give M30 14.08, M55 15.32, NGC 5466 12.74 (not their rows). Files: Catherine/NGC5053/utiles/NGC5053_chi2_2dKS.csv (2024-05-14), NGC5053_chi2_simple_iso.csv (2024-07-04); A8_work/ngc5053_alternatives.txt, simple_iso_rule_all.txt.",
+   "impact": "His real NGC 5053 2D-KS age is ~11.9 +- 0.5 Gyr. Our W 13.27 +- 1.68 'agrees' with the published value only by accident; it is ~1.3 Gyr older than his actual 2D-KS result, the same pattern as NGC 4147.",
+   "fix_or_test": "Use ~11.9 +- 0.5 (his 2D-KS file) as the Ying reference for NGC 5053; tell Martin Ying/Brian Chaboyer the Table 7 row needs correcting.",
+   "sources": [
+    "A8_ying_side #1"
+   ]
+  },
+  {
+   "id": "F04",
+   "title": "M15 DSEP4 fit requires a true modulus 0.14 mag beyond Baumgardt & Vasiliev; no cell passes at the independent distance or literature reddening",
+   "clusters": [
+    "M15"
+   ],
+   "category": "distance",
+   "severity": "high",
+   "claim": "Every passing DSEP4 M15 cell implies mu0 = mu - 2.815 E = 15.29-15.30, vs BV21 15.149 +- 0.019 (Bhardwaj 2021 15.196 +- 0.047). Restricting to |mu0 - BV21| <= 0.05, or to mu606 15.44 / E68 0.10, leaves no cell under the KS cut.",
+   "evidence": "distance_prior_part3.txt: M15_DSEP4_yingbox and _grid 'no cell passes' for mu0 and literature windows; window_coverage_1.txt: 128,599 DSEP4 cells scored in the BV21 window (51% of units), best KS 0.0165 vs cut 0.0154; literature window best 0.0200. fit_box_audit.txt: implied mu0 15.291 (Ying box), 15.301 (whole grid).",
+   "impact": "The DSEP4 M15 age (14.21 +- 0.18 Ying box; 13.75 whole grid) rests on a distance the independent data reject at ~7 sigma (BV21) / ~2 sigma (Bhardwaj). Ying's isochrones in our pipeline fit there (12.6-13.7 Gyr).",
+   "fix_or_test": "Report the DSEP4 M15 age with this caveat; run the posterior with a Gaussian mu0 prior (BV21, sd 0.05) and E68 prior (0.10 +- 0.015); investigate why DSEP4 M15 isochrones are too bright/blue by ~0.14 mag.",
+   "sources": [
+    "A3_distance_reddening #1"
+   ]
+  },
+  {
+   "id": "F05",
+   "title": "Ying's published distances are 0.07-0.12 mag longer than BV21 for 6 of 8 clusters; imposing BV21 raises ages from his isochrones by ~1 Gyr",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 6362"
+   ],
+   "category": "distance",
+   "severity": "high",
+   "claim": "Ying 2025 Table 7 mu/E imply mu0 - BV21 = +0.116 (M15), +0.089 (M30), +0.108 (M55), +0.112 (NGC 4147), +0.103 (NGC 6362), +0.068 (47 Tuc), +0.047 (NGC 5466), +0.002 (NGC 5053). With Ying's isochrones in our pipeline, |mu0 - BV21| <= 0.05 gives M15 13.66 +- 0.54 (vs 12.57) and NGC 4147 13.50 +- 0.73 (vs 12.55).",
+   "evidence": "F6 table (BV21 findis_tab.tex l.34-157; Harris mwgc.dat l.253-406; main.tex l.446-505); distance_prior_part1.txt and part3.txt (NGC4147_yingiso, M15_yingiso).",
+   "impact": "His ages are tied to distances longer than the independent ones; at BV21 his own isochrones give ~1 Gyr older ages for the two clusters testable (literature mu606+E: M15 12.6-12.7, NGC 4147 13.0-13.1).",
+   "fix_or_test": "Compare against Ying's Table 7 only at matched distances; run Ying-iso fits (or his result files) with a BV21 mu0 prior. Note BV21's far clusters lean on literature distances (systematic ~0.05).",
+   "sources": [
+    "A3_distance_reddening #2"
+   ]
+  },
+  {
+   "id": "F06",
+   "title": "Posteriors (ours and Ying's) pile on the prior-box edges, truncating the age-distance valley",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6791"
+   ],
+   "category": "prior-box",
+   "severity": "high",
+   "claim": "Up to 60% of the strict weight lies on a mu or E box edge, and with corr(age, mu) -0.73..-0.94 the edges truncate age. Our fits: M30 W 0.60 (0.59 at mu bottom 14.60), M15 W (Ying box) 0.44 (26% at mu bottom, 33% at E bottom), M55 W 0.33 (26% at mu bottom 13.80), NGC 4147 Ying-iso 0.51 (42% at mu top 16.50, 54% within one step), NGC 4147 W 0.29, NGC 5053 0.31, NGC 5466 0.20 (E = 0 shares 7-17% for NGC 4147/5053/5466), 47 Tuc 0.10-0.12 (at the D17 mu 13.45 cut), NGC 6362 0.10. M30/M55 pile at mu bottom + age top (both push older: isochrone offset); NGC 4147/5053/5466 at mu top (opening the box would make them younger). Ying's published posteriors do the same: weight at his mu top NGC 4147 0.57, M55 0.22, NGC 5053 0.16, M30 0.13, NGC 5466 0.08; at the E floor NGC 4147 0.25, NGC 5053 0.21; his M15 published E 0.08 = box floor; no weight on any short-distance edge. His own M55 2D-KS results put 31% of his best 1% at his box top 14.10; his wide-box M55 run (13.65-14.25) moves them to dm 13.92 and age 13.96 +- 1.48 (vs 12.59 +- 0.87).",
+   "evidence": "A3: fit_box_audit.txt section 2; tests/edge_check.txt; ying_own_edges.txt (Catherine/M55/utile/M55_2dks_chi2.csv and M55_chi2_2dks_wide_range.csv). A5: a5_stats.log block 4 (matches tests/edge_check.txt). A8: ying_posterior_diagnostics.txt; Table 4 boxes = his result-file ranges (utile_summary.txt).",
+   "impact": "Strict means and sds are truncated; an sd is not an uncertainty when >~20% of the weight is on an edge. Ying's published M55 age (12.22) is set by his box top, and his box-truncated distances (mu errors 0.03) hold his ages older than an unconstrained fit along the age-distance diagonal would give (A3: BV21 distances move his ages ~1 Gyr older still). 47 Tuc: the D17 cut moves DSEP4 11.20 -> 11.72, W 11.64 -> 11.87. E = 0 pile-ups are at a physical bound and indicate ~0.01-0.02 mag model colour offsets.",
+   "fix_or_test": "Flag fits with edge weight >20%; widen the mu boxes where hit (M55 to 13.6, M30 to 14.4, NGC 4147 to 16.6) and rerun the affected units, or use independent distance priors instead of flat boxes; widen until no edge carries weight. Note that Ying's wide M55 run has a worse min KS (0.0183 vs 0.0135; poorer gp_minimize convergence).",
+   "sources": [
+    "A3_distance_reddening #3",
+    "A5_statistics #6",
+    "A8_ying_side #7"
+   ]
+  },
+  {
+   "id": "F07",
+   "title": "Winner's curse: grid minima biased low vs a null without minimisation",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 6362",
+    "NGC 6791"
+   ],
+   "category": "statistics/bias",
+   "severity": "high",
+   "claim": "Each (run, age) KS is the minimum over (mu,E) of a single-seed N-star sCMD surface (stage 2 + descent), while the null is scored at one fixed cell; best cells re-scored with other seeds are 1.3-1.8 null sd worse in NGC 4147/5053/6362, so the 3-sd cut acts like ~4.5 sd there.",
+   "evidence": "tests/ks_noise_4147.txt: grid minus 20-seed mean -0.0072 (W), -0.0079 (yingiso) = -1.35/-1.49 null sd; A5_work/hull_check.csv: other-seed minus CRN at best cell +1.35 (4147 W), +1.40 (4147 yi), +1.76 (5053), +1.66 (6362), +0.17 (5466), +0.32 (M55), -0.03 (M30), +0.2-0.36 (47 Tuc, M15 W/D4), +0.76 (M15 yi); best z < 0 for NGC4147 yi (-1.12), NGC6791 (-1.57,-1.83). Strict age vs cut k=1/2/3: NGC4147 W 12.57/13.63/13.89, NGC5053 10.97/11.91/13.27, NGC5466 10.43/10.91/11.36, NGC6362 12.58/12.48/12.47, M55 16.11/15.68/15.47.",
+   "impact": "Inflates passing fractions and posterior widths for small N; age shift of a bias-corrected cut: NGC4147 -0.5 to -1.3 Gyr, NGC5053 -1.4 to -2.3 Gyr, NGC6362/M55/M30 <=0.6 Gyr (M55/M30 older).",
+   "fix_or_test": "Apply the same (mu,E) optimisation to every bootstrap realisation, or remove model noise with K x N sCMDs; rerun a small-N posterior with 2-3 crn seeds.",
+   "sources": [
+    "A5_statistics #3"
+   ]
+  },
+  {
+   "id": "F08",
+   "title": "Null sd is 3-10x wider than the noise of a model comparison (small N)",
+   "clusters": [
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "statistics/method",
+   "severity": "high",
+   "claim": "The bootstrap null measures absolute GOF noise of one cell, most of which (data sampling) is common to all cells; the sd of KS differences between cells under data resampling is 0.0005-0.0016 for NGC 4147 W vs null sd 0.0053, so real age preferences are treated as ties.",
+   "evidence": "A5_work/diff_noise_NGC4147_W.log: KS(13 Gyr)-KS(12.1)=+0.0034+-0.0008 (4.2 sigma, but 0.6 null sd); 14 Gyr +0.0046+-0.0013; 16 Gyr +0.0034+-0.0016. M55: difference sd 0.0017-0.0044 (null 0.0045); NGC5466: 0.0021-0.0044 (null 0.0061).",
+   "impact": "Small-N posteriors 0.8-1.7 Gyr wide are mainly this. Sharpening moves NGC 4147 W toward ~12 Gyr, NGC 5466 W younger (10-11, away from Ying 11.82), M55 stays old (12 Gyr disfavoured at 2.7 sigma vs 17).",
+   "fix_or_test": "Score against K x N sCMDs (K>=20) and weight by a monotone likelihood built from the distribution of KS differences under data resampling with (mu,E) refit; keep the null only as an absolute GOF check.",
+   "sources": [
+    "A5_statistics #2"
+   ]
+  },
+  {
+   "id": "F09",
+   "title": "NGC 6791 OG isochrones (Isochrones_Only_July_10) were built with Monte Carlo physics off",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "physics-off",
+   "severity": "high",
+   "claim": "OG was run by ~/mcdsep/run/runmc_2.sh with prog=$DSEPRoot/dsepX (broken home tree) and nml=~/nml, where no namelist sets LMonteCarlo, so mread never read the var files. Only [Fe/H], [a/Fe] (Z), Y and CMIXLA varied; KTTAU=5, FGRY=FGRZ=1, no core overshoot, S-factors/opacity/neutrino multipliers 1, plasma neutrinos x0. The Dufresne+2026 real-data NGC 6791 age (2025-12-30 run, sCMD_July_11) used this set.",
+   "evidence": "grep -il lmontecarlo ~/nml/* -> none; runmc_2.sh:32,37,40,95-104; subsrunmc.sh:137-138; ~/nml/phys1.nml:2-9 (KTTAU=5); phys1medm.nml has no LOVSTC, parmin.f:357-358 default LOVSTC false/ALPHAC 0; scmd_why_no_change.txt s.5 (alexcoef rho -0.041 OG vs -0.232 New; OG tip log L 2.50+-0.48 vs 2.666+-0.014); OG header Z 2.78910E-02 = our gs98getz.",
+   "impact": "Turnoff-window mock age: New - OG = +0.051 +- 0.027 Gyr (scmd_6way_comparison.txt); the KTTAU 0/5 restriction is meaningless for OG; OG posterior lacks the MC physics spread. Real-data size pending in scmd_ngc6791_real.",
+   "fix_or_test": "Use New (Isochrones_noco) as the DSEP3 baseline; report OG as legacy; read scmd_ngc6791_real/comparison_real.txt (OG vs New vs W14feh on real Gaia data) when it finishes.",
+   "sources": [
+    "A6_isochrones_physics #1"
+   ]
+  },
+  {
+   "id": "F10",
+   "title": "NGC 6791 pipelines contain no binaries (binary_fraction line is dead code); real cluster has f(q>0.5) ~0.25-0.54",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "model-input",
+   "severity": "high",
+   "claim": "In every NGC 6791 pipeline (noco, W14, W14feh, emul) binary_fraction = 0.0 sits in simulate_stars(), which is never called; quota_sample_stars() generates primaries only. The comment says 2%. The referee mock was generated the same way, so it has no binaries either. The present NGC 6791 ages are therefore a self-consistent mock recovery, but any fit of the real Gaia CMD would use binary-free models while the cluster has 25-54% q>0.5 binaries. Apart from this the OG/noco/W14/W14feh generator, KS and KDE scripts differ only in paths: quota_sample_stars uses imf -1.02 with no binaries, KS = 95th percentile in 0.9-1.7 x 16.25-18.0, and the cut 0.0468 is one shared bootstrap (md5 0d7ee28a..., n_obs 1180) for all legs.",
+   "evidence": "A1: scmd_noco_pipeline/scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py:330-345 (dead), :837 and :1101 (quota_sample_stars, no binary step); same at line 330-333 in the W14/W14feh/emul copies; grep -c 'simulate_stars(' = 1 (def only); referee generator ~/scmd_grid_red_dist_chaboyer_g_err_3err_test_for_referee.py:375-376, 882, 950; isochronetoolbox/scmd/model.py:10-13. Chi et al. 2026 (ApJ 1003, 180) abstract: 54.3% +- 2.8% for q >~ 0.5 (Gaia DR3, 17.4<G<18.8); Bedin+08 ~30% (as cited by Chi); Dufresne+26 used fb=0.25. Toy (A1_scripts/ngc6791_binary_toy.py, A1_ngc6791_binary_toy.txt): binary-free MIST mock vs models, KS 0.0275 (f=0), 0.0385 (0.10), 0.0832 (0.25), 0.1785 (0.543), 12 seeds each. A4: diffs of the scripts; noco script lines 296, 330-331, 837, 1101; 2d_ks_comparison...:158, 452-457; prefilter_*.py:29; scmd_6way_compare.py:35.",
+   "impact": "None on the current mock-recovery numbers (8.50/8.53/8.39 Gyr). For a real-data fit the KS of every cell would be inflated by several 0.01 (toy: +0.056 at f=0.25 vs the 0.0468 cut), likely biasing the age (binaries favour older cells in all GC tests). Contradicts Dufresne+26's claim that fb=0.25 shifts the KS by only ~1e-3. Leg-to-leg comparisons are unaffected (all legs alike).",
+   "fix_or_test": "Add a binary step to quota_sample_stars (q-distribution flat 0.5-1 or Chi's; f(q>0.5) 0.3-0.5 with the matching observational definition), redo the mock test with a binary mock, then fit real Gaia data; remove the stale '2%' comment; recheck the Dufresne+26 robustness statement.",
+   "sources": [
+    "A1_binary_fractions #1",
+    "A4_config_consistency #14"
+   ]
+  },
+  {
+   "id": "F11",
+   "title": "W's turnoff-to-subgiant gap is smaller than DSEP4 (M15, 22 mmag) and Ying (all six metal-poor clusters, 77-113 mmag) at the same set and age",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "isochrone-difference",
+   "severity": "medium",
+   "claim": "At fixed physics set and age, W's SGB point is 22 mmag fainter than DSEP4's with the turnoff unchanged (M15, 13.4 Gyr); W's turnoff is 61-88 mmag brighter and 7-12 mmag bluer than Ying's (cocoef>=1) and the SGB-TO gap 77-113 mmag smaller. DSEP4 lies between (Ying - DSEP4 gap -73).",
+   "evidence": "iso3way_M15.txt: W-DSEP4 SGB_v +22 (+14..+33), gap +22 (+10..+43), TO_c +2, TO_v -2; Ying-DSEP4 gap -73 (-104..-35). iso3way_ying8.txt (12.4 Gyr): gap +77 (NGC 4147), +97 (5053), +108 (5466), +113 (M55), +106 (M30). BC swaps move the gap by 6 mmag (m15_isochrone_bc_test); Z convention ~1/4 of the TO offset.",
+   "impact": "Ageing changes the gap by only ~0.01 mag/Gyr, so fits trade the mismatch against E and mu: consistent with W's older and grid-edge ages (M15 W 15.8, M30 16.4, M55 15.5, NGC 4147 13.9 vs Ying 12.2-13.4). Not a pipeline bug; a model-build difference (OPAL MC scaling dead in W's training code; Ying's 2024 build).",
+   "fix_or_test": "Run iso3way.py on the DSEP4 OPAL-scaling-off runs of emul_W14/m15_code_diff_test to see whether the 22-mmag SGB offset disappears; do not interpret W GC ages as independent of this.",
+   "sources": [
+    "A6_isochrones_physics #4"
+   ]
+  },
+  {
+   "id": "F12",
+   "title": "W ages under independent distance/reddening: distance agrees with BV21 everywhere, but M15/M30 need too little reddening and M55/M30 stay at 15-16 Gyr",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "distance",
+   "severity": "medium",
+   "claim": "W implied mu0 - BV21 within +-0.06 for all clusters except NGC 5466 (+0.09). With |mu0 - BV21| <= 0.05: NGC 4147 14.40 +- 1.07, NGC 5053 13.29 +- 1.02, NGC 5466 12.01 +- 0.54, NGC 6362 12.68 +- 0.76, M55 15.41 +- 0.85, M30 16.29 +- 0.39, 47 Tuc 12.14 +- 0.51 (D17), M15 15.53 (E 0.033). At literature mu606+E68: M15 none pass, M30 2 runs, M55 15.49 (Harris) / 13.36 (SFD, 4 runs).",
+   "evidence": "distance_prior_part1-4.txt; window_coverage_1-3.txt.",
+   "impact": "The old W ages of M55 and M30 are not distance/reddening artefacts; W's M15 and M30 colours are too red (fits need E 0.01-0.03 vs literature 0.03-0.11). Independent distances tighten NGC 4147/5053/6362 sds by ~40%.",
+   "fix_or_test": "Report W ages with BV21+literature priors alongside the flat-box ones; treat W M15/M30/M55 as model failures, not prior issues.",
+   "sources": [
+    "A3_distance_reddening #4"
+   ]
+  },
+  {
+   "id": "F13",
+   "title": "47 Tuc: the missing PSF term changes which cells pass the strict cut; posterior would widen towards ~10 Gyr",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "error-model",
+   "severity": "medium",
+   "claim": "47 Tuc's KS is precise (null 0.0054 +- 0.0017) and its production valley is flat over 11-13 Gyr. With the original preset's calibrated extra_sigma_table the best-cell KS falls from 0.0098 to 0.0070 (minimum still 12 Gyr) and 10 Gyr (0.0086) and 13 Gyr (0.0093) drop below the strict cut 0.0105 that production 10 Gyr (0.0135) failed; a constant 0.0059/band scatter instead moves the minimum to 10 Gyr.",
+   "evidence": "A7_work/A7_width_tuc_table.txt and _b.txt (KS production -> table at 10/11/12/13/14 Gyr: 0.01349 -> 0.00862, 0.01068 -> 0.01046, 0.00975 -> 0.00704, 0.01075 -> 0.00926, 0.01253 -> 0.01187); A7_width_valley2_Tuc_D4.txt (constant scatter: 0.01245, 0.01623, 0.01355, 0.01365 at 10-13 Gyr). tuc_final_mc_refined/setup.json: extra_sigma_table = [] although PRESETS['47tuc'] (pipeline.py:174) defines it.",
+   "impact": "The 47 Tuc strict posterior (DSEP4 11.72 +- 0.66, W 11.87 +- 0.61) is probably too narrow and may move younger by several tenths of a Gyr; the size depends on how the PSF term is modelled.",
+   "fix_or_test": "Refit (or re-score the posterior cells of) 47 Tuc with the calibrated extra_sigma_table and with a colour-only variant; regenerate the bootstrap null with the same model; do the same check for M15.",
+   "sources": [
+    "A7_observational_inputs #2"
+   ]
+  },
+  {
+   "id": "F14",
+   "title": "M15 DSEP4 strict posterior (14.2 Gyr) depends on the PDMF slope",
+   "clusters": [
+    "M15"
+   ],
+   "category": "inputs/mass-function",
+   "severity": "medium",
+   "claim": "In the Ying box, alpha=-0.5 (toward the f_MS-matching -0.21) improves the 12-13.5 Gyr cells by 0.002-0.003 in KS and worsens the 14-14.5 Gyr cells by 0.001-0.002. No 14-Gyr cell passes the strict cut (0.01536) any more, and the best cell moves to 12.5 Gyr (0.0159). The steeper alpha_Med -1.36 keeps 14 Gyr.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/age_impact.csv label M15_DSEP4_yingbox: min KS at 14.0 Gyr -1.36/-1.00/-0.50 = 0.0138/0.0142/0.0164, at 12.5 = 0.0203/0.0174/0.0159; cells passing 3/4/0 at 14.0; paired trend +1.20+-0.43 e-3/Gyr for -0.5.",
+   "impact": "The 12-run strict posterior sits just under the cut. A plausible slope change could move M15 from ~14.2 toward 12.5-14 Gyr (direction verified, size not measured). Ying also used -0.99, so the slope does not explain the 14.21 vs 13.39 gap by itself.",
+   "fix_or_test": "Recompute stage-3/refined KS for the top few thousand M15 cells with alpha -0.5 and -0.2 and rebuild the strict posterior, or add alpha as a nuisance dimension.",
+   "sources": [
+    "A2_mass_functions #2"
+   ]
+  },
+  {
+   "id": "F15",
+   "title": "Large-N clusters are systematics-limited: posteriors rest on 3-20 effective runs",
+   "clusters": [
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "statistics/calibration",
+   "severity": "medium",
+   "claim": "Best z +1.4 to +2.5 and median run best z 6-9 for M15/47 Tuc fits; only 5-36 runs pass, all weight at z=2-3; quoted sds describe a few least-wrong runs.",
+   "evidence": "a5_stats.log: passing runs M15 D4 box 12/500, M15 W box 5/988, 47Tuc D4 17/995, 47Tuc W 36/687; n_eff 11.0, 2.9, 10.4, 19.8; top-5 runs carry 55%, 100%, 62%, 37%; no cell at k=2 for M15 D4/W box and 47 Tuc D4.",
+   "impact": "M15 DSEP4 14.21+-0.18 and M15 W 15.83+-0.14 sds are underestimates; agreement of 47 Tuc with Ying does not calibrate the rule.",
+   "fix_or_test": "Report best z and n_eff; absorb the known MS-width systematic into the model errors or null and check stability vs cut (k=3.5, 4) and vs top-x% runs.",
+   "sources": [
+    "A5_statistics #5"
+   ]
+  },
+  {
+   "id": "F16",
+   "title": "Strict rule = 3-sd GOF cut + counting of (run, age) cells; null-KDE weight is non-monotone and nearly irrelevant",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "NGC 6791"
+   ],
+   "category": "statistics/method",
+   "severity": "medium",
+   "claim": "posterior.py weigh weights passing cells by the null density (peaks at the null mode, so z<0 cells get less weight than z=0); equal weights give ages within -0.14..+0.41 Gyr; the posterior is the MC/age volume of acceptable cells.",
+   "evidence": "code/isochronetoolbox/scmd/posterior.py:289-304; weight by z band NGC4147 W 0.02/0.14/0.48/0.36, M30 0/0/0.27/0.74, NGC5053 0/0.01/0.13/0.86; age_uniform_k3-age_k3 in separation_v2.log; monotone Gaussian rule (sd/sqrt2): NGC4147 W 12.82 (13.89), NGC5466 10.92 (11.36), M55 15.70 (15.47), M30 16.36 (16.36).",
+   "impact": "Changing only the rule moves NGC 4147 W by ~1 Gyr toward Ying; leaves M55, M30, M15 W, NGC 6362 unchanged.",
+   "fix_or_test": "Use a monotone likelihood-like weight (see null-yardstick finding).",
+   "sources": [
+    "A5_statistics #4"
+   ]
+  },
+  {
+   "id": "F17",
+   "title": "47 Tuc: Ying's -0.84 (Paust) is too steep for the central-field fit stars; our -0.45 is data-preferred",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "inputs/mass-function",
+   "severity": "medium",
+   "claim": "With alpha=-0.84 instead of our -0.45, the 2D KS of the best 47 Tuc DSEP4 cells rises by 0.0014-0.0048 at every age 10-13.5 Gyr, no tested cell passes the strict cut (0.01059), and the steeper slope favours younger ages. Our -0.45 matches the observed MS luminosity function.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/age_impact.csv (label 47Tuc_DSEP4_D17, seeds 0,7) and age_impact_seeds.csv (seeds 13,21): mean KS -0.45 vs -0.84 at 11.0 Gyr 0.0111 vs 0.0148, 12.0 0.0122 vs 0.0165, 13.0 0.0124 vs 0.0171; pass counts 3/0, 2/0; trend d(dKS)/dage +0.72+-0.24 and +1.05+-0.25 e-3/Gyr. slope_lf: MS-LF preferred alpha -0.45+-0.17, f_MS-matching -0.18; lf_table_47Tuc_DSEP4.txt faint-MS bins -4.2/-3.5/-3.0 sigma at -0.84 vs -3.2/-1.0/-0.1 at -0.45.",
+   "impact": "Our 47 Tuc fit is correct as set up. A fit with Ying's slope would bias the age young and empty the strict posterior. This does not explain any us-vs-Ying gap, because the ages agree (11.72 vs 11.76).",
+   "fix_or_test": "Keep -0.45 or fit alpha as a nuisance parameter. Note the slope difference when comparing with Ying.",
+   "sources": [
+    "A2_mass_functions #1"
+   ]
+  },
+  {
+   "id": "F18",
+   "title": "sCMDs over-produce main-sequence stars relative to turnoff/SGB/RGB stars at every best-fit cell",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "model/star-counts",
+   "severity": "medium",
+   "claim": "At each fit's bootstrap cell, the model's fraction of KS-window stars >=0.5 mag below the turnoff exceeds the observed fraction in all 9 fits (z +0.5 to +4.9; 7 above 2 sigma). A slope 0.2-1.4 flatter would match.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/slope_lf.csv: f_MS obs/model 47Tuc D4 0.5220/0.5288 (+2.7), 47Tuc W 0.5416/0.5538 (+4.9), M15 0.5618/0.5750 (+4.4), M30 0.5863/0.6053 (+3.2), M55 0.5691/0.5946 (+3.7), NGC4147 0.5349/0.5544 (+2.3), NGC5053 0.5730/0.5955 (+1.9), NGC5466 0.5701/0.5751 (+0.5), NGC6362 0.5554/0.5783 (+3.3).",
+   "impact": "A count-ratio misfit that age, mu and E partly absorb. It matters for the large clusters (M15, 47 Tuc), where it is comparable to the KS null. Possible causes: a central-field PDMF flatter than global (mass segregation), MS completeness, the selection cut, or isochrone lifetimes.",
+   "fix_or_test": "Fit alpha as a nuisance parameter; compare the AST-predicted and observed faint-MS completeness; refit with the f_MS-matched alpha.",
+   "sources": [
+    "A2_mass_functions #3"
+   ]
+  },
+  {
+   "id": "F19",
+   "title": "Global 0.2-0.8 Msun slopes are used for 0.6-0.93 Msun stars in the central ACS field",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "inputs/mass-function",
+   "severity": "medium",
+   "claim": "Every literature slope used is a global single power law over ~0.2-0.8 Msun. The fit stars span 0.57-0.93 Msun in the central field. Above 0.4 Msun the global MF is steeper (Baumgardt+23 alpha_Med), and mass segregation flattens the central MF. Data-driven local slopes are flatter than the used global ones for 47 Tuc, NGC 5053 (-0.45+-0.36 vs -1.26) and NGC 5466 (-0.35+-0.25 vs -1.14).",
+   "evidence": "Ebrahimi H_Ebrahimi.tex:73-75,988-990; SB17 lines 647-653; Paust p.txt:746,758-762; Baumgardt+23 restab.tex (alpha_Med 47Tuc -1.33, M15 -1.36, NGC5053 -2.03, M30 -1.12). A2_scripts/slope_lf.csv mass ranges and MS-LF slopes.",
+   "impact": "Small for the faint ying8 clusters (see the ying8 finding). Up to 1-3 null sigma in KS for M15 and 47 Tuc.",
+   "fix_or_test": "Take alpha from the fit field (nuisance parameter, or the MS LF 1-3 mag below the turnoff) and carry the global-vs-local slope as a systematic.",
+   "sources": [
+    "A2_mass_functions #4"
+   ]
+  },
+  {
+   "id": "F20",
+   "title": "Width deficit: sCMDs ~0.003 mag (sigma) too narrow in colour in every GC fit; no PSF-mismatch term in production",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "error-model",
+   "severity": "medium",
+   "claim": "Observed upper-MS colour widths exceed the production sCMD widths by 0.005-0.009 mag in quadrature in every cluster; all production setups have extra_sigma = 0 and extra_sigma_table = []. The excess is a floor independent of crowding and radius, and real stars fit the PSF 1.2-4.6x worse (qfit) than artificial stars, i.e. PSF mismatch as Ying 2025 sect. 4.1 and Milone et al. 2012 sect. 3.2-3.3 describe.",
+   "evidence": "A7_work/A7_ctx_width_<CL>.txt: obs/sCMD/excess M15 0.0148/0.0121/0.0084, 47Tuc 0.0121/0.0088/0.0084, M30 0.0089/0.0061/0.0064, NGC4147 0.0095/0.0080/0.0050, M55 0.0077/0.0050/0.0059, NGC6362 0.0086/0.0056/0.0065, NGC5466 0.0084/0.0058/0.0061, NGC5053 0.0113/0.0073/0.0087; flat with radius. A7_qfit_psf.txt: median qfitV real/AST on the MS e.g. NGC6362 0.029/0.014 (inner) to 0.060/0.013 (outer), NGC5053 0.029/0.014 to 0.044/0.014, M15 0.103/0.064 to 0.024/0.017. A7_width_quality.txt: width rises with qfit quartile (NGC5053 0.0083 -> 0.0151), not with neighbour flux in sparse clusters.",
+   "impact": "See the width-valley finding: at the per-age best cells, adding the missing scatter changes the seed-averaged KS by <= 0.004-0.006 and moves the valley minimum by <= 1 Gyr only within seed noise; it cannot explain the large M55/M30/NGC4147 offsets from Ying.",
+   "fix_or_test": "Add the Milone-style term per cluster (extra_sigma_table from the measured excess vs F606W, colour-only or per band), or at least run the best cells with it as a systematic; it is already supported in ast.py:523-532.",
+   "sources": [
+    "A7_observational_inputs #1"
+   ]
+  },
+  {
+   "id": "F21",
+   "title": "M15 fits read a truncated copy of the ACS catalogue (14.3% of rows, 8.2% of fit stars, all at r > 800 px)",
+   "clusters": [
+    "M15"
+   ],
+   "category": "data-integrity",
+   "severity": "medium",
+   "claim": "Files_from_Martin/M15_data/M15.dat (obs_raw of all three M15 fits) is the first 231,846 of 270,678 rows of NGC7078R.RDVIQ.cal.adj.zpt, cut mid-row at 41,500,672 bytes = 10,132 x 4096 (interrupted copy). The missing rows are the top of the field (y 3988-5602). Ying's own M15 fit stars (M15_fitstars_2dKS.dat, max y 4987) come from the same truncated file.",
+   "evidence": "cmp of the 231,847-line prefixes identical; A7_work/A7_m15_trunc.txt: fit stars 32,085 vs 34,938 (2,853 missing), missing share 0 inside 800 px, 5.6-43% beyond; median radius of missing 1675 vs 778 px; ridge colour truncated - full +0.0017 (MS), +0.0013 (RGB); zp map mean over missing region -0.0106.",
+   "impact": "Internally consistent (radial distribution taken from the same file); loses 8% of the stars and shifts colours by ~0.0015 (absorbed by E). The full-catalogue KS valley has the same minimum (14.0-14.5 Gyr) as the production one (F1b). Not a cause of the M15 disagreements with Ying, who used the same stars.",
+   "fix_or_test": "Use the full catalogue (inputs/acs/NGC7078.M15/final/REAL/NGC7078R.RDVIQ.cal.adj.zpt) as obs_raw in any M15 refit.",
+   "sources": [
+    "A7_observational_inputs #3"
+   ]
+  },
+  {
+   "id": "F22",
+   "title": "ying8 W sets model 12 % less Z than Ying's own isochrones for the same var file",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "Z-convention",
+   "severity": "medium",
+   "claim": "gen_gc_iso.py converts [Fe/H] so W reproduces our gs98getz Z (z-factor 1.121, verified in every generation log); Ying's models used Martin's getz (1.121x). So 'same physics' W-vs-Ying comparisons differ by -0.05 dex in Z.",
+   "evidence": "gen_gc_iso.py:241-245; logs/gen_<key>_*.out all print z-factor=1.121, e.g. NGC 4147 run 10000 [Fe/H] -1.699190 -> W -1.748830; ours vs Martin's getz 0.027891 vs 0.031266 for [Fe/H] 0.2237; feh_conversion_test (M15): TO colour -2.0, TO M606 -16 mmag = ~+0.15-0.2 Gyr.",
+   "impact": "W ages ~0.15-0.2 Gyr older than with Ying's Z; physically our Z is the better-calibrated one (Z/X=0.023), so Ying's ages would be ~0.2 Gyr young by this lever. Far smaller than the 1-4 Gyr W-Ying gaps.",
+   "fix_or_test": "One-change test: regenerate ~50 NGC 4147 W runs with --z-factor 1.0 and refit them.",
+   "sources": [
+    "A6_isochrones_physics #5"
+   ]
+  },
+  {
+   "id": "F23",
+   "title": "Binary fraction and age are partly degenerate: more binaries favour older cells",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053"
+   ],
+   "category": "systematics",
+   "severity": "medium",
+   "claim": "At fixed cells, raising the binary fraction worsens young cells and improves (or worsens less) old cells in every cluster tested.",
+   "evidence": "A1_impact_ngc4147.csv (f 0->0.058: 11.4-12.7 Gyr cells +0.001..+0.004, 15.1-16.1 Gyr cells -0.0006..-0.0023); A1_impact_ngc5053.csv (at f=0.146 the 15.2 Gyr cell is 0.007 better than 11.3-12.6 Gyr cells; equal at 0.073); A1_impact_m15_d4*.csv (14.4 vs 12.2 Gyr gap 0.0012 at f=0, 0.0051 at 0.017, 0.0085 at 0.034); A1_impact_m55.csv (gap 0.003 at f=0, 0.009 at 0.04). All seed-0 production values reproduced exactly.",
+   "impact": "Within Milone's quoted errors (+-0.003-0.005) the KS changes are << per-cell noise (0.003-0.006): no bias in the production ages. A factor-2 error in f would shift the age preference by a noticeable amount (order 1 Gyr in KS-ranking terms for M15/M55).",
+   "fix_or_test": "Keep Milone WFC f(q>0.5); quote a binary systematic by refitting a few best runs with f x0.5 and x2 (cheap with binary_impact.py-style fixed-cell tests or a small grid).",
+   "sources": [
+    "A1_binary_fractions #2"
+   ]
+  },
+  {
+   "id": "F24",
+   "title": "47 Tuc published 2D-KS age not reproducible; on-disk 2D-KS run is 15 % complete and points to ~13.4 Gyr",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "results-provenance",
+   "severity": "medium",
+   "claim": "47Tuc/outchi2 has 38,264 cells from 1,529 runs (118 complete); under the rule it gives 13.3-13.5 +- 0.7-0.9 Gyr, mu 13.37, not 11.76 +- 0.76; his Voronoi file with s=0.003 gives 11.72 +- 0.89, mu 13.40, E 0.018 = the published 2D-KS row.",
+   "evidence": "A8_work/tuc_outchi2_2dks.csv, tuc_rules.txt; best KS by age 11:0.0266 12:0.0214 13:0.0200 14:0.0206. path_config obs_type 'fitstars.dat' = 78,435 stars over SGB +-3.5 mag (paper: +-2). SGBartStar = M15's.",
+   "impact": "His 47 Tuc 2D-KS age is unverified and possibly the Voronoi result relabelled. Our 47 Tuc fits (11.7-11.9) agree with the published number anyway.",
+   "fix_or_test": "Ask for the complete 47 Tuc 2D-KS outputs or rerun the missing runs.",
+   "sources": [
+    "A8_ying_side #4"
+   ]
+  },
+  {
+   "id": "F25",
+   "title": "Only M15 2D-KS output on disk is a half-finished rerun pinned to the box corner; published M15 2D-KS row unverifiable",
+   "clusters": [
+    "M15"
+   ],
+   "category": "results-provenance",
+   "severity": "medium",
+   "claim": "outchi2_2dks_rerun: 218,911 cells, no run with more than ~22 of 41 ages, 73 % of cells at (mu 15.6, E 0.08), best KS 0.036; rule gives 14.2-14.35 Gyr at mu 15.59, not 13.39, 15.49.",
+   "evidence": "m15_outchi2_2dks_rerun_all.csv, m15_2dks_rules.txt; M15 path_config obs_type 'fitstars.dat' = 69,648 stars F606W 15.15-22.14 (SGB +-3.5) vs sCMD deltaMag 3.0 -> stars outside the model range push mu to the box edge. Voronoi file reproduces the Voronoi row (13.3 +- 0.3-0.4, 15.45). Replica of his code (+-2 file) gives 13.2.",
+   "impact": "His 13.39 +- 0.39 rests on files no longer on disk; the replica's 13.2 is the best check. M15 was fitted without his zero-point map (his ZPCR files are M2 stars and were not used).",
+   "fix_or_test": "Rerun the replica with M15's SGBartStar and deltaMag 3.0 (README caveat) to firm up 13.2.",
+   "sources": [
+    "A8_ying_side #5"
+   ]
+  },
+  {
+   "id": "F26",
+   "title": "His weighting is relative to the best fit, not a null test; posteriors' spreads are rule- and box-conditional",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "statistics",
+   "severity": "medium",
+   "claim": "A Gaussian in KS - KS_min with s ~ 0.003 (~ his null sd scaled to N) reproduces his rows; his null (KS_2d_resample) has no (mu,E) optimisation, and every M15 fit is 9.5 null-sd above it in the replica, so read as a test it would give zero weight.",
+   "evidence": "Files_from_Martin/Analysis_code/cmd_fitting/vorbin_chi2.py:1249-1340 (null: 1M-star reference, 100k-star fake data, fixed mu,E); paper l.368-374 gives no weight formula; ying_rule_check_rerun.txt; replica README.",
+   "impact": "Published errors barely scale with N because they measure the age-physics-distance degeneracy within ~1 null sd of the best, not N.",
+   "fix_or_test": "State the rule; build the null with the same optimisation (A5).",
+   "sources": [
+    "A8_ying_side #6"
+   ]
+  },
+  {
+   "id": "F27",
+   "title": "His own fiducial-line fits put M30 and M55 at 14-15 Gyr, like our W fits",
+   "clusters": [
+    "M30",
+    "M55"
+   ],
+   "category": "results-context",
+   "severity": "medium",
+   "claim": "Same rule on his simple_iso files: M30 14.08 +- 0.74 (mu 14.70), M55 15.32 +- 0.55 (mu 13.81 = box bottom); his 2D KS gives 12.6/12.3.",
+   "evidence": "simple_iso_rule_all.txt; Catherine/<CL>/utile/<CL>_chi2_simple_iso.csv.",
+   "impact": "The old-age preference for M30/M55 is not unique to W; which CMD region drives it should be checked.",
+   "fix_or_test": "Compare KS residual maps of old vs 12 Gyr best cells for M30/M55.",
+   "sources": [
+    "A8_ying_side #9"
+   ]
+  },
+  {
+   "id": "F28",
+   "title": "M55 MC sets use [alpha/Fe] ~0.2, not Table 4's 0.40 +- 0.1",
+   "clusters": [
+    "M55"
+   ],
+   "category": "inputs-priors",
+   "severity": "medium",
+   "claim": "Zenodo M55 var: [alpha/Fe] mean 0.202 +- 0.113 (0.2: 1721 of 2500); all other clusters match Table 4.",
+   "evidence": "zenodo_var_vs_tables.txt; main.tex l.155; the fit pulls [alpha/Fe] up (weighted 0.29) and [Fe/H] metal-rich (-1.79 vs prior -1.90).",
+   "impact": "Estimated ~0.2 Gyr (with [alpha/Fe] 0.4 the M55 age would likely be younger); our W M55 fit inherits the same sets.",
+   "fix_or_test": "Rerun a subset with [alpha/Fe] drawn from N(0.40, 0.1) (W can do this cheaply).",
+   "sources": [
+    "A8_ying_side #8"
+   ]
+  },
+  {
+   "id": "F29",
+   "title": "Synthetic-star errors anchored to the wrong magnitude (SGBartStar) in M55, NGC 5466 and 47 Tuc",
+   "clusters": [
+    "47 Tuc",
+    "M55",
+    "NGC 5466"
+   ],
+   "category": "inputs-ast",
+   "severity": "medium",
+   "claim": "define_errors.f90 SGBartStar should be the SGB in AST units; M55 and NGC 5466 have the short/long-exposure boundary typed in (offsets -0.38/-0.59 and -0.80/-1.17 mag in V/I), 47 Tuc has M15's value (+0.54/+0.40).",
+   "evidence": "Catherine/<CL>/simulateCMD/define_errors.f90:5-6 vs his AS-test notebooks (NGC5466_AS_test.ipynb cells 4-9: SGB -13.373/-12.980, short/long -14.173/-14.148 = value used; 47Tuc_AS_test.ipynb SGB -13.554/-13.228; M55 earlier own value -13.7/-13.553 in Files_from_Martin/Analysis_code/cmd_fitting/define_errors.f90:6 and bin-6 edges -14.08/-14.14 of his M55 Verr/IerrBoundary.dat). M15, M30, NGC 4147, NGC 5053 correct. Error widths (sgbartstar_effect.txt): NGC 5466 MS +1 mag I 1.7 vs 3.9 mmag, SGB V 5.1-5.6 vs 1.6.",
+   "impact": "MS errors ~25-55 % too small and SGB errors up to 4x too large in his M55/NGC 5466 sCMDs; 47 Tuc errors too large. Age effect not measured, expected small (<~0.3 Gyr). Bears on his M55 'width problem' argument. Our pipeline unaffected.",
+   "fix_or_test": "Rerun his MakeTestCMD+KS with corrected SGBartStar for his best cells (Slurm).",
+   "sources": [
+    "A8_ying_side #3"
+   ]
+  },
+  {
+   "id": "F30",
+   "title": "NGC 6362: none of his fit can be checked",
+   "clusters": [
+    "NGC 6362"
+   ],
+   "category": "results-provenance",
+   "severity": "medium",
+   "claim": "No Catherine/NGC6362 directory (no code, inputs, results); Zenodo isochrones identical for all sets; AST run truncated at 71,000. His notebook SGB is 18.19 (our setup uses rule 18.24) and zp 31.6087/30.88 (ours 31.6287/30.9003).",
+   "evidence": "A8_dl/martin_github_nb/NGC6362_data_cut.ipynb, NGC6362_AS_test.ipynb; inputs/NGC6362/prep.json.",
+   "impact": "His 11.61 +- 0.98 is unverifiable; our 12.47 +- 1.31 is consistent with it.",
+   "fix_or_test": "Optionally rerun with his SGB 18.19 for consistency.",
+   "sources": [
+    "A8_ying_side #11"
+   ]
+  },
+  {
+   "id": "F31",
+   "title": "Ying 2025 Table 5 input errors: M15 binary fraction 0.013 is M2's; PDMF citations for M15 and 47 Tuc swapped (-0.84 is Paust's 47 Tuc value)",
+   "clusters": [
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "literature-input",
+   "severity": "medium",
+   "claim": "No NGC 7078 entry of Milone et al. 2012 Table 2 equals 0.013; the next row, NGC 7089 (M2) WFC f(q>0.5), is 0.013 +- 0.003, while M15's is 0.017 +- 0.003 (ours, correct). Ying's Table 5 and all global_var.py copies carry 0.013 for M15. Ebrahimi+2020 gives NGC 104 alpha = -0.45 +- 0.12; Ying's -0.84 'from Ebrahimi' is Paust+2010's NGC 104 value. Paust+2010 Table 3 has no NGC 7078; Ying's M15 -1.00 'from Paust' is Ebrahimi's NGC 7078 -1.00 +- 0.04. His code uses -0.99 for M15 and -0.84 for 47 Tuc. All his other Table 5 entries are exact copies of the cited tables.",
+   "evidence": "A1: A1_pdf/m12.txt l.1383-1390 (NGC 7078 WFC 0.017 +- 0.003; NGC 7089 WFC 0.013 +- 0.003); Catherine/M15/simulateCMD/global_var.py:15 binary=0.013; Ying 2025 Table 5 (A1_dl_ying2025/ying2025_layout.txt l.328). A2: A2_lit/ebrahimi2020/x/H_Ebrahimi.tex:714,745; A2_lit/paust2010/p.txt:342-364 (17 clusters, no NGC 7078; NGC 104 -0.84 +- 0.12 line 346); A1_dl_ying2025/ying2025_layout.txt:327-340; Catherine/47Tuc/simulateCMD/global_var.py ('47Tuc' pdmf -0.84), Catherine/M15/simulateCMD/global_var.py:16 (pdmf=-0.99). A8: A8_dl/paust2010/paust2010_table3.txt; H_Ebrahimi.tex l.714-747; SollimaR1_plain.tex:228; milone2012_binary_fractions.csv.",
+   "impact": "Citation errors. The M15 binary fraction is negligible: at the M15 DSEP4 cells 0.013 vs 0.017 changes KS by -0.001 (12.2 Gyr) and +0.0004 (14.4 Gyr) and cannot explain 14.2 vs 13.4 Gyr. For the ages only the 47 Tuc slope difference (ours -0.45, his -0.84) matters (see the 47 Tuc PDMF finding); our setups use the correct values.",
+   "fix_or_test": "Keep our M15 0.017 and 47 Tuc -0.45; cite Ebrahimi for M15's slope and Paust for -0.84; note the slips in any comparison with Ying.",
+   "sources": [
+    "A2_mass_functions #5",
+    "A1_binary_fractions #3",
+    "A8_ying_side #10"
+   ]
+  },
+  {
+   "id": "F32",
+   "title": "No NGC 6791 leg includes core overshoot or the OPAL Monte Carlo scaling, although the MC prior samples ALPHAC 0-0.2",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "physics-missing",
+   "severity": "medium",
+   "claim": "MC_var ALPHAC is uniform 0-0.2 Hp (median 0.10), but OG never reads it (namelist default 0), New sets it to 0 (MC_var_noco), W's ALPHAC is dead; the OPAL scaling is dead in dsepX_fixed and Catherine's code. New (dsepX_fixed) is MC-on but has doubled triple-alpha (RGB stops at log L ~2.67), Blouin20 demo routine, LHS16/LdeBoer17 off.",
+   "evidence": "~/mcdsep/MC_var ALPHAC (300 files) 16/50/84% 0.032/0.099/0.168; diff MC_var vs MC_var_noco: only ALPHAC; bd_montec.f:46 LMonteCarlo TRUE; Isochrones_noco 20001/20002 max log L 2.68/2.67 at 8.5 Gyr; memory dsep3-fixed-tracks-stop-early; Tracks_noco tracks/logs deleted.",
+   "impact": "Leg-to-leg offsets cannot test this shared omission; 0.12-0.15 Hp overshoot lengthened 1.0-1.2 Msun DSEP4 TAMS ages by 7-19 % (track test, emul_W14/opacity_overshoot_6791_test), so the NGC 6791 age may be biased young by an untested amount. The early RGB stop is outside the turnoff fit window.",
+   "fix_or_test": "State the omission with every NGC 6791 age; a DSEP4 MC-on NGC 6791 grid (LMonteCarlo in all alpha files, ALPHAC from the var files) is the only way to include it.",
+   "sources": [
+    "A6_isochrones_physics #2"
+   ]
+  },
+  {
+   "id": "F33",
+   "title": "NGC 6791 mock recovery is edge-truncated: input E(B-V) 0.20 = grid top; 31% of passing cells at E 0.20, 18% at DM bottom 13.23",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "prior-box",
+   "severity": "medium",
+   "claim": "Grid E(B-V) 0.10-0.20, DM 13.23-13.50 (np.arange verified); mock input DM 13.28, E(B-V) 0.20. Passing cells: 31.4% at E 0.20, 17.9% at DM 13.23 (W14feh 27.8/16.6%, W14 29.4/16.5%); cells at DM 13.20-13.25 average 8.9 Gyr vs 8.15 at 13.30.",
+   "evidence": "scmd_noco_pipeline/scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py l.1053-1054; analysis_noco/filtered_ks_scmd.csv; scmd_only_parameter_summary.csv (E mode 0.20, DM mode 13.235); dufresne2026.txt l.499-501.",
+   "impact": "Recovered E(B-V) 0.181 'offset -0.023' is mostly truncation; the recovered age (8.49 +- 0.62) is conditioned on cutting off the older, shorter-distance solutions, so an untruncated grid would probably give an older, wider posterior.",
+   "fix_or_test": "Rerun the mock recovery with E(B-V) 0.10-0.30 and DM 13.0-13.6, or move the mock to the box centre.",
+   "sources": [
+    "A3_distance_reddening #5"
+   ]
+  },
+  {
+   "id": "F34",
+   "title": "All NGC 6791 legs use MIST [Fe/H]=-3.0 bolometric corrections",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "config/bc",
+   "severity": "medium",
+   "claim": "Every NGC 6791 leg (OG, New/noco, W14, W14feh) takes os.listdir(~/.fidanka/bol/MIST/UBVRIplus)[3] = fehm300.UBVRIplus for G/BP/RP BCs of a [Fe/H]~+0.3 cluster.",
+   "evidence": "scmd_noco_pipeline/scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py:57-77; listing order today fehm250, fehp075, fehm125, fehm300,...; scmd_W14feh_pipeline/README.md:28-34 documents it; pipeline.py:61 default bc_mist_gaia_edr3_fehm300.npz.",
+   "impact": "Leg-to-leg comparisons unaffected; absolute NGC 6791 ages from real data biased (size not measured); the mock-recovery test (8.49 vs 8.3 Gyr) is clean only if the mock was made with the same BCs, which is unverified (no generator script beside the mock).",
+   "fix_or_test": "Find the mock's generator and BC table; refit a few runs with fehp025 BCs; for real-data fits use the metal-rich table.",
+   "sources": [
+    "A4_config_consistency #1"
+   ]
+  },
+  {
+   "id": "F35",
+   "title": "NGC 6791 pipelines use imf_slope -1.02, an M92 local slope taken from a code comment",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "inputs/mass-function",
+   "severity": "medium",
+   "claim": "All NGC 6791 pipelines (noco, W14, W14feh) and the default in our pipeline.py use -1.02. It comes from the MakeTestCMD.f90 header (lines 7-11: M92 HST points 0.274-0.71 Msun). NGC 6791's measured PDMF is flat, ~-0.2 in our convention (King et al. 2005 via Martinez-Medina et al.).",
+   "evidence": "scmd_noco_pipeline/scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py:296,837,1101,1218-1221; scmd_W14(feh)_pipeline/...emul.py:837; code/isochronetoolbox/scmd/pipeline.py:72; A2_lit/ngc6791_mf/mb2017.txt:597-603,874-880.",
+   "impact": "None for the published mock-recovery numbers if the mock used the same slope (the mock's generator is not on disk; unverified). For a real Gaia fit the slope should be cluster-appropriate; the effect is limited by the narrow near-turnoff mass range.",
+   "fix_or_test": "State the slope's origin; for real-data NGC 6791 fits use ~-0.2 or test -1.02 vs -0.2.",
+   "sources": [
+    "A2_mass_functions #6"
+   ]
+  },
+  {
+   "id": "F36",
+   "title": "Width deficit barely moves the 2D-KS valley for the ying8 clusters and M15; it explains none of the large offsets",
+   "clusters": [
+    "M15",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "error-model",
+   "severity": "low",
+   "claim": "Adding the missing colour scatter (constant sigma per band = excess/sqrt 2) at each age's production best cell changes the seed-averaged KS by -0.006..+0.004 and moves the per-age valley minimum by 0 or 1 Gyr, within the per-cell seed noise (sd 0.003-0.006 for the ying8 clusters).",
+   "evidence": "A7_work/A7_width_valley2_<KEY>.txt and A7_width_valley_NGC5053_W.txt: minima production -> with scatter NGC4147 12 -> 12, NGC5053 11 -> 11, NGC5466 10 -> 11, NGC6362 12 -> 13, M55 16 -> 17 (11 Gyr 0.0259 vs 17 Gyr 0.0168), M15 DSEP4 14 -> 14 (0.01436 -> 0.01552; 12-13 Gyr 0.0228).",
+   "impact": "Possible small (<~0.5 Gyr) shifts of the posterior means for the sparse clusters, direction cluster-dependent; not a source of the 1-4 Gyr disagreements with Ying (M55 stays at 16-17 Gyr).",
+   "fix_or_test": "Rerun the best-cell neighbourhood or the posterior cells with a measured extra_sigma_table and report the change as a systematic.",
+   "sources": [
+    "A7_observational_inputs #4"
+   ]
+  },
+  {
+   "id": "F37",
+   "title": "PDMF slope uncertainty barely moves the ying8 cluster ages",
+   "clusters": [
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "impact",
+   "severity": "low",
+   "claim": "Changing alpha by about +-0.5 (or to SB17/Baumgardt values) changes the best-cell KS by <=0.005 and moves the KS-minimum age by <=0.8 Gyr, typically 0.0-0.3 Gyr, against posterior sd 0.8-1.7 Gyr. M55 and M30 stay at the 16-17 Gyr ceiling for every alpha. Our slopes for these clusters equal Ying's.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/age_impact_summary_ying8.txt and age_impact_summary_all.txt: minimum ages NGC4147 12.12/12.16/12.04, NGC5053 11.45/11.43/11.46, NGC5466 10.91/10.60/11.05, NGC6362 13.16/12.38/13.08, M55 17.0/16.49/17.0, M30 17.0/16.39/17.0.",
+   "impact": "The PDMF cannot explain the M55, M30 or NGC 4147 age discrepancies with Ying.",
+   "fix_or_test": "Carry a <=0.5 Gyr slope systematic; no rerun needed at the present precision.",
+   "sources": [
+    "A2_mass_functions #7"
+   ]
+  },
+  {
+   "id": "F38",
+   "title": "M15 main-sequence luminosity-function misfit does not depend on alpha",
+   "clusters": [
+    "M15"
+   ],
+   "category": "data/AST",
+   "severity": "low",
+   "claim": "At the M15 DSEP4 best cell the observed LF is -5.2/-8.2 sigma below the model at 0.43-0.93 mag under the turnoff and +6.7 sigma above it in the faintest bin, nearly unchanged for alpha -2, -1 and 0. The apparent MS-LF preference for alpha -2.8 is an artefact of the last bin.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/lf_table_M15_DSEP4.txt; run_slope_lf.log (lnL monotonic to the grid edge).",
+   "impact": "Not a PDMF issue. A completeness, ridge-cut or truncated-M15.dat effect for the AST/data auditors to check.",
+   "fix_or_test": "Compare AST completeness and the selection near F606W 19.6-20.6 with the observed counts.",
+   "sources": [
+    "A2_mass_functions #8"
+   ]
+  },
+  {
+   "id": "F39",
+   "title": "47 Tuc D17 mu cut at 13.45 carries 10-12% of the weight and moves the age by 0.2-0.5 Gyr; E(B-V) choice worth ~0.5 Gyr",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "prior-box",
+   "severity": "low",
+   "claim": "DSEP4 whole grid (mu to 13.55) 11.20 +- 0.84 vs D17 11.72 +- 0.66; W 11.64 vs 11.87. BV21 mu0 window: DSEP4 12.29, W 12.14; Harris E 0.04: 11.32/11.53; SFD E 0.028: 11.86/12.01.",
+   "evidence": "distance_prior_part4.txt; fit_box_audit.txt.",
+   "impact": "47 Tuc agreement with Ying (11.76) is within these prior-driven shifts.",
+   "fix_or_test": "Use a BV21 mu0 + E prior and report the spread from E(B-V) 0.026-0.04.",
+   "sources": [
+    "A3_distance_reddening #9"
+   ]
+  },
+  {
+   "id": "F40",
+   "title": "M15 and 47 Tuc fit stars lie mostly inside Milone's R_min = 0.83' where f is unmeasured",
+   "clusters": [
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "literature-input",
+   "severity": "low",
+   "claim": "64% of M15 and 45% of 47 Tuc fit stars are at r < 0.83'; Milone's WFC value covers r > 0.83' only. Binaries are centrally concentrated (~x2 from core to 2 r_c), so the true fraction of our samples may be up to ~2x higher (M15 0.017-0.034, 47 Tuc 0.009-0.018). The six ying8 clusters have R_min = 0 and match exactly.",
+   "evidence": "A1_scripts/fit_star_radii.py (centre = ast.centre of raw catalogue; median r: M15 0.64', 47 Tuc 0.92'); Milone Table 2 R_min; Milone Sect. 5.5. Tests: 47 Tuc 0.009 vs 0.018 identical KS (A1_impact_tuc_d4.csv: 0.0096 vs 0.0096 at 12.3 Gyr; 0.0100 vs 0.0100 at 10.8 Gyr); M15 0.017 vs 0.034: 14.4 Gyr cell 0.0153 vs 0.0151, young cells worse by 0.001-0.003.",
+   "impact": "47 Tuc: none. M15: a higher inner fraction would favour older ages slightly more (wrong direction to approach Ying); the 14.4 Gyr preference is unchanged.",
+   "fix_or_test": "Keep the WFC value; carry x2 as a systematic range; no radius-dependent fraction is supported by the data.",
+   "sources": [
+    "A1_binary_fractions #4"
+   ]
+  },
+  {
+   "id": "F41",
+   "title": "One MIST BC table per cluster at the [Fe/H] node, not [M/H]; Ying used PHOENIX",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "BC-table",
+   "severity": "low",
+   "claim": "Each fit uses the 0.25-dex MIST ACS/WFC node nearest the mean set [Fe/H] for every run; alpha enhancement would put [M/H] about one node higher. Ying's isochrones carry PHOENIX magnitudes.",
+   "evidence": "setup.json bc entries; A6_work/bc_node2.txt: one node changes colours 1-4 mmag nearly uniformly, shapes <= 2 mmag in metal-poor clusters and <= 5 mmag (SGB-TO up to 11 mmag at fehm100) in 47 Tuc; m15_isochrone_bc_test: PHOENIX-MIST +0.035..+0.056 colour, gap change 6 mmag.",
+   "impact": "Small; colour offsets go into E. M15's flat age-E-mu valley could amplify few-mmag shape changes (untested).",
+   "fix_or_test": "Refit the best ~50 runs of M15 DSEP4 and NGC 4147 W with the next node up.",
+   "sources": [
+    "A6_isochrones_physics #7"
+   ]
+  },
+  {
+   "id": "F42",
+   "title": "47 Tuc DSEP4 mid main sequence is 3-4 patched track points 0.55 mag apart",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "isochrone-construction",
+   "severity": "low",
+   "claim": "In the weighted 47 Tuc DSEP4 blocks, the MS between 0.68 and 0.80 Msun comes from patch_lower_ms.py track points; the largest M606 step in the KS window is 0.53-0.62 mag (M15: 0.065).",
+   "evidence": "A6_work/patch_count.txt (top 8 D17 runs: 1 patched point in the window, 78.6 % of their weight); jump_locate.txt run 10567 11.6 Gyr: M606 6.14->5.94->5.40->4.84 at 0.68/0.70/0.75/0.80 Msun; linear-vs-quadratic midpoint 2.5-2.7 mmag colour.",
+   "impact": "Few-mmag interpolation error on the MS; W (dense) vs DSEP4 47 Tuc agree within 3 mmag and differ by 0.15 Gyr, an upper bound.",
+   "fix_or_test": "Rebuild with very_low_mass_limit set to the heaviest track that reached endage (emul_W14/testset_d4/build_iso.py recipe).",
+   "sources": [
+    "A6_isochrones_physics #8"
+   ]
+  },
+  {
+   "id": "F43",
+   "title": "DSEP4 fits include KTTAU 1 sets that W cannot emulate",
+   "clusters": [
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "run-list",
+   "severity": "low",
+   "claim": "Headline DSEP4 numbers use all sets (M15 161, 47 Tuc 304 KTTAU-1); W fits only KTTAU 0/5. The surface BC is a strong selector: 47 Tuc D17 weight 100 % KTTAU 5 (DSEP4), 98.7 % (W); NGC 4147 and M15 W favour KTTAU 0.",
+   "evidence": "var-file KTTAU counts; posterior_weights KTTAU sums (inline script); gc_v7 README k05 baselines (M15 14.26 vs 14.21; 47 Tuc 11.72 both).",
+   "impact": "<= 0.05 Gyr.",
+   "fix_or_test": "Compare W with the _k05 DSEP4 baselines.",
+   "sources": [
+    "A6_isochrones_physics #9"
+   ]
+  },
+  {
+   "id": "F44",
+   "title": "M15 Ying-iso: E < 0.05 reached only by refinement descent",
+   "clusters": [
+    "M15"
+   ],
+   "category": "grid-coverage",
+   "severity": "low",
+   "claim": "m15_final_yingiso (and m15_final_mc) coarse ebv_grid starts at 0.05; refined setup spans 0-0.12; the Ying-iso headline (whole grid) has strict weight at E 0.008-0.112.",
+   "evidence": "setup.json ebv_grid [0.05,0.1225,0.005] vs refine/setup_override.json [0.0,0.1205,0.001]; ks_refine/refine.py local 8-neighbour descent; A4_work/hist_coverage.txt E range 0.008..0.112.",
+   "impact": "The E<0.05 strip is only partially explored (along descent paths); direction of any age bias unknown; DSEP4 headline uses the Ying box (E>=0.08) and is unaffected.",
+   "fix_or_test": "Rerun the Ying-iso coarse grid from E=0 or quote it in Ying's box.",
+   "sources": [
+    "A4_config_consistency #2"
+   ]
+  },
+  {
+   "id": "F45",
+   "title": "Whole runs dropped when a sCMD ridge trace crashes; drops biased to low mixing length",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "silent-data-loss",
+   "severity": "low",
+   "claim": "17/8/3/1/9/14 (NGC4147/5053/5466/6362/M55/M30) and 16 (M15 W) of 1000 runs dropped by drop_unrefined because one 13-age unit failed; failures are ridge.py:229 np.interp 'fp and xp are not of the same length' while tracing a synthetic CMD's ridge (2 NGC5053 failures: 'x must be finite').",
+   "evidence": "runs_dropped.txt; run_all2.log:14,92,159,227,294,361; fits/NGC4147/logs/11326855_174.out:3-23; A4_work/dropped_runs_mc.txt: mean z CMIXLA -0.45 (sd 0.14), KTTAU=5 in 30/52.",
+   "impact": "1-2 % of runs removed with a mild physics bias; expected age shift << 0.05 Gyr.",
+   "fix_or_test": "Catch the ridge-trace failure per age in process_age (skip that age) instead of failing the unit, or rerun failed units.",
+   "sources": [
+    "A4_config_consistency #3"
+   ]
+  },
+  {
+   "id": "F46",
+   "title": "W isochrone files contain broken age blocks (turnoff-SGB-lower RGB missing) that act as silent (run, age) holes, mostly at 14-17 Gyr; zero weight",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "isochrone-construction / silent-data-loss",
+   "severity": "low",
+   "claim": "check_iso.py flags 9-327 ages per cluster whose blocks lack the whole upper MS/turnoff/SGB/lower RGB (e.g. M55 20297 15.9 Gyr: EEP 266 -> 938 at the same mass 0.4117) and give RGB points masses of 0.4-0.53 Msun. 0.04-0.28% of expected (run, age) pairs have no rows (M55 249, NGC 5466 179, NGC 4147 161, NGC 5053 146, M30 145, M15 W 74, NGC 6362 39, 47 Tuc W 6), 94-100% of them at >= 14 Gyr; flagged cells that were scored are 0.23-0.80 worse in KS than neighbouring ages. DSEP4 and Ying-iso fits have none.",
+   "evidence": "A4: A4_work/missing_ages_summary.txt, missing_<fit>.json; A4_work/age_block.py on NGC 4147 run 10002: 16.1/16.7 Gyr blocks have 804/684 points but none within the fit window +- pad (16.0 Gyr: 2108 points, 976 in window); age_limits.json all 17.1. A6: emul_W14/gc_v7/truncated_<key>.tsv; A6_work/trunc_gaps.txt; trunc_weight.txt (strict weight on flagged cells 0.0000 in every W fit); topcell_integrity.txt (the most-weighted blocks are intact).",
+   "impact": "Scattered 0.1-Gyr holes in 15-20% of runs with zero weight; at most 0.8% of 14-17 Gyr pairs -> age bias < 0.01 Gyr.",
+   "fix_or_test": "Regenerate or explicitly drop flagged blocks; add an EEP-gap / per-age hole test to check_iso.py and age_limits_W.py; check neighbouring ages for partial holes.",
+   "sources": [
+    "A4_config_consistency #4",
+    "A6_isochrones_physics #6"
+   ]
+  },
+  {
+   "id": "F47",
+   "title": "Percentile/sample design: one-sample + q99 doubles age contrast in null-sd units but does not rescue W NGC 4147",
+   "clusters": [
+    "NGC 4147"
+   ],
+   "category": "statistics/method",
+   "severity": "low",
+   "claim": "Ying's one-sample 4e6-point design narrows the null (0.0103+-0.0035 vs 0.0154+-0.0052) and raises contrast z(16)-z(12.1) from +0.94 to +1.35 (q95) / +2.15 (q99); the max (paper text) is unusable with fill 0; q99 two-sample is unstable.",
+   "evidence": "A5_work/percentile_test.log; tests/onesample/null_*.csv (500 realisations), age_*.csv (best of 20 cells one-sample: 12.0 0.0154, 13.0 0.0200, 16.0 0.0171).",
+   "impact": "Statistic choice alone moves NGC 4147 W modestly; W's old secondary minimum survives.",
+   "fix_or_test": "Adopt one-sample K>=20 with out-of-hull masking, q95-q99.",
+   "sources": [
+    "A5_statistics #7"
+   ]
+  },
+  {
+   "id": "F48",
+   "title": "One cell per (run, age) with profiled (mu, E); stage-2 keep-12 + refine; CRN",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "NGC 6791"
+   ],
+   "category": "implementation",
+   "severity": "low",
+   "claim": "Same structure as Ying (gp_minimize per (run, age)); uniform age grids within a fit; refine.py fixes the stage-2 miss but its descent on a single-seed surface adds to the winner's curse; CRN reduces comparison noise only modestly (NGC4147 0.0009-0.0036 vs 0.0010-0.0042 per-cell).",
+   "evidence": "posterior.py:301; vorbin_chi2.py:613-633; ks_refine/refine.py:1-25; diff_noise_*.log two_* columns.",
+   "impact": "Small; interacts with box-edge pile-ups (profiling at an edge).",
+   "fix_or_test": "Seed-to-seed rerun of one small-N posterior.",
+   "sources": [
+    "A5_statistics #13"
+   ]
+  },
+  {
+   "id": "F49",
+   "title": "Undocumented colour zero-point map (ZPCR) in five of his fits, not in M15/47 Tuc",
+   "clusters": [
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "data-processing",
+   "severity": "low",
+   "claim": "His 2D-KS fit stars for these clusters are zero-point corrected (median colour offset from the fiducial of the 50 nearest stars on the sky); the paper does not mention it.",
+   "evidence": "path_config.py obs_type; <CL>_data_cut.ipynb cells 10-13.",
+   "impact": "Clusters not treated alike; map choice can matter for sparse clusters (memory note: no map flattens M15's KS-age curve).",
+   "fix_or_test": "Test ying8 fits with his map vs ours vs none.",
+   "sources": [
+    "A8_ying_side #14"
+   ]
+  },
+  {
+   "id": "F50",
+   "title": "gp_minimize optimiser noise and failed cells",
+   "clusters": [
+    "all"
+   ],
+   "category": "statistics",
+   "severity": "low",
+   "claim": "Unseeded gp_minimize (50 calls) adds ~0.001 KS scatter per refit (replica seed check), ~1/3 of the s~0.003 weighting width; 3-9 % of his cells are failed fits (KS >= 1).",
+   "evidence": "m15_martin_replica README seed check; utile_summary.txt.",
+   "impact": "Small broadening/low bias of minima.",
+   "fix_or_test": "None needed.",
+   "sources": [
+    "A8_ying_side #16"
+   ]
+  },
+  {
+   "id": "F51",
+   "title": "M15 and 47 Tuc AST zero points are 0.012 / 0.004 mag below the documented real-star rule",
+   "clusters": [
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "zero-points",
+   "severity": "low",
+   "claim": "Setups use M15 31.6176/30.8912 and 47 Tuc 30.5911/29.7079 (origin not recorded); the rule in prep_cluster.py gives 31.630/30.902 and 30.595/29.711 (the ying8 setups use the rule).",
+   "evidence": "prep_cluster.py:9-15, 66-71; setup.json of m15_final_mc_refined, tuc_final_mc_refined; README.md:65.",
+   "impact": "zp only selects which artificial stars (0.1-mag neighbourhoods) give a synthetic star its errors (ast.py:514); a 0.012 mag offset is negligible (< 0.01 Gyr).",
+   "fix_or_test": "Use the rule's values when the M15 inputs are rebuilt.",
+   "sources": [
+    "A7_observational_inputs #5"
+   ]
+  },
+  {
+   "id": "F52",
+   "title": "zp_mag_frac 0.57 (measured for M15) copied to all ying8 setups; per-cluster value unconstrained but immaterial (zp map has mean ~0)",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "config/zero-point",
+   "severity": "low",
+   "claim": "make_setups.py never changes zp_mag_frac, so M15's 0.57 is in every ying8 setup (47 Tuc uses 0.08). Per-cluster k is poorly constrained: re-measured (diag3 method) M30 0.7-1.3, M55 0.0-0.6, NGC 5053 1.4-1.9 +- 2, NGC 5466 0.9-2.1 +- 1.5, NGC 6362 -0.6-0.06 +- 0.6, 47 Tuc 0.35-0.48; with generic windows M15 0.82 vs 0.57, 47 Tuc 0.48 vs 0.08, ying8 -0.25..2.17 with +- 0.5-1.0 errors. The colour zero-point map averages |mean| <= 0.0010 on the fit stars, so the F606W shift averages <= 0.0006-0.0007 mag (map shift rms 0.003-0.004 mag).",
+   "evidence": "A4: m15_errchain/diag/diag3_10787759.out, README.md:15,36,41; A4_work/zpk_ying8.txt, zpk_controls.txt; A4_work/zp_impact.log (seed 0 reproduces production KS exactly). A7: A7_work/A7_zpmap.txt; pipeline.py:318-325; m15_errchain/diag/diag3.py; tuc_errchain/diag/diag_10788536.out.",
+   "impact": "None measurable: KS at the best and +-2 Gyr cells with k = 0/0.57/1.2 changes <= 0.001 (seed sd 0.001-0.005), ranking unchanged; estimated bias ~0.005 Gyr.",
+   "fix_or_test": "Optional: document that k is unconstrained, or set zp_mag_frac = 0 / measure per cluster with fixed windows; no rerun needed.",
+   "sources": [
+    "A4_config_consistency #6",
+    "A7_observational_inputs #6"
+   ]
+  },
+  {
+   "id": "F53",
+   "title": "[alpha/Fe] histograms drop runs with [alpha/Fe] 0.6/0.8",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "posterior-binning",
+   "severity": "low",
+   "claim": "posterior.py _bins_47tuc afe edges -0.1..0.5 used by all statistics scripts; np.histogram drops 0.6 and 0.8.",
+   "evidence": "A4_work/hist_coverage.txt: dropped strict weight NGC4147 16.1 % (mean 0.355 vs 0.394), NGC4147_yingiso 17.5 %, NGC5053 15.5 % (0.312 vs 0.356), M15 Ying-iso 6.5 %, M15 W 2.5 %, M30 2.2 %, NGC5466 1.4 %; cmix>2.495 0.06-0.4 %. Age/mu/E/[Fe/H]/Y means equal direct weighted means.",
+   "impact": "No effect on ages; reported [alpha/Fe] biased low for NGC 4147/5053.",
+   "fix_or_test": "Widen afe edges to -0.1..0.9 and cmix to 2.6.",
+   "sources": [
+    "A4_config_consistency #5"
+   ]
+  },
+  {
+   "id": "F54",
+   "title": "Four statistics scripts do not apply age limits",
+   "clusters": [
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "posterior-filter",
+   "severity": "low",
+   "claim": "m15f_statistics.py, m15f_statistics_1000.py, m15yi_statistics.py, tucf_statistics.py lack the age-limit filter that ying8_statistics.py:29 has.",
+   "evidence": "Refined tables have rows above limits: M15 DSEP4 36 rows (3 runs at the 15.0 top), 47 Tuc DSEP4 2796 rows (6 runs, limits 8.0-13.9); only the 47 Tuc DSEP4 whole-grid 'scaled' posterior includes 3 such rows (run 10534, limit 8.2), weight 0.00024, age mean 11.2070 vs 11.2072.",
+   "impact": "None on headline numbers (strict, _D17, _yingbox have 0 such rows).",
+   "fix_or_test": "Add the filter.",
+   "sources": [
+    "A4_config_consistency #8"
+   ]
+  },
+  {
+   "id": "F55",
+   "title": "tucf_statistics.py reads MC inputs from a now-empty directory",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "reproducibility",
+   "severity": "low",
+   "claim": "scmd_tb/tucf_statistics.py:33 uses /dartfs-hpc/scratch/f007058/47Tuc_var/varfeh-077.{run}; that directory has 0 files (mtime 2026-12-01).",
+   "evidence": "ls; existing 47 Tuc posterior_weights MC columns equal scmd_tb/tuc_d4v2_build/var exactly (A4_work/var_check.txt).",
+   "impact": "Existing results fine; a rerun would silently lose [Fe/H], Y, [alpha/Fe], mixing length posteriors.",
+   "fix_or_test": "Point the script at scmd_tb/tuc_d4v2_build/var.",
+   "sources": [
+    "A4_config_consistency #7"
+   ]
+  },
+  {
+   "id": "F56",
+   "title": "NGC 6791 W14 leg is Z-mismatched; W14feh is the like-for-like W leg",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "Z-convention",
+   "severity": "low",
+   "claim": "Isochrones_W14 feeds var [Fe/H] unconverted (Z 1.121x ours); W14feh converts. W14feh - W14 = +0.049 Gyr; W14feh - New = -0.139 +- 0.017 remains unexplained by Z.",
+   "evidence": "scmd_6way_comparison.txt; memory gs98getz-two-builds-w-feh; iso_truncation README (W14 3 runs truncated, W14feh 0).",
+   "impact": "Use W14feh only.",
+   "fix_or_test": "Drop W14 from comparisons.",
+   "sources": [
+    "A6_isochrones_physics #10"
+   ]
+  },
+  {
+   "id": "F57",
+   "title": "NGC 6791 DM is an apparent G modulus, reported as (m-M)_V; Gaia coefficients give E(BP-RP) 5% below MIST",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "convention",
+   "severity": "low",
+   "claim": "G = M_G + DM (true DM = DM - 2.74 E applied to all bands), so DM is the apparent G modulus; (m-M)_V = DM + 0.36 E = DM + 0.07. Coefficients 2.740/3.374/2.035 (labelled Gaia Collab. 2018; they appear to be Casagrande & VandenBerg 2018, unverified) give E(BP-RP)/E(B-V) 1.339 vs MIST 1.40-1.42 at the turnoff.",
+   "evidence": "scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py l.163-262; mist_ext_ratios.txt ([Fe/H] +0.25 rows); dufresne2026.txt l.397, l.898.",
+   "impact": "Labels only: reported (m-M)_V 13.333 should be ~13.40, and the E(B-V) ~5% high on the MIST scale (0.183 -> ~0.174). Brogaard's (m-M)_V 13.51 / E 0.14 -> apparent G 13.46, inside the box near its top. No effect on ages.",
+   "fix_or_test": "Relabel DM as (m-M)_G or convert; cite the coefficient source correctly.",
+   "sources": [
+    "A3_distance_reddening #6"
+   ]
+  },
+  {
+   "id": "F58",
+   "title": "Ying's Table 4 box labels: 'mu' is an apparent (~V/F606W) modulus and 'E(V-I)' is E(B-V)-based; copying the boxes as (mu606, E68) is correct",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "convention",
+   "severity": "low",
+   "claim": "Sources: Bhardwaj 2021 true mu0 15.196 (M15 box 15.3-15.6 cannot be a true modulus); Kaluzny 2014 (m-M)_V 13.94, E(B-V) 0.115; Kains 2013 mu0 14.60, E 0.03; Denissenkov 2017 (m-M)_V 13.27, E 0.026; Brogaard 2017 mu0 13.21, E 0.03; Olech 2001 (m-M)_V 14.46, E 0.08; Dutra & Bica, Harris, SF11 E(B-V). (m-M)_V - mu606 = 0.215 E(B-V) <= 0.03; E68 = 0.95-1.07 E(B-V).",
+   "evidence": "main.tex l.145-222; arXiv abstracts 2108.11388, 1403.6325, 1305.3606, 1706.05454, 1702.03421, astro-ph/0005589 (fetched 2026-12-10; full-text values via summaries); F3 ratio table.",
+   "impact": "None on ages (<= 0.03 mag); the boxes do contain every literature value, though NGC 6362's lower bound comes from Olech (mu606 14.44) while BV21+Harris give 14.68.",
+   "fix_or_test": "Relabel as apparent F606W modulus and E(F606W-F814W) ~ E(B-V) in notes and any paper.",
+   "sources": [
+    "A3_distance_reddening #7"
+   ]
+  },
+  {
+   "id": "F59",
+   "title": "Memory note's 0.78 factor (E68 per E(V-I)) is in range (0.76-0.82) but should not be applied to Ying's E(B-V)-based boxes",
+   "clusters": [
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "convention",
+   "severity": "low",
+   "claim": "E68/E(V-I) = 0.82 (MIST CCM89), 0.764 (SF11 Table 6), 0.76-0.79 (Sirianni 2005 Table 14 G2 with E(V-I)/E(B-V) 1.25-1.30). Ying's 'E(V-I)' ranges come from E(B-V) values, which map to E68 x0.95-1.07 without the 0.78.",
+   "evidence": "mist_ext_ratios.txt; sf11/x/specdust.tex l.499-501, 531, 534; sirianni05/x/tab_14.tex G2 row.",
+   "impact": "Applying 0.78 to the M15 box would shift its E range by up to 0.03 mag for no reason; the existing grids (unconverted) are correct.",
+   "fix_or_test": "Update scmd-reddening-convention-m15.md: convert only genuine E(V-I) (x0.80 +- 0.03).",
+   "sources": [
+    "A3_distance_reddening #8"
+   ]
+  },
+  {
+   "id": "F60",
+   "title": "define_range [Fe/H] codes for NGC 4147/5053 swapped in several global_var copies - harmless",
+   "clusters": [
+    "NGC 4147",
+    "NGC 5053"
+   ],
+   "category": "code",
+   "severity": "low",
+   "claim": "M15, NGC 5466, M55 copies swap feh 182/225 in define_range; NGC 4147 and NGC 5053 copies are right.",
+   "evidence": "global_var.py diffs; define_range feh only used by find_two_eeps (Voronoi path), isochrone chosen by sCMD_vars via TestCMDPAR.sh.",
+   "impact": "None for the 2D KS.",
+   "fix_or_test": "Tidy if reused.",
+   "sources": [
+    "A8_ying_side #13"
+   ]
+  },
+  {
+   "id": "F61",
+   "title": "Paper inconsistencies (statistic, star window, isochrone count, naming, Table 1)",
+   "clusters": [
+    "all"
+   ],
+   "category": "paper",
+   "severity": "low",
+   "claim": "2D KS is the 99th percentile, not the maximum; M15/47 Tuc path_config uses SGB +-3.5 files vs +-2 in text; 420,000 isochrones should be 410,000; 'NGC 6809' for NGC 6362 among DEB clusters; M55 12.22 +- 0.56 vs 0.57; Table 2 HIP stars written as HD; Table 1 omits the sampled triple-alpha factor and has '16N + p'; [alpha/Fe] snapped to 0.2 dex (NGC 6362 0.32 +- 0.03 becomes 0.2/0.4).",
+   "evidence": "main.tex l.361, 115, 547, 553, 579, 87-102; reference.bib:1467 (HIP 46120, HIP 106924); vorbin_chi2.py:610; runlauncher.py:9.",
+   "impact": "None on the ages individually.",
+   "fix_or_test": "Note in any comparison or erratum.",
+   "sources": [
+    "A8_ying_side #15"
+   ]
+  },
+  {
+   "id": "F62",
+   "title": "Binary fraction does not cause the M15, M55, M30 age offsets from Ying",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55"
+   ],
+   "category": "systematics",
+   "severity": "info",
+   "claim": "Over plausible f the old best cells stay best: M15 14.4 Gyr beats 11.4-12.6 Gyr by 0.004-0.009 for f 0.013-0.034; M55 17 Gyr wins at every f 0-0.08; M30 16.7 Gyr wins at every f 0-0.05 (M30 data prefer f~0).",
+   "evidence": "A1_impact_m15_d4.csv, A1_impact_m15_d4_b.csv, A1_impact_m55.csv, A1_impact_m30.csv (seed-0 production values reproduced: 0.01414, 0.01406, 0.01575).",
+   "impact": "The source of these offsets lies elsewhere (isochrones, data, statistics).",
+   "fix_or_test": "None for binaries.",
+   "sources": [
+    "A1_binary_fractions #8"
+   ]
+  },
+  {
+   "id": "F63",
+   "title": "M15 truncation does not move the DSEP4 2D-KS age valley",
+   "clusters": [
+    "M15"
+   ],
+   "category": "data-integrity",
+   "severity": "info",
+   "claim": "At the per-age best cells of the M15 DSEP4 fit, KS against the full-catalogue fit stars (context rebuilt) has the same age profile and minimum (14.0-14.5 Gyr) as against the truncated set.",
+   "evidence": "A7_work/A7_m15_full_valley_M15_D4.txt: truncated / full(best E) KS at 11, 12, 12.5, 13, 13.5, 14, 14.5, 15 Gyr = 0.0277/0.0276, 0.0196/0.0196, 0.0202/0.0203, 0.0205/0.0222, 0.0217/0.0218, 0.0146/0.0163, 0.0153/0.0162, 0.0201/0.0227.",
+   "impact": "Estimated < 0.2 Gyr change of the M15 age; needs a refit on the full file to quantify exactly (E edge at 0.08 limits the full-set E optimisation).",
+   "fix_or_test": "Refit M15 with the full catalogue when it is next rerun.",
+   "sources": [
+    "A7_observational_inputs #7"
+   ]
+  },
+  {
+   "id": "F64",
+   "title": "All reported strict posteriors reproduced exactly; age limits and run leaks fine",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "NGC 6791"
+   ],
+   "category": "bookkeeping",
+   "severity": "info",
+   "claim": "Recomputing from combined_2d_ks_results.csv + bootstrap reproduces all 14 GC strict posteriors (incl. M30 16.3571+-0.3933, 159 runs) and NGC 6791 New/W14feh (8.534/8.390); age limits already applied; runs outside runs.txt carry <=0.1% weight (M30: 8 runs, 0.06%).",
+   "evidence": "A5_work/a5_stats.log block 2; extra.log sec. 4-5.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A5_statistics #10"
+   ]
+  },
+  {
+   "id": "F65",
+   "title": "KS implementation correct; differs from Ying's code in quadrant, hull masking, percentile, sample design",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "NGC 6791"
+   ],
+   "category": "implementation",
+   "severity": "info",
+   "claim": "stats.py ks_2d is a correct single-quadrant 2D-KS (bluer & brighter), two-sample N vs N, fill 0 outside hull, q95. Ying's KS_2d: one-sample 4e6, bluer & fainter (v negated), out-of-hull masked, q99 (paper says maximum).",
+   "evidence": "stats.py:112-157; Catherine/NGC4147/simulateCMD/vorbin_chi2.py:595-611 (mask line 609, 99th line 611), 622 (v negated); main.tex sec. 2D KS item 4 'return the maximum difference'.",
+   "impact": "None by itself; matters through F5-F7.",
+   "fix_or_test": "None needed.",
+   "sources": [
+    "A5_statistics #8"
+   ]
+  },
+  {
+   "id": "F66",
+   "title": "Out-of-hull handling negligible at q95; CRN replay exact",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "NGC 6791"
+   ],
+   "category": "implementation",
+   "severity": "info",
+   "claim": "0.1-2.1% of fit stars fall outside the N-star sCMD hull at best cells; masking them changes KS95 by <=0.0003 (<=0.06 null sd). CRN seed reproduces every grid best KS exactly.",
+   "evidence": "A5_work/hull_check.csv (12 fits x 3 seeds).",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A5_statistics #9"
+   ]
+  },
+  {
+   "id": "F67",
+   "title": "Bootstrap null scales as 1/sqrt(N) and is isochrone-independent",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362",
+    "NGC 6791"
+   ],
+   "category": "statistics/null",
+   "severity": "info",
+   "claim": "null sd x sqrt(N) = 0.346-0.353 (ying8 fits), 0.38 (47 Tuc), 0.47 (M15, AST resample), 0.23 (NGC 6791 Gaia); W vs yingiso vs DSEP4 nulls of one cluster agree.",
+   "evidence": "stats_table.csv null_sd_x_sqrtN.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A5_statistics #11"
+   ]
+  },
+  {
+   "id": "F68",
+   "title": "On the NGC 6791 DSEP mock the strict rule recovers the input age within 0.1-0.25 Gyr",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "validation",
+   "severity": "info",
+   "claim": "New 8.53+-0.65 and W14feh 8.39+-0.67 vs input 8.3 Gyr (N=1180); stable for k=1..3 and for a monotone rule; clean valley profile.",
+   "evidence": "a5_stats.log; profiles.csv (z at +3 Gyr 10.3/5.1).",
+   "impact": "Rule is unbiased when the model family contains the truth; does not test isochrone mismatch or AST errors.",
+   "fix_or_test": "Run an equivalent HST/AST mock recovery for one small-N GC (e.g. NGC 4147 with a W model as truth) to measure the winner's-curse size and width.",
+   "sources": [
+    "A5_statistics #12"
+   ]
+  },
+  {
+   "id": "F69",
+   "title": "Verified OK: our 'evi' and Ying's KS use the same convention (mu = apparent F606W modulus, E = E(F606W-F814W))",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "convention",
+   "severity": "info",
+   "claim": "Ours: pipeline.py:377 coef {F606W:1, F814W:0} with model.apparent (model.py:91-98) -> F606W = M + mu, F814W = M + mu - E. Ying: vorbin_chi2.py KS_2d.evaluate l.594-611 obs - [red, -dm] against absolute-magnitude sCMDs (MakeTestCMD.f90 l.304, 314).",
+   "evidence": "Code reads cited; all 23 setup.json files have reddening 'evi'.",
+   "impact": "None; our posterior mu/E compare directly with Ying's Table 7.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A3_distance_reddening #10"
+   ]
+  },
+  {
+   "id": "F70",
+   "title": "Verified OK: M15 E grid top 0.12 (Ying box 0.15) is not binding; literature values re-checked; restricted cells were KS-scored",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "prior-box",
+   "severity": "info",
+   "claim": "Weight at E >= 0.1195 is 0.000 in all M15 posteriors; BV21 mean distances and Harris E(B-V)/(m-M)_V re-read from the source tables; the BV21 window was scored in 45-88% of (run, age) units, so the restricted posteriors are not artefacts of stage-2 pre-selection; every posterior reproduction matches posterior_summary.csv.",
+   "evidence": "fit_box_audit.txt; window_coverage_1-3.txt; distance_prior_part1-4.txt 'box (reproduction)' rows.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A3_distance_reddening #11"
+   ]
+  },
+  {
+   "id": "F71",
+   "title": "M15 DSEP4 grid (iso_dsep4mc): Monte Carlo physics on in 500/500 runs",
+   "clusters": [
+    "M15"
+   ],
+   "category": "provenance",
+   "severity": "info",
+   "claim": "All six *_3_DATA.nml in M15/dsep4/env/nml_mc set LMonteCarlo=.TRUE.; var [a/Fe] 0/0.2/0.4/0.6 all covered; triple-alpha tip line present for every run; Z = our getz; var dir M15/dsep4/var; age limits from the MC-on set.",
+   "evidence": "grep of nml_mc; subsrunmc.sh:169-237; logs_mcfix/mass/<run>.800.log 500/500; age_limits_m15mc.py:18 reads M15/iso_dsep4mc.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A6_isochrones_physics #11"
+   ]
+  },
+  {
+   "id": "F72",
+   "title": "47 Tuc DSEP4 grid (tuc_iso_d4v2_mcfix): Monte Carlo physics on in 996/996 fitted runs",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "provenance",
+   "severity": "info",
+   "claim": "run_tuc_dsep4_mcfix.batch uses NML=M15/dsep4/env/nml_mc, the DSEP4 binary and var dir scmd_tb/tuc_d4v2_build/var; triple-alpha tip line found at 0.9/1.0 Msun for 995 runs and at >=1.1 Msun for the last (10655, whose lower masses hit the 18-Gyr endage). pyeep tip criterion is max L/min Teff, so the linear log_LH/log_LHe columns do not matter.",
+   "evidence": "run_tuc_dsep4_mcfix.batch:40; run_tuc_dsep4_one_scratch.sh:38-42,106; logs_mcfix/mass sweep; tuc_d4v2_build/pyeep/pyeep/eep.py:285-310; blocks reach EEP 605, log L 3.38.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A6_isochrones_physics #12"
+   ]
+  },
+  {
+   "id": "F73",
+   "title": "W generator settings verified in every log; var inputs and Ying conversions exact",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "provenance",
+   "severity": "info",
+   "claim": "All W GC generation logs print cond=zero, z-factor=1.121 with no KTTAU skips; M15 W var files equal the DSEP4 ones; Ying's M15 and NGC 4147 isochrones in our format reproduce his Zenodo HDF5 exactly; Myr->yr age conversion correct; no per-run age limit truncates any fit grid except 5 of 996 47 Tuc DSEP4 runs.",
+   "evidence": "emul_W14/gc_v7/logs/gen_*.out; diff of varfeh-227.10499; h5py check runs 10357/10002 (M15) and 10000 (NGC 4147), max diff 0 / 8.9e-16; age-limit JSON scan; topcell_integrity.txt.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A6_isochrones_physics #13"
+   ]
+  },
+  {
+   "id": "F74",
+   "title": "Every posterior used the right Monte Carlo var files",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "inputs/var",
+   "severity": "info",
+   "claim": "posterior_weights MC columns equal the CONTEXT var files for every weighted run of every strict posterior; Ying's M15_var.tar equals M15/dsep4/var except ALPHAC (ours 0) and the added deboercoef.",
+   "evidence": "A4_work/var_check.txt (max |diff| 0, no NaN); tar comparison of runs 10000, 10001, 10002, 10043, 10485.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A4_config_consistency #9"
+   ]
+  },
+  {
+   "id": "F75",
+   "title": "Refined tables on the 0.001 E grid; bootstrap at the best cell; overrides consistent",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "outputs",
+   "severity": "info",
+   "claim": "All 13 refined tables contain exactly the override's E values (0 off-grid), 82-92 % of refine rows off the coarse grid; refined setup = base + refine/setup_override.json (only ebv_grid differs); bootstrap cell = min-KS cell within age limits, 10,000 realisations, none missing.",
+   "evidence": "A4_work/check_outputs_all.txt; refine/setup_override.json of all 12 base fits; A4_work/tab_setups.txt.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A4_config_consistency #10"
+   ]
+  },
+  {
+   "id": "F76",
+   "title": "Setup keys consistent; cluster values follow their derivations",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "config",
+   "severity": "info",
+   "claim": "Statistic/error-model/ridge keys identical in all 23 setups; zp_v/zp_i/short_long equal prep.json; windows, ridge box, BSS box, zp_ref follow make_setups.py rules (M15/47 Tuc obey the same rules); sgb_v equals Ying's fit-star window midpoints to 0.01 mag (NGC 6362 uses the prep rule, ~0.05 mag fainter convention); BC tables are the nearest 0.25-dex MIST nodes; NGC6791 completeness/scatter files, ks_3sigma 0.0105 and NGC 6362's obs=fiducial_lines.csv are inert for model=ast/cut=ridge.",
+   "evidence": "A4_work/tab_setups.txt; inputs/<CL>/prep.json; make_setups.py:35-89; pipeline.py:209-359,603; A4_work/bc_check.txt (differential TO-SGB BC change <=0.002 mag per 0.25 dex).",
+   "impact": "None; filtered_ks_scmd.csv files in GC fit dirs are cut at 47 Tuc's 0.0105 and should not be used.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A4_config_consistency #11"
+   ]
+  },
+  {
+   "id": "F77",
+   "title": "Statistic and error-model settings identical across fits; no extra_sigma anywhere",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "config",
+   "severity": "info",
+   "claim": "ks_percentile 95, keep 12, crn seed 20261025, nearest k30 crowding ASTs, radial corrected/raw, extra_sigma 0 in every fit.",
+   "evidence": "A4_work/tab_setups.txt.",
+   "impact": "The known MS-width shortfall is unmodelled in all fits alike.",
+   "fix_or_test": "None (A5/A6 area).",
+   "sources": [
+    "A4_config_consistency #15"
+   ]
+  },
+  {
+   "id": "F78",
+   "title": "Setups use Milone 2012 whole-field f(q>0.5) and Ying's code values for binaries, PDMF slopes and boxes, except two deliberate departures (M15 binary 0.017, 47 Tuc slope -0.45)",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "config",
+   "severity": "info",
+   "claim": "47 Tuc 0.009, M30 0.012, M55 0.040, NGC 4147 0.029, NGC 5053 0.073, NGC 5466 0.066, NGC 6362 0.046, M15 0.017 in all fit variants = Milone WFC f(q>0.5). ying8 setups equal Ying's sCMD_vars/define_range values; all 8 Ying global_var.py copies give the same value to a given cluster (no NGC 6362 copy exists in Catherine/). M15 binary 0.017 (his 0.013) and 47 Tuc slope -0.45 (his -0.84) are deliberate; M15 E grid stops at 0.12 vs his 0.15 (not binding). Ying's define_range swaps feh for NGC 4147/5053 but that feh is not used by his KS code.",
+   "evidence": "A1: setup.json of every fit dir; ying8_W14v7/make_setups.py:14,84; Catherine/<CL>/simulateCMD/global_var.py:1-35 (+47Tuc copy); Milone Table 2. A4: Catherine/NGC5466/simulateCMD/global_var.py:1-86; 47Tuc/simulateCMD/global_var.py:35-38; make_setups.py:35-42; tests/edge_check.txt.",
+   "impact": "None; correctness of the two departures is covered by the binary and PDMF findings.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A1_binary_fractions #6",
+    "A4_config_consistency #13"
+   ]
+  },
+  {
+   "id": "F79",
+   "title": "Literature csv is an exact copy of Milone et al. 2012 Table 2",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "literature-input",
+   "severity": "info",
+   "claim": "scmd_tb/literature/milone2012_binary_fractions.csv matches the arXiv Table 2 in every value (224 rows, 0 mismatches); f_TOT = 2 f(q>0.5) everywhere; PALOMAR 12, TERZAN 7, TERZAN 8 missing (not ours).",
+   "evidence": "A1_scripts/check_milone_csv.py A1_pdf/m12.txt ...csv, re-run 2026-12-10. arXiv:1111.0552 has only v1; A&A version not compared (captcha).",
+   "impact": "None.",
+   "fix_or_test": "Optionally add the 3 missing clusters.",
+   "sources": [
+    "A1_binary_fractions #5"
+   ]
+  },
+  {
+   "id": "F80",
+   "title": "f(q>0.5), not f_TOT, is the quantity our and Ying's q=0.5-1 recipe needs; no magnitude dependence",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "definition",
+   "severity": "info",
+   "claim": "Milone's f(q>0.5) = q>0.5 systems / all MS systems, net of blends and field, flat q above 0.5; our ast.py:507-511 and Ying's MakeTestCMD.f90:184-208 make that fraction of systems binaries with q uniform 0.5-1 and add blends through the ASTs. Milone finds no trend with magnitude (Sect. 5.4), so extending to the SGB +-2 window is fine. Missing q<0.5 binaries shift stars < ~0.05 mag: negligible.",
+   "evidence": "Milone Eq. 1, Sect. 4, 5.2, 5.4 (A1_pdf/m12.txt l.553-600, 1100-1135, 1450-1520); ast.py:507-511; MakeTestCMD.f90:12-15, 80, 184-208; runsCMD.py:11-13; Ying 2025 Sect. 3 steps 3-4. Data check: KS is lowest near Milone's f(q>0.5) and clearly worse at f_TOT for NGC 5053 (0.033-0.035 vs 0.039-0.046) and NGC 4147 young cells.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A1_binary_fractions #7"
+   ]
+  },
+  {
+   "id": "F81",
+   "title": "47 Tuc age insensitive to binary fraction between 0.009 and 0.018",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "systematics",
+   "severity": "info",
+   "claim": "Identical KS and ranking at 12.3 and 10.8 Gyr cells for 0.009 and 0.018; f=0 and 0.036 both worse by 0.001-0.002. Earlier tuc_impact.csv (0.009 vs 0.020) agrees.",
+   "evidence": "A1_impact_tuc_d4.csv; scmd_tb/literature/impact/tuc_impact.csv.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A1_binary_fractions #9"
+   ]
+  },
+  {
+   "id": "F82",
+   "title": "Ying's Fortran applies binaries exactly as our code",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "code",
+   "severity": "info",
+   "claim": "MakeTestCMD.f90 identical in all 7 cluster folders; per-star probability binaryfraction, secondary mass (0.5+0.5U) m1, fluxes summed in V and I before completeness/AST errors; 47 Tuc output header confirms 0.009 / -0.84 were used.",
+   "evidence": "Catherine/<CL>/simulateCMD/MakeTestCMD.f90:184-208 (diff -q identical); Catherine/47Tuc/simulateCMD/outcmd/.nfs00000003785ceae70000008a header.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A1_binary_fractions #10"
+   ]
+  },
+  {
+   "id": "F83",
+   "title": "gc_mass_functions.csv is Ebrahimi et al. 2020, not Sollima & Baumgardt 2017",
+   "clusters": [
+    "all GCs"
+   ],
+   "category": "literature",
+   "severity": "info",
+   "claim": "All 32 rows match Ebrahimi+2020's table of best-fitting parameters exactly. None of its 28 rows in common with SB17 has SB17's alpha. The values are correct; only the attribution in the raw file and scmd_cluster_inputs.csv is wrong.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/check_csv_vs_papers.py output: '32 of 32 identical'; 'with identical alpha: 0'.",
+   "impact": "None on ages.",
+   "fix_or_test": "Relabel as Ebrahimi, Sollima, Haghi, Baumgardt & Hilker 2020, MNRAS 494, 4226.",
+   "sources": [
+    "A2_mass_functions #9"
+   ]
+  },
+  {
+   "id": "F84",
+   "title": "Sign convention consistent from papers to codes; both samplers verified",
+   "clusters": [
+    "all"
+   ],
+   "category": "code",
+   "severity": "info",
+   "claim": "All papers use dN/dm ~ m^alpha with Salpeter -2.35. Our ast.py:486-498 and Ying's MakeTestCMD.f90:163-175 use the same exact inverse CDF. Ying's has no alpha=-1 branch, which is why his M15 uses -0.99. All fits ran ast.py md5 208ddb95, which has the alpha=-1 branch.",
+   "evidence": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A2_scripts/check_sampling.py: input -2.35/-1.36/-0.99/-0.84/-0.45/+0.03 -> ML fit -2.355/-1.363/-0.988/-0.844/-0.444/+0.026 for both codes; md5 check of every fit's code/ast.py.",
+   "impact": "None: no sign or convention error.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A2_mass_functions #10"
+   ]
+  },
+  {
+   "id": "F85",
+   "title": "Raw photometry and AST files complete and byte-identical to the ACS catalogues, except the known M15 truncation",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "data-integrity",
+   "severity": "info",
+   "claim": "47Tuc.dat (158,157 lines) and inputs/<CL>/<CL>.dat (M30 73,713; M55 47,164; NGC 4147 21,882; NGC 5053 26,881; NGC 5466 33,248; NGC 6362 34,794 lines) are cmp-identical to the ACS REAL files; ASTs have 99,999 stars (NGC 6362 71,000 = the ACS ARTS file itself); no truncation or modification outside M15 (M15.dat 231,848 vs ACS 270,681 lines, known).",
+   "evidence": "A4: line counts vs ying8_W14v7/inputs/acs/*/final/REAL/*.RDVIQ.cal.adj.zpt and ARTS/*.XYVIQ.cal.zpt. A7: cmp identical: 47Tuc.dat vs NGC0104R.RDVIQ.cal.adj.zpt; inputs/<CL>/<CL>.dat vs the ACS files.",
+   "impact": "None new.",
+   "fix_or_test": "None (M15 covered by the truncation finding).",
+   "sources": [
+    "A4_config_consistency #12",
+    "A7_observational_inputs #8"
+   ]
+  },
+  {
+   "id": "F86",
+   "title": "Artificial-star tables: row matching and provenance verified",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "artificial-stars",
+   "severity": "info",
+   "claim": "Row k of <NGC>A.XYVIQ is input k of ARTSTAR.LIST in every cluster (column 19 = 1..n); every setup AST table equals ARTSTAR.LIST cols 1-4 next to A.XYVIQ cols 1-4; non-detections have output 0.0 and are correctly counted as lost.",
+   "evidence": "A7_work/A7_ast_rows.txt: recovery 0.834 (M15), 0.753 (47 Tuc), 0.913 (M30), 0.943 (M55), 0.936 (NGC4147), 0.969 (NGC5053), 0.964 (NGC5466), 0.941 (NGC6362); median position residual 0.005-0.013 px.",
+   "impact": "None.",
+   "fix_or_test": "None needed.",
+   "sources": [
+    "A7_observational_inputs #9"
+   ]
+  },
+  {
+   "id": "F87",
+   "title": "NGC 6362 truncated AST run (71,000 of 99,999) is an unbiased subsample",
+   "clusters": [
+    "NGC 6362"
+   ],
+   "category": "artificial-stars",
+   "severity": "info",
+   "claim": "Inputs are randomly ordered; the used 71% match the dropped 29% in radius and magnitude; prep_cluster.py drops never-inserted stars rather than counting them as lost.",
+   "evidence": "A7_work/A7_ast_rows.txt: radius percentiles 594/1390/2135 vs 598/1400/2143 px; KS p = 0.30 (radius), 0.44 (F606W); ~2,900 recovered ASTs per 0.5 mag in the window.",
+   "impact": "None beyond ~30% fewer error samples (slightly more AST-resampling noise).",
+   "fix_or_test": "Optionally rerun the remaining ASTs; not needed.",
+   "sources": [
+    "A7_observational_inputs #10"
+   ]
+  },
+  {
+   "id": "F88",
+   "title": "AST input-output offsets are ~0.001 mag; no short/long scale offset enters the sCMDs",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "artificial-stars",
+   "severity": "info",
+   "claim": "Median (input - output) of recovered ASTs per 0.5 mag is <= 0.0019 in each band and <= 0.0011 in colour for every cluster.",
+   "evidence": "A7_work/A7_ast_offsets_a.txt, _b.txt.",
+   "impact": "None.",
+   "fix_or_test": "None needed.",
+   "sources": [
+    "A7_observational_inputs #11"
+   ]
+  },
+  {
+   "id": "F89",
+   "title": "Short/long exposure boundaries: no colour step at the boundary, and the ASTs reproduce the regime mix",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "artificial-stars",
+   "severity": "info",
+   "claim": "Short- minus long-exposure colour of zp-corrected fit stars within +-0.4 mag of the boundary is consistent with zero (M15 +0.0025 +- 0.0013, others |d| <= 0.0026 within 1-1.3 sigma); the long-exposure share vs magnitude in the ASTs tracks the real stars; with ast_split=False the drawn AST's own regime sets the error.",
+   "evidence": "A7_work/A7_shortlong.txt.",
+   "impact": "None expected.",
+   "fix_or_test": "None needed.",
+   "sources": [
+    "A7_observational_inputs #12"
+   ]
+  },
+  {
+   "id": "F90",
+   "title": "Fit-star selection: ridge cut contains 99.8-100% of Ying's fit stars plus 1-3% more, applied symmetrically to sCMDs",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "selection",
+   "severity": "info",
+   "claim": "Our ridge-cut sets contain Ying's 0.08-mag-fiducial fit stars almost exactly; the extras are spread over RGB/SGB/MS in proportion; our zp-corrected colours equal Ying's ZPCR colours to rms 0.002-0.003.",
+   "evidence": "A7_work/A7_fitstar_compare.txt: e.g. M15 32,085 vs 31,444 (his in ours 0.998), 47 Tuc 47,418 vs 46,538 (1.000), NGC 5053 2,014 vs 1,979 (1.000), M55 6,206 vs 6,130 (0.999), M30 8,441 vs 8,328 (1.000).",
+   "impact": "None from the cut definition.",
+   "fix_or_test": "None needed.",
+   "sources": [
+    "A7_observational_inputs #13"
+   ]
+  },
+  {
+   "id": "F91",
+   "title": "SGB point, window and blue-straggler box are harmless",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "selection",
+   "severity": "info",
+   "claim": "The exclusion box lies 0.03-0.05 mag blueward of the ridge, removes 0-0.35% of ridge-band stars and is applied to observed and synthetic stars alike; the ying8 windows are centred on Ying's SGB values, up to 0.11 mag off our ridge's SGB point, which only moves the common window.",
+   "evidence": "A7_work/A7_bss_box.txt; ridge.py:258-276; make_setups.py:35, 88.",
+   "impact": "None.",
+   "fix_or_test": "None needed.",
+   "sources": [
+    "A7_observational_inputs #14"
+   ]
+  },
+  {
+   "id": "F92",
+   "title": "Radial distribution and completeness correction reproduce the observed radial mix",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "artificial-stars",
+   "severity": "info",
+   "claim": "radial='corrected' with radial_source='raw' gives synthetic fit-star radius percentiles within ~2% of the observed ones in every cluster; the completeness floor is never reached.",
+   "evidence": "A7_work/A7_ctx_width_<CL>.txt, e.g. M15 sCMD 240/783/1831 vs obs 236/778/1825 px; completeness median 0.96 (M15, 0.66 inside 200 px), >= 0.97 elsewhere; share c < 0.1 = 0. Centre offsets AST vs fit stars 9-28 px (centres of sparse clusters from only 20-79 stars).",
+   "impact": "None measurable.",
+   "fix_or_test": "None needed.",
+   "sources": [
+    "A7_observational_inputs #15"
+   ]
+  },
+  {
+   "id": "F93",
+   "title": "NGC 6791: real Gaia file is clean; all NGC 6791 sCMD fits so far used the 8.3 Gyr DSEP mock (confirmed earlier)",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "data-integrity",
+   "severity": "info",
+   "claim": "The pipeline copies are byte-identical to the home files; the real catalogue has 2,073 stars, 1,182 in the KS window, no duplicates or NaN; mock and real differ by a 2D KS of 0.020-0.024, below the null mean 0.0268, so the mock is statistically close to the data.",
+   "evidence": "cmp results; A7_work/A7_ngc6791_obs.txt.",
+   "impact": "Existing NGC 6791 numbers are mock-recovery results (8.3 Gyr input), not the cluster age.",
+   "fix_or_test": "Use the real-data rerun in scmd_ngc6791_real.",
+   "sources": [
+    "A7_observational_inputs #16"
+   ]
+  },
+  {
+   "id": "F94",
+   "title": "Prior boxes in his results match Table 4; M55 and 47 Tuc code copies changed afterwards",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "inputs-boxes",
+   "severity": "info",
+   "claim": "Result-file ranges equal Table 4 for all clusters with files; current M55 global_var has 13.7-14.2/0.05-0.15, 47 Tuc 13.30-13.45 (later edits).",
+   "evidence": "utile_summary.txt; m55_dir_provenance.txt (M55/outchi2 400/400 identical to M55_2dks_chi2.csv, written 2024-05-21..26).",
+   "impact": "None for the published fits.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A8_ying_side #12"
+   ]
+  },
+  {
+   "id": "F95",
+   "title": "Verified OK: code/table consistency, inputs, M30/M55/NGC 4147/NGC 5466 rows",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "verified",
+   "severity": "info",
+   "claim": "His code's binary fractions and PDMF slopes equal Table 5; sCMD isochrone [Fe/H] codes right; SGBartStar right for M15, M30, NGC 4147, NGC 5053; fit-star windows SGB +-2 for the ZPCR files; his M30, M55, NGC 4147, NGC 5466 2D-KS rows and M15 Voronoi row follow from his files with one rule; Zenodo [Fe/H] priors and Table 1 distributions match.",
+   "evidence": "Findings 1-5, 12, 20 of the report; ying_rule_check_rerun.txt.",
+   "impact": "These published numbers are reliable as statements of what his pipeline gives.",
+   "fix_or_test": "None.",
+   "sources": [
+    "A8_ying_side #17"
+   ]
+  }
+ ]
+}

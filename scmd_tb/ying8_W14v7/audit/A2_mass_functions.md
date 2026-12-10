@@ -302,3 +302,86 @@ trend with age over the ages within 0.01 of the minimum:
   the seed noise. A fit with alpha as a nuisance parameter would settle it.
 - Fix/test: none needed for the ages at the present precision; carry a +-0.5 alpha systematic (<= ~0.5 Gyr).
 
+### F11 (medium, verified on 4 cells/age x 2 seeds): the M15 DSEP4 strict posterior (Ying box, 14.21 +- 0.18 Gyr, 12 runs) depends on the slope
+- Cells: the 4 lowest-KS production cells per age (max 2 per run) inside mu 15.3-15.6, E 0.08-0.1225; alphas -1.00
+  (used = Ebrahimi global), -1.36 (Baumgardt+23 alpha_Med), -0.50 (towards the f_MS-matching -0.21 of F7); strict
+  cut 0.01536 (null mean + 3 sigma, bootstrap_summary.json). From `A2_scripts/age_impact.csv` (label M15_DSEP4_yingbox):
+
+| age | mean KS seed 7: -1.36 / -1.00 / -0.50 | min KS (both seeds): -1.36 / -1.00 / -0.50 | cells <= cut (seed 0+7 of 8): -1.36 / -1.00 / -0.50 |
+|---|---|---|---|
+| 12.0 | 0.0222 / 0.0212 / 0.0190 | 0.0187 / 0.0186 / 0.0180 | 0 / 0 / 0 |
+| 12.5 | 0.0218 / 0.0185 / 0.0182 | 0.0203 / 0.0174 / 0.0159 | 0 / 0 / 0 |
+| 13.0 | 0.0226 / 0.0213 / 0.0194 | 0.0202 / 0.0189 / 0.0183 | 0 / 0 / 0 |
+| 13.5 | 0.0238 / 0.0236 / 0.0204 | 0.0215 / 0.0198 / 0.0182 | 0 / 0 / 0 |
+| 14.0 | 0.0163 / 0.0155 / 0.0175 | 0.0138 / 0.0142 / 0.0164 | 3 / 4 / 0 |
+| 14.5 | 0.0159 / 0.0163 / 0.0179 | 0.0156 / 0.0148 / 0.0175 | 0 / 1 / 0 |
+| 15.0 | 0.0204 / 0.0204 / 0.0213 | 0.0198 / 0.0195 / 0.0201 | 0 / 0 / 0 |
+
+- Paired trend: d(KS(-0.50) - KS(-1.00))/d(age) = +1.20 +- 0.43 x1e-3 per Gyr; for -1.36: -0.80 +- 0.23 x1e-3 per Gyr.
+  A flatter slope favours younger ages: at -0.50 the 12-13.5 Gyr cells improve by 0.002-0.003 and the 14-14.5 Gyr cells
+  worsen by 0.001-0.002, so no 14-Gyr cell of this set passes the strict cut and the best cell moves to 12.5 Gyr
+  (0.0159, just above the cut). The steeper alpha_Med keeps 14-14.5 Gyr.
+- The M15 strict posterior has only 12 runs with weight, all just under the cut; a 0.002 shift in KS, the size a
+  plausible slope change produces, decides which ages survive. With the slope that matches the observed MS/evolved
+  count ratio (F7) the M15 DSEP4 age would plausibly move from ~14.2 towards 12.5-14 Gyr (direction verified; size not
+  measured beyond these cells). This is the one cluster where the slope may matter at the level of the us-vs-Ying gap
+  (14.21 vs 13.39). (Ying himself used -0.99, the same as us, so the slope is not the cause of that gap.)
+- Fix/test: rerun the M15 stage-3/refine KS for the full grid (or the top few thousand cells) with alpha = -0.5 and -0.2
+  and recompute the strict posterior; better, make alpha a nuisance dimension.
+
+### F12 (medium, verified on 4 cells/age x 2 seeds; extra seeds below): our 47 Tuc slope (-0.45) is the right one for our fit; with Ying's -0.84 no tested cell passes our strict cut and the minimum moves young
+- Cells: 4 lowest-KS production cells per age (max 2 per run) in the D17 box (mu 13.15-13.45, E 0-0.05) of
+  tuc_final_mc_refined; strict cut 0.01059 (null mean 0.00538 + 3 x 0.00174). From `A2_scripts/age_impact.csv`:
+
+| age | mean KS seed 7: -0.45 / -0.84 / -1.33 | min KS (both seeds): -0.45 / -0.84 / -1.33 | cells <= cut (of 8): -0.45 / -0.84 / -1.33 |
+|---|---|---|---|
+| 10.5 | 0.0117 / 0.0133 / 0.0200 | 0.0109 / 0.0119 / 0.0173 | 0 / 0 / 0 |
+| 11.0 | 0.0104 / 0.0139 / 0.0213 | 0.0097 / 0.0118 / 0.0177 | 6 / 0 / 0 |
+| 11.5 | 0.0107 / 0.0150 / 0.0213 | 0.0095 / 0.0129 / 0.0193 | 5 / 0 / 0 |
+| 12.0 | 0.0113 / 0.0153 / 0.0235 | 0.0097 / 0.0113 / 0.0164 | 5 / 0 / 0 |
+| 12.5 | 0.0112 / 0.0146 / 0.0218 | 0.0096 / 0.0114 / 0.0172 | 5 / 0 / 0 |
+| 13.0 | 0.0118 / 0.0160 / 0.0238 | 0.0100 / 0.0130 / 0.0184 | 4 / 0 / 0 |
+| 13.5 | 0.0124 / 0.0171 / 0.0251 | 0.0106 / 0.0146 / 0.0212 | 1 / 0 / 0 |
+
+- Ying's -0.84 raises the KS by 0.0016 (10.5 Gyr) to 0.0048 (13.5 Gyr), i.e. 1-3 null sigma, with a significant age
+  trend (d(KS(-0.84) - KS(-0.45))/d(age) = +0.72 +- 0.24 x1e-3 per Gyr; for -1.33: +1.13 +- 0.30): a steeper slope
+  favours younger ages, and its seed-7 minimum sits at the youngest age tested (10.5 Gyr), while the young cells already
+  sit at the mu ceiling of the box (13.44-13.45). The cells were optimised for -0.45, so re-optimised -0.84 cells could
+  do a little better, but a 0.002-0.005 deficit everywhere is unlikely to vanish.
+- This agrees with the data-driven tests (F5: MS-LF slope -0.45 +- 0.17; f_MS-matching -0.18; the faint-MS bins at
+  -3 to -4 sigma for -0.84). Our -0.45 (Ebrahimi global) is close to what the central field wants; Ying's -0.84 (Paust
+  global, mis-cited as Ebrahimi) is too steep for the fit stars. Ying's own 47 Tuc fit (his isochrones, his KS) agreed
+  with ours in age (11.76 vs 11.72), so in his pipeline the steeper slope did not produce a visibly younger age, but in
+  ours it would bias young and empty the strict posterior.
+- Fix: keep -0.45 (or fit alpha); if comparing with Ying's 47 Tuc result, note the slope difference.
+
+- Extra seeds (crn_seed+13, +21; `A2_scripts/age_impact_seeds.py`, `run_tuc_seeds.sh`, `age_impact_seeds.csv`; the
+  ValueError lines in run_tuc_seeds.log come from the printout after the csv was written, they are harmless): 4 cells x
+  2 seeds per age, -0.45 vs -0.84: mean KS 10.0 Gyr 0.0162 vs 0.0176; 11.0 0.0111 vs 0.0148; 12.0 0.0122 vs 0.0165;
+  13.0 0.0124 vs 0.0171; paired difference +0.0014 +- 0.0006, +0.0037 +- 0.0003, +0.0043 +- 0.0007, +0.0046 +- 0.0003;
+  cells passing the strict cut 0/0, 3/0, 2/0, 0/0; trend +1.05 +- 0.25 x1e-3 per Gyr. Confirms F12 on independent seeds.
+
+## 6. Summary
+
+| # | severity | finding |
+|---|---|---|
+| F1 | info | gc_mass_functions.csv = Ebrahimi+2020 table exactly (32/32 rows), mislabelled as Sollima & Baumgardt 2017 |
+| F2 | medium | Ying 2025 Table 5 swaps citations: 47 Tuc -0.84 is Paust+10 (Ebrahimi gives -0.45); M15 -1.00 is Ebrahimi (Paust has no M15); other entries exact |
+| F3 | info | all papers, both codes and the setups use dN/dm ~ m^alpha, Salpeter -2.35: no sign error anywhere |
+| F4 | info | our ast.py and Ying's MakeTestCMD.f90 use the same correct inverse CDF (verified by 2e6-draw ML fits); Ying's -0.99 for M15 avoids his 1/(alpha+1) singularity |
+| F5 | medium | published slopes are global 0.2-0.8 Msun; fit stars are 0.6-0.93 Msun in the central field; data-driven local slopes are flatter than the global ones for 47 Tuc, NGC 5053, NGC 5466 |
+| F6 | low | M15 MS LF misfit (-8 sigma dip, +6.7 sigma faint-edge excess) is alpha-independent: not a PDMF issue (flag for AST/selection) |
+| F7 | medium | at all 9 best cells the sCMD over-produces MS relative to evolved stars (z +0.5 to +4.9); a flatter slope (+0.2 to +1.4) would match; cause not established |
+| F8 | medium | NGC 6791 pipelines use -1.02, an M92 local slope from a MakeTestCMD comment; NGC 6791's measured PDMF is ~ -0.2 |
+| F9 | info | all fits ran ast.py md5 208ddb95 with the alpha = -1 branch |
+| F10 | low | ying8 clusters: +-0.5 in alpha moves the KS-minimum age <= 0.8 Gyr (mostly <= 0.3); cannot explain M55/M30/NGC 4147 gaps; same slopes as Ying |
+| F11 | medium | M15 DSEP4 strict posterior (14.2 Gyr) is fragile: alpha -0.5 removes all passing 14-Gyr cells and favours ~12.5 Gyr |
+| F12 | medium | 47 Tuc: our -0.45 is data-preferred; Ying's -0.84 raises KS 0.0014-0.0048 everywhere, no cell passes the strict cut, trend favours younger ages |
+
+Bottom line: no glaring sign or convention error in either code or in our inputs. The values in our setups are correct
+copies of published global slopes (Ebrahimi 2020 / SB17). Ying's paper mis-cites two slopes, and his 47 Tuc slope (Paust)
+is too steep for the central-field fit stars. For the faint ying8 clusters the slope hardly moves the ages. For M15 and
+47 Tuc (30,000-47,000 fit stars) the slope changes the KS by 1-3 null sigma and the strict posterior with it; the
+systematic MS-count excess in every fit (F7) suggests a flatter local slope (or a completeness/selection effect) that the
+ages may be absorbing. The recommended test is a fit with alpha as a nuisance parameter (or alpha in {global, f_MS-matched}).
+END OF REPORT

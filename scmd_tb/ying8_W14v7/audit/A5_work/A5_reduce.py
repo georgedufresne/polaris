@@ -54,6 +54,8 @@ FITS = {
                       var=f"{S}/emul_W14/gc_v7/ngc6362_1000/var/varfeh-108.{{run}}", box=None),
     "M55_W": dict(cl="M55", iso="W", dir=f"{Y8}/M55_refined", lim=f"{Y8}/M55/age_limits.json",
                   var=f"{S}/emul_W14/gc_v7/m55_1000/var/varfeh-190.{{run}}", box=None),
+    "M30_W": dict(cl="M30", iso="W", dir=f"{Y8}/M30_refined", lim=f"{Y8}/M30/age_limits.json",
+                  var=f"{S}/emul_W14/gc_v7/m30_1000/var/varfeh-231.{{run}}", box=None),
 }
 COLS = ["ks_statistic", "simulation_id", "age_gyr", "distance_modulus", "extinction_ebv", "n_observed", "source"]
 

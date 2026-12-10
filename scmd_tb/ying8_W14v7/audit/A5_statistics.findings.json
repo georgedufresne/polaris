@@ -1,0 +1,243 @@
+{
+ "summary": "Bookkeeping, KS implementation, null scaling, age limits and hull handling verified correct; all reported strict posteriors reproduced exactly (incl. M30 16.36+-0.39). Small-N posteriors are made wide by the statistics: grid minima are biased low by 1.3-1.8 null sd (winner's curse vs a null without (mu,E) minimisation), and the null sd is 3-10x wider than the noise of a model comparison (NGC 4147), so real age preferences are ignored; the null-KDE weight is non-monotone and the posterior is essentially cell counting. Large-N clusters (M15, 47 Tuc) are systematics-limited (best z ~2-2.5, 3-20 effective runs). None of these separates the fits that disagree with Ying: N, null width, passing fractions, edge weights and the rule do not; only the old side of the KS-vs-age profile does. M55, M30 and M15 W are W fits at the age ceiling/box corner (age shifts 0.56-0.85 Gyr per 1 Gyr of ceiling; sharper statistics keep M55 old); NGC 4147 W vs Ying's isochrones in the same pipeline (13.89 vs 12.55) shows the isochrones decide. Recommended: K x N sCMDs, a likelihood-like weight from KS differences under data resampling, a null with the same (mu,E) optimisation, and per-age profile/edge flags in every report.",
+ "report_path": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A5_statistics.md",
+ "findings": [
+  {
+   "title": "Disagreeing ages are set by the age ceiling and box corners of W fits, not by the statistic",
+   "clusters": [
+    "M55",
+    "M30",
+    "M15",
+    "NGC4147",
+    "NGC6362"
+   ],
+   "category": "statistics/diagnostics",
+   "severity": "high",
+   "claim": "No N-dependent statistic (N, null sd, best z, passing fractions, n_eff, edge weight, weighting rule) separates fits that agree with the reference from those that do not; only the old-age side of the KS profile does. Strongly disagreeing fits (M55, M30, M15 W) have their best fit at/near the age ceiling and their strict age moves 0.56-0.85 Gyr when the grid top drops 1 Gyr.",
+   "evidence": "A5_work/separation_v2.log: Spearman rho with |tension|: N +0.19, null sd -0.11, frac runs passing -0.07, n_eff -0.07, w on edges +0.05; clean splits only for z(best+3 Gyr) (agree 1.7-5.1 vs disagree 0.57-0.73), old contrast (1.24-2.21 vs 0.05-0.90), z at grid top (3.3-10.8 vs 0.33-2.52, except NGC4147 yingiso 1.8); d_age(top-1 Gyr) agree <=0.05 vs M55 0.60, M30 0.56, M15 W grid 0.85, NGC4147 W 0.41. One-change test NGC4147 W 13.89+-1.59 vs yingiso 12.55+-0.79 with identical N, null (0.0154/0.0155+-0.0053) and rule. Grid cut at 14 Gyr: M55 15.47->12.78, M30 16.36->11.80.",
+   "impact": "M55/M30/M15 W ages (15.5-16.4 Gyr) are prior-ceiling values; the statistics cannot correct an isochrone family that keeps improving with age.",
+   "fix_or_test": "Report the per-age profile and best-fit age/edge flags with every posterior; fix the isochrones (other auditors); do not treat a capped grid as a fix.",
+   "confidence": "high"
+  },
+  {
+   "title": "Null sd is 3-10x wider than the noise of a model comparison (small N)",
+   "clusters": [
+    "NGC4147",
+    "NGC5466",
+    "M55",
+    "NGC5053",
+    "NGC6362"
+   ],
+   "category": "statistics/method",
+   "severity": "high",
+   "claim": "The bootstrap null measures absolute GOF noise of one cell, most of which (data sampling) is common to all cells; the sd of KS differences between cells under data resampling is 0.0005-0.0016 for NGC 4147 W vs null sd 0.0053, so real age preferences are treated as ties.",
+   "evidence": "A5_work/diff_noise_NGC4147_W.log: KS(13 Gyr)-KS(12.1)=+0.0034+-0.0008 (4.2 sigma, but 0.6 null sd); 14 Gyr +0.0046+-0.0013; 16 Gyr +0.0034+-0.0016. M55: difference sd 0.0017-0.0044 (null 0.0045); NGC5466: 0.0021-0.0044 (null 0.0061).",
+   "impact": "Small-N posteriors 0.8-1.7 Gyr wide are mainly this. Sharpening moves NGC 4147 W toward ~12 Gyr, NGC 5466 W younger (10-11, away from Ying 11.82), M55 stays old (12 Gyr disfavoured at 2.7 sigma vs 17).",
+   "fix_or_test": "Score against K x N sCMDs (K>=20) and weight by a monotone likelihood built from the distribution of KS differences under data resampling with (mu,E) refit; keep the null only as an absolute GOF check.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Winner's curse: grid minima biased low vs a null without minimisation",
+   "clusters": [
+    "NGC4147",
+    "NGC5053",
+    "NGC6362",
+    "M15",
+    "47Tuc",
+    "NGC6791"
+   ],
+   "category": "statistics/bias",
+   "severity": "high",
+   "claim": "Each (run, age) KS is the minimum over (mu,E) of a single-seed N-star sCMD surface (stage 2 + descent), while the null is scored at one fixed cell; best cells re-scored with other seeds are 1.3-1.8 null sd worse in NGC 4147/5053/6362, so the 3-sd cut acts like ~4.5 sd there.",
+   "evidence": "tests/ks_noise_4147.txt: grid minus 20-seed mean -0.0072 (W), -0.0079 (yingiso) = -1.35/-1.49 null sd; A5_work/hull_check.csv: other-seed minus CRN at best cell +1.35 (4147 W), +1.40 (4147 yi), +1.76 (5053), +1.66 (6362), +0.17 (5466), +0.32 (M55), -0.03 (M30), +0.2-0.36 (47 Tuc, M15 W/D4), +0.76 (M15 yi); best z < 0 for NGC4147 yi (-1.12), NGC6791 (-1.57,-1.83). Strict age vs cut k=1/2/3: NGC4147 W 12.57/13.63/13.89, NGC5053 10.97/11.91/13.27, NGC5466 10.43/10.91/11.36, NGC6362 12.58/12.48/12.47, M55 16.11/15.68/15.47.",
+   "impact": "Inflates passing fractions and posterior widths for small N; age shift of a bias-corrected cut: NGC4147 -0.5 to -1.3 Gyr, NGC5053 -1.4 to -2.3 Gyr, NGC6362/M55/M30 <=0.6 Gyr (M55/M30 older).",
+   "fix_or_test": "Apply the same (mu,E) optimisation to every bootstrap realisation, or remove model noise with K x N sCMDs; rerun a small-N posterior with 2-3 crn seeds.",
+   "confidence": "high"
+  },
+  {
+   "title": "Strict rule = 3-sd GOF cut + counting of (run, age) cells; null-KDE weight is non-monotone and nearly irrelevant",
+   "clusters": [
+    "M15",
+    "47Tuc",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "M55",
+    "M30",
+    "NGC6791"
+   ],
+   "category": "statistics/method",
+   "severity": "medium",
+   "claim": "posterior.py weigh weights passing cells by the null density (peaks at the null mode, so z<0 cells get less weight than z=0); equal weights give ages within -0.14..+0.41 Gyr; the posterior is the MC/age volume of acceptable cells.",
+   "evidence": "code/isochronetoolbox/scmd/posterior.py:289-304; weight by z band NGC4147 W 0.02/0.14/0.48/0.36, M30 0/0/0.27/0.74, NGC5053 0/0.01/0.13/0.86; age_uniform_k3-age_k3 in separation_v2.log; monotone Gaussian rule (sd/sqrt2): NGC4147 W 12.82 (13.89), NGC5466 10.92 (11.36), M55 15.70 (15.47), M30 16.36 (16.36).",
+   "impact": "Changing only the rule moves NGC 4147 W by ~1 Gyr toward Ying; leaves M55, M30, M15 W, NGC 6362 unchanged.",
+   "fix_or_test": "Use a monotone likelihood-like weight (see null-yardstick finding).",
+   "confidence": "high"
+  },
+  {
+   "title": "Large-N clusters are systematics-limited: posteriors rest on 3-20 effective runs",
+   "clusters": [
+    "M15",
+    "47Tuc"
+   ],
+   "category": "statistics/calibration",
+   "severity": "medium",
+   "claim": "Best z +1.4 to +2.5 and median run best z 6-9 for M15/47 Tuc fits; only 5-36 runs pass, all weight at z=2-3; quoted sds describe a few least-wrong runs.",
+   "evidence": "a5_stats.log: passing runs M15 D4 box 12/500, M15 W box 5/988, 47Tuc D4 17/995, 47Tuc W 36/687; n_eff 11.0, 2.9, 10.4, 19.8; top-5 runs carry 55%, 100%, 62%, 37%; no cell at k=2 for M15 D4/W box and 47 Tuc D4.",
+   "impact": "M15 DSEP4 14.21+-0.18 and M15 W 15.83+-0.14 sds are underestimates; agreement of 47 Tuc with Ying does not calibrate the rule.",
+   "fix_or_test": "Report best z and n_eff; absorb the known MS-width systematic into the model errors or null and check stability vs cut (k=3.5, 4) and vs top-x% runs.",
+   "confidence": "high"
+  },
+  {
+   "title": "Large posterior weight on prior-box edges",
+   "clusters": [
+    "M30",
+    "M55",
+    "M15",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6791"
+   ],
+   "category": "priors/edges",
+   "severity": "medium",
+   "claim": "Up to 60% of the strict weight lies on a mu or E box edge; with corr(age, mu) -0.73..-0.94 the edges truncate age. M30/M55 pile at mu bottom + age top (both push older: isochrone offset); NGC 4147/5053/5466 at mu top (opening would make them younger).",
+   "evidence": "a5_stats.log block 4: M30 0.60 (0.59 at mu 14.60), M15 W box 0.44, M55 0.33, NGC4147 yi 0.51 (0.42 at mu 16.50), NGC4147 W 0.29, NGC5053 0.31, NGC5466 0.20, 47 Tuc 0.10-0.12, NGC6362 0.10; matches tests/edge_check.txt.",
+   "impact": "Strict means and sds truncated; sd is not an uncertainty when >~20% of weight is on an edge.",
+   "fix_or_test": "Flag fits with edge weight >20%; widen boxes where the grid allows and recompute.",
+   "confidence": "high"
+  },
+  {
+   "title": "Percentile/sample design: one-sample + q99 doubles age contrast in null-sd units but does not rescue W NGC 4147",
+   "clusters": [
+    "NGC4147"
+   ],
+   "category": "statistics/method",
+   "severity": "low",
+   "claim": "Ying's one-sample 4e6-point design narrows the null (0.0103+-0.0035 vs 0.0154+-0.0052) and raises contrast z(16)-z(12.1) from +0.94 to +1.35 (q95) / +2.15 (q99); the max (paper text) is unusable with fill 0; q99 two-sample is unstable.",
+   "evidence": "A5_work/percentile_test.log; tests/onesample/null_*.csv (500 realisations), age_*.csv (best of 20 cells one-sample: 12.0 0.0154, 13.0 0.0200, 16.0 0.0171).",
+   "impact": "Statistic choice alone moves NGC 4147 W modestly; W's old secondary minimum survives.",
+   "fix_or_test": "Adopt one-sample K>=20 with out-of-hull masking, q95-q99.",
+   "confidence": "high"
+  },
+  {
+   "title": "KS implementation correct; differs from Ying's code in quadrant, hull masking, percentile, sample design",
+   "clusters": [
+    "M15",
+    "47Tuc",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "M55",
+    "M30",
+    "NGC6791"
+   ],
+   "category": "implementation",
+   "severity": "info",
+   "claim": "stats.py ks_2d is a correct single-quadrant 2D-KS (bluer & brighter), two-sample N vs N, fill 0 outside hull, q95. Ying's KS_2d: one-sample 4e6, bluer & fainter (v negated), out-of-hull masked, q99 (paper says maximum).",
+   "evidence": "stats.py:112-157; Catherine/NGC4147/simulateCMD/vorbin_chi2.py:595-611 (mask line 609, 99th line 611), 622 (v negated); main.tex sec. 2D KS item 4 'return the maximum difference'.",
+   "impact": "None by itself; matters through F5-F7.",
+   "fix_or_test": "None needed.",
+   "confidence": "high"
+  },
+  {
+   "title": "Out-of-hull handling negligible at q95; CRN replay exact",
+   "clusters": [
+    "M15",
+    "47Tuc",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "M55",
+    "M30",
+    "NGC6791"
+   ],
+   "category": "implementation",
+   "severity": "info",
+   "claim": "0.1-2.1% of fit stars fall outside the N-star sCMD hull at best cells; masking them changes KS95 by <=0.0003 (<=0.06 null sd). CRN seed reproduces every grid best KS exactly.",
+   "evidence": "A5_work/hull_check.csv (12 fits x 3 seeds).",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "All reported strict posteriors reproduced exactly; age limits and run leaks fine",
+   "clusters": [
+    "M15",
+    "47Tuc",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "M55",
+    "M30",
+    "NGC6791"
+   ],
+   "category": "bookkeeping",
+   "severity": "info",
+   "claim": "Recomputing from combined_2d_ks_results.csv + bootstrap reproduces all 14 GC strict posteriors (incl. M30 16.3571+-0.3933, 159 runs) and NGC 6791 New/W14feh (8.534/8.390); age limits already applied; runs outside runs.txt carry <=0.1% weight (M30: 8 runs, 0.06%).",
+   "evidence": "A5_work/a5_stats.log block 2; extra.log sec. 4-5.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Bootstrap null scales as 1/sqrt(N) and is isochrone-independent",
+   "clusters": [
+    "M15",
+    "47Tuc",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "M55",
+    "M30",
+    "NGC6791"
+   ],
+   "category": "statistics/null",
+   "severity": "info",
+   "claim": "null sd x sqrt(N) = 0.346-0.353 (ying8 fits), 0.38 (47 Tuc), 0.47 (M15, AST resample), 0.23 (NGC 6791 Gaia); W vs yingiso vs DSEP4 nulls of one cluster agree.",
+   "evidence": "stats_table.csv null_sd_x_sqrtN.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "On the NGC 6791 DSEP mock the strict rule recovers the input age within 0.1-0.25 Gyr",
+   "clusters": [
+    "NGC6791"
+   ],
+   "category": "validation",
+   "severity": "info",
+   "claim": "New 8.53+-0.65 and W14feh 8.39+-0.67 vs input 8.3 Gyr (N=1180); stable for k=1..3 and for a monotone rule; clean valley profile.",
+   "evidence": "a5_stats.log; profiles.csv (z at +3 Gyr 10.3/5.1).",
+   "impact": "Rule is unbiased when the model family contains the truth; does not test isochrone mismatch or AST errors.",
+   "fix_or_test": "Run an equivalent HST/AST mock recovery for one small-N GC (e.g. NGC 4147 with a W model as truth) to measure the winner's-curse size and width.",
+   "confidence": "medium"
+  },
+  {
+   "title": "One cell per (run, age) with profiled (mu, E); stage-2 keep-12 + refine; CRN",
+   "clusters": [
+    "M15",
+    "47Tuc",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "M55",
+    "M30",
+    "NGC6791"
+   ],
+   "category": "implementation",
+   "severity": "low",
+   "claim": "Same structure as Ying (gp_minimize per (run, age)); uniform age grids within a fit; refine.py fixes the stage-2 miss but its descent on a single-seed surface adds to the winner's curse; CRN reduces comparison noise only modestly (NGC4147 0.0009-0.0036 vs 0.0010-0.0042 per-cell).",
+   "evidence": "posterior.py:301; vorbin_chi2.py:613-633; ks_refine/refine.py:1-25; diff_noise_*.log two_* columns.",
+   "impact": "Small; interacts with box-edge pile-ups (profiling at an edge).",
+   "fix_or_test": "Seed-to-seed rerun of one small-N posterior.",
+   "confidence": "medium"
+  }
+ ]
+}
