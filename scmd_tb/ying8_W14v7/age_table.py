@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Age table (PNG): our sCMD ages (strict posterior, mean +- sd) next to Ying et al. 2025 Table 7 (2D KS),
-for the eight clusters of his paper plus NGC 6791. Every number is read from its result file; rerun when M55 and M30
-finish.
+for the eight clusters of his paper plus NGC 6791. Every number is read from its result file; NGC 6791 rows are fits of the
+DSEP 8.3 Gyr mock CMD (mock-recovery test), not of the real stars.
     age_table.py   -> age_table.png (this folder)"""
 import os
 import re
@@ -67,8 +67,10 @@ g6791 = ngc6791()
 for i, (lab, key) in enumerate((("OG isochrones", "OG"), ("DSEP3 (dsepX_fixed), physics on", "New"),
                                 ("W v1.4", "W14feh"))):
     (m, s), k = g6791[key]
-    table.append(["NGC 6791" if i == 0 else "", "+0.30" if i == 0 else "", f"{lab}  ({k})", f"{float(m):.2f} ± {float(s):.2f}",
-                  "not in Ying 2025" if i == 0 else "", ""])
+    # these fits are of the DSEP mock CMD (input 8.3 Gyr, DM 13.28, E(B-V) 0.20; Dufresne+2026 mock-recovery test),
+    # which every NGC 6791 pipeline reads as its "observed" file -- not of the real Gaia stars
+    table.append(["NGC 6791 mock" if i == 0 else "", "+0.30" if i == 0 else "", f"{lab}  ({k})", f"{float(m):.2f} ± {float(s):.2f}",
+                  "input age 8.3 (not real data)" if i == 0 else "", ""])
 
 INK, MUTED, RULE, BAND = "#1a1a1a", "#5f5e5a", "#d9d8d4", "#f4f3f0"
 cols = ["Cluster", "[Fe/H]", "Isochrones (sets)", "Our age (strict)", "Ying 2025, 2D KS", ""]

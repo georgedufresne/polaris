@@ -103,3 +103,24 @@ Memory notes with earlier findings: `/dartfs-hpc/rc/home/8/f007058/.claude/proje
   (binary from Milone et al. 2012; PDMF from Ebrahimi et al. 2020 for NGC 104, 5053, 5466, 6362, 6809, 7099,
   Sollima & Baumgardt 2017 for NGC 4147, Paust et al. 2010 for NGC 7078). Our setups use M15 0.017/-1.0, 47 Tuc
   0.009/-0.45, the ying8 clusters his Table 5 values.
+
+## Update 2026-12-10 (read this)
+- The first audit run (2026-12-09 18:05) was cut off after ~23 minutes by the account usage limit; no auditor reported.
+  Its partial work is in this folder (A1_scripts, A1_impact_*.csv, A2_scripts/slope_lf.csv, A3_distance_reddening_data/fit_box_audit.txt,
+  A4_work, A5_work (stats_table.csv, stats_profiles.png, profiles.csv), A6_work, A7_work, A8_work, downloaded papers in A*_dl*, A1_pdf, A2_lit).
+  Reuse what is sound; re-check what you rely on.
+- M30 finished: W strict 16.36 +- 0.39 (Ying 12.57 +- 0.54), scmd_tb/ying8_W14v7/fits/M30_refined (986 runs). Best cells 16.7 Gyr,
+  mu 14.60 (box bottom), E 0.004-0.009; 59% of the strict weight at mu = 14.60.
+- Box-edge table for all fits: scmd_tb/ying8_W14v7/tests/edge_check.txt (tests/edge_check.py). M55 best cell 17.0 Gyr / mu 13.80 / E 0.080
+  (box corner and age ceiling; 26% weight at mu bottom, 18% at E bottom). NGC 4147/5053/5466 pile at the mu top and E = 0 edges;
+  NGC4147_yingiso 54% at mu 16.50; M15 W (Ying box) 26% at the age ceiling; 47 Tuc and NGC 6362 stay clear of the edges.
+- ALREADY CONFIRMED (do not re-derive; only assess consequences where your area needs it):
+  * Every NGC 6791 sCMD pipeline (OG results in /dartfs-hpc/rc/lab/C/ChaboyerB/2d_ks/, scmd_noco_pipeline "New", scmd_emul_pipeline,
+    scmd_W14_pipeline, scmd_W14feh_pipeline) reads the DSEP mock CMD
+    /dartfs-hpc/rc/home/8/f007058/NGC6791_referee_isochrones_sCMDs/chaboyer_DM13.280_EBV0.200_age8.3Gyr_001.csv as its observed file
+    (input 8.3 Gyr, DM 13.28, E(B-V) 0.20; the mock-recovery test of Dufresne et al. 2026, arXiv:2605.21682, which reports 8.49 +- 0.62
+    recovered). The real Gaia file /dartfs-hpc/rc/home/8/f007058/cleaned_ngc6791_no_blue_stragglers.csv is commented out. n_observed = 1180
+    = the mock. So the NGC 6791 numbers in scmd_6way_comparison.txt are mock-recovery results, not the cluster's age.
+  * Minor: runs absent from runs.txt leak into some merged tables/posteriors (M30 21265, NGC4147 10725, NGC5053 10899, M15 W grid
+    10647/10757), <= 0.1% of the weight, <= 0.004 Gyr.
+- The user rejects calibration-star weights and chi-square: only the 2D KS matters.
