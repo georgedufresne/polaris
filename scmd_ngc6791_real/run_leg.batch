@@ -1,0 +1,35 @@
+#!/bin/bash -l
+#SBATCH --job-name=n6791real
+#SBATCH --output=/dartfs-hpc/scratch/f007058/scmd_ngc6791_real/logs/%x_%A_%a.out
+#SBATCH --error=/dartfs-hpc/scratch/f007058/scmd_ngc6791_real/logs/%x_%A_%a.err
+#SBATCH --mem=4G
+#SBATCH --time=48:00:00
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+#SBATCH --nodes=1
+# NGC 6791 real-data sCMD legs (2026-12-10): the W14feh pipeline (../scmd_W14feh_pipeline/run_scmd_W14feh.batch, same
+# three stages and settings) with the observed CMD switched from the DSEP 8.3 Gyr mock to the real Gaia sample
+# (inputs/cleaned_ngc6791_no_blue_stragglers.csv, md5 24593f9f...). Legs: noco (Isochrones_noco), W14feh
+# (Isochrones_W14feh), OG (661 OG sets, isochrones copied to OG/isochrones; also compared with the paper run).
+#   sbatch --account=physics --array=0-(N-1)%T --export=ALL,LEG=<leg>,RUNLIST=<file> run_leg.batch
+#   (RUNLIST lines may also be "<leg> <run>", then LEG is taken from the line)
+#   AGES="8.4" limits the ages (smoke test).
+export PATH=/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin:$PATH
+export HOME=/dartfs-hpc/scratch/f007058 MPLCONFIGDIR=/dartfs-hpc/scratch/f007058/.config/matplotlib OMP_NUM_THREADS=1
+X=/dartfs-hpc/scratch/f007058/scmd_ngc6791_real
+LINE=$(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" $X/${RUNLIST:?})
+set -- $LINE
+if [ $# -ge 2 ]; then LEG=$1; ID=$2; else ID=$1; fi
+cd $X/${LEG:?}
+echo "task $SLURM_ARRAY_TASK_ID -> leg $LEG run $ID   start $(date '+%F %T')   python $(command -v python)"
+if [ -z "${AGES:-}" ] && [ -s $X/$LEG/2d_ks/2d_ks_results_$ID.csv ]; then echo "run $ID already done"; exit 0; fi
+# the scripts print ~1 MB per age (DEBUG on); their output goes to a per-run log, gzipped at the end
+RL=$X/logs/py_${LEG}_${ID}${AGES:+_smoke}.log; : > $RL
+for AGE in ${AGES:-$(seq 4.0 0.1 12.0)}; do
+    python scmd_grid_red_dist_chaboyer_g_err_3err_test_emul.py $ID $AGE >> $RL 2>&1
+    python kde_code_for_grid_best_match_chaboyer_test_emul.py  $ID $AGE >> $RL 2>&1
+done
+python 2d_ks_comparison_grid_chaboyer_kde_emul.py $ID >> $RL 2>&1
+echo "tracebacks in $RL: $(grep -c Traceback $RL)"; tail -5 $RL
+gzip -f $RL
+echo "done $(date '+%F %T')"

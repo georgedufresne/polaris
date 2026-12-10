@@ -64,7 +64,7 @@ def block(path, age):
 
 rows = []
 for run, age, mu, e in CELLS:
-    if S.iso_format == "mist":
+    if S.iso_format == "mist" and os.path.getsize(S.iso.format(run=run)) > 60e6:   # big W files only; small files load whole
         blk = block(S.iso.format(run=run), age)
         CTX._iso = {run: blk}
     t1 = time.time()

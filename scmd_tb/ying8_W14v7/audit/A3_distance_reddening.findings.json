@@ -1,0 +1,189 @@
+{
+ "summary": "Our 'evi' convention and Ying's KS code are identical (mu = apparent F606W modulus, E = E(F606W-F814W)); Ying's Table 4 boxes are apparent-modulus and E(B-V)-based (labels 'mu'/'E(V-I)' are wrong) and were copied correctly; the 0.78 factor in the memory note is right for true E(V-I) but should not be applied to these boxes. Against BV21 distances and Harris/SFD reddenings: the DSEP4 M15 fit needs mu0 0.14 mag beyond BV21 and fails at the independent distance; Ying's published distances are ~0.1 mag long for 6/8 clusters and imposing BV21 makes his isochrones ~1 Gyr older (M15, NGC 4147); W distances agree with BV21 but W M15/M30 need too little reddening and W M55/M30 stay 15-16 Gyr at the literature values. Box-edge pile-ups: NGC 4147 Ying-iso (mu top), M55 (W bottom, Ying top; his wide-box run gives ~14 Gyr), M30 W (mu bottom). NGC 6791's mock recovery is truncated at the input E(B-V) 0.20 and at DM 13.23; its DM is an apparent G modulus reported as (m-M)_V.",
+ "report_path": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A3_distance_reddening.md",
+ "findings": [
+  {
+   "title": "M15 DSEP4 fit requires a true modulus 0.14 mag beyond Baumgardt & Vasiliev; no cell passes at the independent distance or literature reddening",
+   "clusters": [
+    "M15"
+   ],
+   "category": "distance",
+   "severity": "high",
+   "claim": "Every passing DSEP4 M15 cell implies mu0 = mu - 2.815 E = 15.29-15.30, vs BV21 15.149 +- 0.019 (Bhardwaj 2021 15.196 +- 0.047). Restricting to |mu0 - BV21| <= 0.05, or to mu606 15.44 / E68 0.10, leaves no cell under the KS cut.",
+   "evidence": "distance_prior_part3.txt: M15_DSEP4_yingbox and _grid 'no cell passes' for mu0 and literature windows; window_coverage_1.txt: 128,599 DSEP4 cells scored in the BV21 window (51% of units), best KS 0.0165 vs cut 0.0154; literature window best 0.0200. fit_box_audit.txt: implied mu0 15.291 (Ying box), 15.301 (whole grid).",
+   "impact": "The DSEP4 M15 age (14.21 +- 0.18 Ying box; 13.75 whole grid) rests on a distance the independent data reject at ~7 sigma (BV21) / ~2 sigma (Bhardwaj). Ying's isochrones in our pipeline fit there (12.6-13.7 Gyr).",
+   "fix_or_test": "Report the DSEP4 M15 age with this caveat; run the posterior with a Gaussian mu0 prior (BV21, sd 0.05) and E68 prior (0.10 +- 0.015); investigate why DSEP4 M15 isochrones are too bright/blue by ~0.14 mag.",
+   "confidence": "high"
+  },
+  {
+   "title": "Ying's published distances are 0.07-0.12 mag longer than BV21 for 6 of 8 clusters; imposing BV21 raises ages from his isochrones by ~1 Gyr",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC4147",
+    "NGC6362",
+    "47Tuc"
+   ],
+   "category": "distance",
+   "severity": "high",
+   "claim": "Ying 2025 Table 7 mu/E imply mu0 - BV21 = +0.116 (M15), +0.089 (M30), +0.108 (M55), +0.112 (NGC 4147), +0.103 (NGC 6362), +0.068 (47 Tuc), +0.047 (NGC 5466), +0.002 (NGC 5053). With Ying's isochrones in our pipeline, |mu0 - BV21| <= 0.05 gives M15 13.66 +- 0.54 (vs 12.57) and NGC 4147 13.50 +- 0.73 (vs 12.55).",
+   "evidence": "F6 table (BV21 findis_tab.tex l.34-157; Harris mwgc.dat l.253-406; main.tex l.446-505); distance_prior_part1.txt and part3.txt (NGC4147_yingiso, M15_yingiso).",
+   "impact": "His ages are tied to distances longer than the independent ones; at BV21 his own isochrones give ~1 Gyr older ages for the two clusters testable (literature mu606+E: M15 12.6-12.7, NGC 4147 13.0-13.1).",
+   "fix_or_test": "Compare against Ying's Table 7 only at matched distances; run Ying-iso fits (or his result files) with a BV21 mu0 prior. Note BV21's far clusters lean on literature distances (systematic ~0.05).",
+   "confidence": "medium"
+  },
+  {
+   "title": "Box-edge pile-ups: NGC 4147 Ying-iso at mu top, M55 W at mu bottom vs Ying's M55 at mu top, M30 W at mu bottom",
+   "clusters": [
+    "NGC4147",
+    "M55",
+    "M30",
+    "M15",
+    "NGC5053",
+    "NGC5466",
+    "47Tuc"
+   ],
+   "category": "prior-box",
+   "severity": "high",
+   "claim": "Posterior weight on box edges: NGC 4147 Ying iso 42% (54% within one step) at mu 16.50; M55 W 26% at mu 13.80; M30 W 59% at mu 14.60; M15 W (Ying box) 26% mu bottom, 33% E bottom; 47 Tuc D17 10-12% at the mu 13.45 cut; E = 0 shares 7-17% for NGC 4147/5053/5466. Ying's own M55 2D-KS results put 31% of his best 1% at his box top 14.10; his wide-box M55 run (13.65-14.25) moves them to dm 13.92 and age 13.96 +- 1.48 (vs 12.59 +- 0.87).",
+   "evidence": "fit_box_audit.txt section 2; tests/edge_check.txt; ying_own_edges.txt (Catherine/M55/utile/M55_2dks_chi2.csv and M55_chi2_2dks_wide_range.csv).",
+   "impact": "Truncation along the age-distance valley biases ages and shrinks sds. Ying's published M55 age (12.22) is set by his box top. 47 Tuc: D17 cut moves DSEP4 11.20 -> 11.72, W 11.64 -> 11.87. E = 0 pile-ups are at a physical bound and indicate ~0.01-0.02 mag model colour offsets.",
+   "fix_or_test": "Widen mu boxes where hit (M55 to 13.6, M30 to 14.4, NGC 4147 to 16.6) and rerun the affected units; or use literature priors instead of flat boxes. Note Ying's wide M55 run has a worse min KS (0.0183 vs 0.0135; poorer gp_minimize convergence).",
+   "confidence": "high"
+  },
+  {
+   "title": "W ages under independent distance/reddening: distance agrees with BV21 everywhere, but M15/M30 need too little reddening and M55/M30 stay at 15-16 Gyr",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "47Tuc"
+   ],
+   "category": "distance",
+   "severity": "medium",
+   "claim": "W implied mu0 - BV21 within +-0.06 for all clusters except NGC 5466 (+0.09). With |mu0 - BV21| <= 0.05: NGC 4147 14.40 +- 1.07, NGC 5053 13.29 +- 1.02, NGC 5466 12.01 +- 0.54, NGC 6362 12.68 +- 0.76, M55 15.41 +- 0.85, M30 16.29 +- 0.39, 47 Tuc 12.14 +- 0.51 (D17), M15 15.53 (E 0.033). At literature mu606+E68: M15 none pass, M30 2 runs, M55 15.49 (Harris) / 13.36 (SFD, 4 runs).",
+   "evidence": "distance_prior_part1-4.txt; window_coverage_1-3.txt.",
+   "impact": "The old W ages of M55 and M30 are not distance/reddening artefacts; W's M15 and M30 colours are too red (fits need E 0.01-0.03 vs literature 0.03-0.11). Independent distances tighten NGC 4147/5053/6362 sds by ~40%.",
+   "fix_or_test": "Report W ages with BV21+literature priors alongside the flat-box ones; treat W M15/M30/M55 as model failures, not prior issues.",
+   "confidence": "high"
+  },
+  {
+   "title": "NGC 6791 mock recovery is edge-truncated: input E(B-V) 0.20 = grid top; 31% of passing cells at E 0.20, 18% at DM bottom 13.23",
+   "clusters": [
+    "NGC6791"
+   ],
+   "category": "prior-box",
+   "severity": "medium",
+   "claim": "Grid E(B-V) 0.10-0.20, DM 13.23-13.50 (np.arange verified); mock input DM 13.28, E(B-V) 0.20. Passing cells: 31.4% at E 0.20, 17.9% at DM 13.23 (W14feh 27.8/16.6%, W14 29.4/16.5%); cells at DM 13.20-13.25 average 8.9 Gyr vs 8.15 at 13.30.",
+   "evidence": "scmd_noco_pipeline/scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py l.1053-1054; analysis_noco/filtered_ks_scmd.csv; scmd_only_parameter_summary.csv (E mode 0.20, DM mode 13.235); dufresne2026.txt l.499-501.",
+   "impact": "Recovered E(B-V) 0.181 'offset -0.023' is mostly truncation; the recovered age (8.49 +- 0.62) is conditioned on cutting off the older, shorter-distance solutions, so an untruncated grid would probably give an older, wider posterior.",
+   "fix_or_test": "Rerun the mock recovery with E(B-V) 0.10-0.30 and DM 13.0-13.6, or move the mock to the box centre.",
+   "confidence": "high"
+  },
+  {
+   "title": "NGC 6791 DM is an apparent G modulus, reported as (m-M)_V; Gaia coefficients give E(BP-RP) 5% below MIST",
+   "clusters": [
+    "NGC6791"
+   ],
+   "category": "convention",
+   "severity": "low",
+   "claim": "G = M_G + DM (true DM = DM - 2.74 E applied to all bands), so DM is the apparent G modulus; (m-M)_V = DM + 0.36 E = DM + 0.07. Coefficients 2.740/3.374/2.035 (labelled Gaia Collab. 2018; they appear to be Casagrande & VandenBerg 2018, unverified) give E(BP-RP)/E(B-V) 1.339 vs MIST 1.40-1.42 at the turnoff.",
+   "evidence": "scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py l.163-262; mist_ext_ratios.txt ([Fe/H] +0.25 rows); dufresne2026.txt l.397, l.898.",
+   "impact": "Labels only: reported (m-M)_V 13.333 should be ~13.40, and the E(B-V) ~5% high on the MIST scale (0.183 -> ~0.174). Brogaard's (m-M)_V 13.51 / E 0.14 -> apparent G 13.46, inside the box near its top. No effect on ages.",
+   "fix_or_test": "Relabel DM as (m-M)_G or convert; cite the coefficient source correctly.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Ying's Table 4 box labels: 'mu' is an apparent (~V/F606W) modulus and 'E(V-I)' is E(B-V)-based; copying the boxes as (mu606, E68) is correct",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "47Tuc"
+   ],
+   "category": "convention",
+   "severity": "low",
+   "claim": "Sources: Bhardwaj 2021 true mu0 15.196 (M15 box 15.3-15.6 cannot be a true modulus); Kaluzny 2014 (m-M)_V 13.94, E(B-V) 0.115; Kains 2013 mu0 14.60, E 0.03; Denissenkov 2017 (m-M)_V 13.27, E 0.026; Brogaard 2017 mu0 13.21, E 0.03; Olech 2001 (m-M)_V 14.46, E 0.08; Dutra & Bica, Harris, SF11 E(B-V). (m-M)_V - mu606 = 0.215 E(B-V) <= 0.03; E68 = 0.95-1.07 E(B-V).",
+   "evidence": "main.tex l.145-222; arXiv abstracts 2108.11388, 1403.6325, 1305.3606, 1706.05454, 1702.03421, astro-ph/0005589 (fetched 2026-12-10; full-text values via summaries); F3 ratio table.",
+   "impact": "None on ages (<= 0.03 mag); the boxes do contain every literature value, though NGC 6362's lower bound comes from Olech (mu606 14.44) while BV21+Harris give 14.68.",
+   "fix_or_test": "Relabel as apparent F606W modulus and E(F606W-F814W) ~ E(B-V) in notes and any paper.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Memory note's 0.78 factor (E68 per E(V-I)) is in range (0.76-0.82) but should not be applied to Ying's E(B-V)-based boxes",
+   "clusters": [
+    "M15",
+    "47Tuc"
+   ],
+   "category": "convention",
+   "severity": "low",
+   "claim": "E68/E(V-I) = 0.82 (MIST CCM89), 0.764 (SF11 Table 6), 0.76-0.79 (Sirianni 2005 Table 14 G2 with E(V-I)/E(B-V) 1.25-1.30). Ying's 'E(V-I)' ranges come from E(B-V) values, which map to E68 x0.95-1.07 without the 0.78.",
+   "evidence": "mist_ext_ratios.txt; sf11/x/specdust.tex l.499-501, 531, 534; sirianni05/x/tab_14.tex G2 row.",
+   "impact": "Applying 0.78 to the M15 box would shift its E range by up to 0.03 mag for no reason; the existing grids (unconverted) are correct.",
+   "fix_or_test": "Update scmd-reddening-convention-m15.md: convert only genuine E(V-I) (x0.80 +- 0.03).",
+   "confidence": "high"
+  },
+  {
+   "title": "47 Tuc D17 mu cut at 13.45 carries 10-12% of the weight and moves the age by 0.2-0.5 Gyr; E(B-V) choice worth ~0.5 Gyr",
+   "clusters": [
+    "47Tuc"
+   ],
+   "category": "prior-box",
+   "severity": "low",
+   "claim": "DSEP4 whole grid (mu to 13.55) 11.20 +- 0.84 vs D17 11.72 +- 0.66; W 11.64 vs 11.87. BV21 mu0 window: DSEP4 12.29, W 12.14; Harris E 0.04: 11.32/11.53; SFD E 0.028: 11.86/12.01.",
+   "evidence": "distance_prior_part4.txt; fit_box_audit.txt.",
+   "impact": "47 Tuc agreement with Ying (11.76) is within these prior-driven shifts.",
+   "fix_or_test": "Use a BV21 mu0 + E prior and report the spread from E(B-V) 0.026-0.04.",
+   "confidence": "high"
+  },
+  {
+   "title": "Verified OK: our 'evi' and Ying's KS use the same convention (mu = apparent F606W modulus, E = E(F606W-F814W))",
+   "clusters": [
+    "M15",
+    "M30",
+    "M55",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "47Tuc"
+   ],
+   "category": "convention",
+   "severity": "info",
+   "claim": "Ours: pipeline.py:377 coef {F606W:1, F814W:0} with model.apparent (model.py:91-98) -> F606W = M + mu, F814W = M + mu - E. Ying: vorbin_chi2.py KS_2d.evaluate l.594-611 obs - [red, -dm] against absolute-magnitude sCMDs (MakeTestCMD.f90 l.304, 314).",
+   "evidence": "Code reads cited; all 23 setup.json files have reddening 'evi'.",
+   "impact": "None; our posterior mu/E compare directly with Ying's Table 7.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Verified OK: M15 E grid top 0.12 (Ying box 0.15) is not binding; literature values re-checked; restricted cells were KS-scored",
+   "clusters": [
+    "M15",
+    "NGC4147",
+    "NGC5053",
+    "NGC5466",
+    "NGC6362",
+    "M55",
+    "M30",
+    "47Tuc"
+   ],
+   "category": "prior-box",
+   "severity": "info",
+   "claim": "Weight at E >= 0.1195 is 0.000 in all M15 posteriors; BV21 mean distances and Harris E(B-V)/(m-M)_V re-read from the source tables; the BV21 window was scored in 45-88% of (run, age) units, so the restricted posteriors are not artefacts of stage-2 pre-selection; every posterior reproduction matches posterior_summary.csv.",
+   "evidence": "fit_box_audit.txt; window_coverage_1-3.txt; distance_prior_part1-4.txt 'box (reproduction)' rows.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  }
+ ]
+}

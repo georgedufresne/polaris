@@ -1,0 +1,170 @@
+{
+ "summary": "Binary fractions are right for all eight globular-cluster fits: every setup uses Milone et al. 2012's whole-field f(q>0.5) (our csv matches his Table 2 exactly), which is the quantity our and Ying's identical q=0.5-1 recipe needs, and the KS itself prefers values near it (f_TOT is rejected). Ying's M15 value 0.013 is M2's row (ours, 0.017, is correct) - negligible effect. M15/47 Tuc fit stars lie mostly inside Milone's R_min, a plausible x2 uncertainty that tests show does not move the ages. Binary fraction and age are partly degenerate (more binaries -> older), but within Milone's errors this is far below the KS noise, and it does not explain the M15/M55/M30 offsets from Ying. The only serious issue: the NGC 6791 pipelines (and the referee mock) contain no binaries at all (binary_fraction line is dead code); harmless for the current mock-recovery numbers but wrong for any real-data fit (cluster f(q>0.5) 0.25-0.54; toy test: f=0.25 raises KS by +0.056, contradicting the paper's ~1e-3).",
+ "report_path": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/audit/A1_binary_fractions.md",
+ "findings": [
+  {
+   "title": "NGC 6791 pipelines contain no binaries (binary_fraction line is dead code); real cluster has f(q>0.5) ~0.25-0.54",
+   "clusters": [
+    "NGC 6791"
+   ],
+   "category": "model-input",
+   "severity": "high",
+   "claim": "In every NGC 6791 pipeline (noco, W14, W14feh, emul) binary_fraction = 0.0 sits in simulate_stars(), which is never called; quota_sample_stars() generates primaries only. The comment says 2%. The referee mock was generated the same way, so it has no binaries either. The present NGC 6791 ages are therefore a self-consistent mock recovery, but any fit of the real Gaia CMD would use binary-free models while the cluster has 25-54% q>0.5 binaries.",
+   "evidence": "scmd_noco_pipeline/scmd_grid_red_dist_chaboyer_g_err_3err_test_noco.py:330-345 (dead), :837 and :1101 (quota_sample_stars, no binary step); same at line 330-333 in the W14/W14feh/emul copies; grep -c 'simulate_stars(' = 1 (def only); referee generator ~/scmd_grid_red_dist_chaboyer_g_err_3err_test_for_referee.py:375-376, 882, 950; isochronetoolbox/scmd/model.py:10-13. Chi et al. 2026 (ApJ 1003, 180) abstract: 54.3% +- 2.8% for q >~ 0.5 (Gaia DR3, 17.4<G<18.8); Bedin+08 ~30% (as cited by Chi); Dufresne+26 used fb=0.25. Toy (A1_scripts/ngc6791_binary_toy.py, A1_ngc6791_binary_toy.txt): binary-free MIST mock vs models, KS 0.0275 (f=0), 0.0385 (0.10), 0.0832 (0.25), 0.1785 (0.543), 12 seeds each.",
+   "impact": "None on the current mock-recovery numbers (8.50/8.53/8.39 Gyr). For a real-data fit the KS of every cell would be inflated by several 0.01 (toy: +0.056 at f=0.25 vs the 0.0468 cut), likely biasing the age (binaries favour older cells in all GC tests). Contradicts Dufresne+26's claim that fb=0.25 shifts the KS by only ~1e-3.",
+   "fix_or_test": "Add a binary step to quota_sample_stars (q-distribution flat 0.5-1 or Chi's; f(q>0.5) 0.3-0.5 with the matching observational definition), redo the mock test with a binary mock, then fit real Gaia data; remove the stale '2%' comment; recheck the Dufresne+26 robustness statement.",
+   "confidence": "high"
+  },
+  {
+   "title": "Binary fraction and age are partly degenerate: more binaries favour older cells",
+   "clusters": [
+    "NGC 4147",
+    "NGC 5053",
+    "M15",
+    "M55",
+    "M30"
+   ],
+   "category": "systematics",
+   "severity": "medium",
+   "claim": "At fixed cells, raising the binary fraction worsens young cells and improves (or worsens less) old cells in every cluster tested.",
+   "evidence": "A1_impact_ngc4147.csv (f 0->0.058: 11.4-12.7 Gyr cells +0.001..+0.004, 15.1-16.1 Gyr cells -0.0006..-0.0023); A1_impact_ngc5053.csv (at f=0.146 the 15.2 Gyr cell is 0.007 better than 11.3-12.6 Gyr cells; equal at 0.073); A1_impact_m15_d4*.csv (14.4 vs 12.2 Gyr gap 0.0012 at f=0, 0.0051 at 0.017, 0.0085 at 0.034); A1_impact_m55.csv (gap 0.003 at f=0, 0.009 at 0.04). All seed-0 production values reproduced exactly.",
+   "impact": "Within Milone's quoted errors (+-0.003-0.005) the KS changes are << per-cell noise (0.003-0.006): no bias in the production ages. A factor-2 error in f would shift the age preference by a noticeable amount (order 1 Gyr in KS-ranking terms for M15/M55).",
+   "fix_or_test": "Keep Milone WFC f(q>0.5); quote a binary systematic by refitting a few best runs with f x0.5 and x2 (cheap with binary_impact.py-style fixed-cell tests or a small grid).",
+   "confidence": "medium"
+  },
+  {
+   "title": "Ying's M15 binary fraction 0.013 is M2's (NGC 7089) Milone value; M15's is 0.017",
+   "clusters": [
+    "M15"
+   ],
+   "category": "literature-input",
+   "severity": "low",
+   "claim": "No NGC 7078 entry of Milone Table 2 equals 0.013; the next row, NGC 7089 WFC f(q>0.5), is 0.013+-0.003. Ying's Table 5 and all global_var.py copies carry it for M15. Our 0.017 is correct.",
+   "evidence": "A1_pdf/m12.txt l.1383-1390 (NGC 7078 WFC 0.017+-0.003; NGC 7089 WFC 0.013+-0.003); Catherine/M15/simulateCMD/global_var.py:15 binary=0.013; Ying 2025 Table 5 (A1_dl_ying2025/ying2025_layout.txt l.328).",
+   "impact": "Negligible: at the M15 DSEP4 cells 0.013 vs 0.017 changes KS by -0.001 (12.2 Gyr) and +0.0004 (14.4 Gyr); cannot explain 14.2 vs 13.4 Gyr.",
+   "fix_or_test": "Cite 0.017 for M15; note the slip when comparing with Ying.",
+   "confidence": "high"
+  },
+  {
+   "title": "M15 and 47 Tuc fit stars lie mostly inside Milone's R_min = 0.83' where f is unmeasured",
+   "clusters": [
+    "M15",
+    "47 Tuc"
+   ],
+   "category": "literature-input",
+   "severity": "low",
+   "claim": "64% of M15 and 45% of 47 Tuc fit stars are at r < 0.83'; Milone's WFC value covers r > 0.83' only. Binaries are centrally concentrated (~x2 from core to 2 r_c), so the true fraction of our samples may be up to ~2x higher (M15 0.017-0.034, 47 Tuc 0.009-0.018). The six ying8 clusters have R_min = 0 and match exactly.",
+   "evidence": "A1_scripts/fit_star_radii.py (centre = ast.centre of raw catalogue; median r: M15 0.64', 47 Tuc 0.92'); Milone Table 2 R_min; Milone Sect. 5.5. Tests: 47 Tuc 0.009 vs 0.018 identical KS (A1_impact_tuc_d4.csv: 0.0096 vs 0.0096 at 12.3 Gyr; 0.0100 vs 0.0100 at 10.8 Gyr); M15 0.017 vs 0.034: 14.4 Gyr cell 0.0153 vs 0.0151, young cells worse by 0.001-0.003.",
+   "impact": "47 Tuc: none. M15: a higher inner fraction would favour older ages slightly more (wrong direction to approach Ying); the 14.4 Gyr preference is unchanged.",
+   "fix_or_test": "Keep the WFC value; carry x2 as a systematic range; no radius-dependent fraction is supported by the data.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Literature csv is an exact copy of Milone et al. 2012 Table 2",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "literature-input",
+   "severity": "info",
+   "claim": "scmd_tb/literature/milone2012_binary_fractions.csv matches the arXiv Table 2 in every value (224 rows, 0 mismatches); f_TOT = 2 f(q>0.5) everywhere; PALOMAR 12, TERZAN 7, TERZAN 8 missing (not ours).",
+   "evidence": "A1_scripts/check_milone_csv.py A1_pdf/m12.txt ...csv, re-run 2026-12-10. arXiv:1111.0552 has only v1; A&A version not compared (captcha).",
+   "impact": "None.",
+   "fix_or_test": "Optionally add the 3 missing clusters.",
+   "confidence": "high"
+  },
+  {
+   "title": "Setups use Milone's whole-field f(q>0.5) for every GC, equal to Ying's code and Table 5 except M15",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "model-input",
+   "severity": "info",
+   "claim": "47 Tuc 0.009, M30 0.012, M55 0.040, NGC 4147 0.029, NGC 5053 0.073, NGC 5466 0.066, NGC 6362 0.046, M15 0.017 in all fit variants = Milone WFC q>0.5. All 8 Ying global_var.py copies give the same value to a given cluster (no NGC 6362 copy exists in Catherine/).",
+   "evidence": "setup.json of every fit dir; ying8_W14v7/make_setups.py:14,84; Catherine/<CL>/simulateCMD/global_var.py:1-35 (+47Tuc copy); Milone Table 2.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "f(q>0.5), not f_TOT, is the quantity our and Ying's q=0.5-1 recipe needs; no magnitude dependence",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466",
+    "NGC 6362"
+   ],
+   "category": "definition",
+   "severity": "info",
+   "claim": "Milone's f(q>0.5) = q>0.5 systems / all MS systems, net of blends and field, flat q above 0.5; our ast.py:507-511 and Ying's MakeTestCMD.f90:184-208 make that fraction of systems binaries with q uniform 0.5-1 and add blends through the ASTs. Milone finds no trend with magnitude (Sect. 5.4), so extending to the SGB +-2 window is fine. Missing q<0.5 binaries shift stars < ~0.05 mag: negligible.",
+   "evidence": "Milone Eq. 1, Sect. 4, 5.2, 5.4 (A1_pdf/m12.txt l.553-600, 1100-1135, 1450-1520); ast.py:507-511; MakeTestCMD.f90:12-15, 80, 184-208; runsCMD.py:11-13; Ying 2025 Sect. 3 steps 3-4. Data check: KS is lowest near Milone's f(q>0.5) and clearly worse at f_TOT for NGC 5053 (0.033-0.035 vs 0.039-0.046) and NGC 4147 young cells.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Binary fraction does not cause the M15, M55, M30 age offsets from Ying",
+   "clusters": [
+    "M15",
+    "M55",
+    "M30"
+   ],
+   "category": "systematics",
+   "severity": "info",
+   "claim": "Over plausible f the old best cells stay best: M15 14.4 Gyr beats 11.4-12.6 Gyr by 0.004-0.009 for f 0.013-0.034; M55 17 Gyr wins at every f 0-0.08; M30 16.7 Gyr wins at every f 0-0.05 (M30 data prefer f~0).",
+   "evidence": "A1_impact_m15_d4.csv, A1_impact_m15_d4_b.csv, A1_impact_m55.csv, A1_impact_m30.csv (seed-0 production values reproduced: 0.01414, 0.01406, 0.01575).",
+   "impact": "The source of these offsets lies elsewhere (isochrones, data, statistics).",
+   "fix_or_test": "None for binaries.",
+   "confidence": "high"
+  },
+  {
+   "title": "47 Tuc age insensitive to binary fraction between 0.009 and 0.018",
+   "clusters": [
+    "47 Tuc"
+   ],
+   "category": "systematics",
+   "severity": "info",
+   "claim": "Identical KS and ranking at 12.3 and 10.8 Gyr cells for 0.009 and 0.018; f=0 and 0.036 both worse by 0.001-0.002. Earlier tuc_impact.csv (0.009 vs 0.020) agrees.",
+   "evidence": "A1_impact_tuc_d4.csv; scmd_tb/literature/impact/tuc_impact.csv.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Ying's Fortran applies binaries exactly as our code",
+   "clusters": [
+    "M15",
+    "47 Tuc",
+    "M30",
+    "M55",
+    "NGC 4147",
+    "NGC 5053",
+    "NGC 5466"
+   ],
+   "category": "code",
+   "severity": "info",
+   "claim": "MakeTestCMD.f90 identical in all 7 cluster folders; per-star probability binaryfraction, secondary mass (0.5+0.5U) m1, fluxes summed in V and I before completeness/AST errors; 47 Tuc output header confirms 0.009 / -0.84 were used.",
+   "evidence": "Catherine/<CL>/simulateCMD/MakeTestCMD.f90:184-208 (diff -q identical); Catherine/47Tuc/simulateCMD/outcmd/.nfs00000003785ceae70000008a header.",
+   "impact": "None.",
+   "fix_or_test": "None.",
+   "confidence": "high"
+  }
+ ]
+}
