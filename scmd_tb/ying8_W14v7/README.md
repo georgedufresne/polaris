@@ -200,3 +200,9 @@ Observations only, for the W fit and the Ying-isochrone fit in our pipeline (sam
   (4x the per-cell scatter). W's seed-averaged best cells are flat from 11.5 to 16.5 Gyr (0.0197-0.027; lowest at 16.0);
   its grid minimum at 12.1 Gyr is not there after averaging. The one-sample rescoring (20x sCMDs) gives the same flat
   W curve (12.0: 0.0154 ... 16.0: 0.0168).
+
+## Subfolders added 2026-12-09/10
+- `audit/`: the logout-proof multi-agent audit of all sCMD fits (`audit/CONTEXT.md`, `audit/AUDIT_REPORT.md` when done).
+- `lit_boxes/`: literature research for new distance/reddening boxes (isochrone-independent distances, reddenings,
+  conversion to mu606/E68), previews with the existing grids, and a literature-age table in the style of
+  `age_table.png` (`lit_boxes/README.md`; start with `lit_boxes/REPORT.md` when done).

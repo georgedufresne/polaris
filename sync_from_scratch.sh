@@ -16,7 +16,7 @@ rsync -rlt -m --max-size=1M \
   --exclude='*verbatim*' --exclude='units/' --exclude='claims/' --exclude='logs/' --exclude='logs_*/' \
   --exclude='/tuc_dsep4_batch/work/' --exclude='/M15/dsep4/work/' --exclude='/M15/dsep4/env/DSEPmisc/' \
   --exclude='/scmd_tb/tuc_iso*/[0-9]*/' --exclude='/scmd_tb/tuc_iso*/w[0-9]*/' \
-  --exclude='/scmd_tb/ying8_W14v7/audit/A*_dl*/' --exclude='/scmd_tb/ying8_W14v7/audit/A*_pdf/' --exclude='/scmd_tb/ying8_W14v7/audit/A*_lit/' --exclude='/scmd_tb/ying8_W14v7/audit/A3_distance_reddening_data/' --exclude='00README.json' \
+  --exclude='/scmd_tb/ying8_W14v7/lit_boxes/dl/' --exclude='/scmd_tb/ying8_W14v7/audit/A*_dl*/' --exclude='/scmd_tb/ying8_W14v7/audit/A*_pdf/' --exclude='/scmd_tb/ying8_W14v7/audit/A*_lit/' --exclude='/scmd_tb/ying8_W14v7/audit/A3_distance_reddening_data/' --exclude='00README.json' \
   --include='*/' \
   --include='*.py' --include='*.diff' --include='*.sh' --include='*.batch' --include='*.sbatch' --include='*.slurm' \
   --include='*.md' --include='*.json' --include='*.toml' --include='*.nml' --include='*.yaml' --include='*.yml' \
