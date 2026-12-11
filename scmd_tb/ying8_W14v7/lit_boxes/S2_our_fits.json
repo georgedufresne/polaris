@@ -1,0 +1,341 @@
+[
+ {
+  "cluster": "M15",
+  "feh_prior": "-2.27",
+  "model": "DSEP4, Monte Carlo on",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/m15_final_mc_refined",
+  "variant": "strict_yingbox",
+  "nsets": 500,
+  "age": [
+   14.210702105318529,
+   0.1767884901938259
+  ],
+  "feh": [
+   -2.293097335779838,
+   0.069187568613025
+  ],
+  "dm": [
+   15.55248513085242,
+   0.0190275658463404
+  ],
+  "ebv": [
+   0.0926305068273542,
+   0.0074849776706574
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "M15",
+  "feh_prior": "-2.27",
+  "model": "W v1.4",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/m15_final_W14v7_1000_refined",
+  "variant": "strict_yingbox",
+  "nsets": 984,
+  "age": [
+   15.833944213205704,
+   0.1361571479000055
+  ],
+  "feh": [
+   -2.3771937316110856,
+   0.0693050013303459
+  ],
+  "dm": [
+   15.319160632217498,
+   0.0202103784771661
+  ],
+  "ebv": [
+   0.0817078158723262,
+   0.0023711693967031
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "M30",
+  "feh_prior": "-2.31",
+  "model": "W v1.4",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/M30_refined",
+  "variant": "strict",
+  "nsets": 986,
+  "age": [
+   16.357085798839552,
+   0.393252229675475
+  ],
+  "feh": [
+   -2.4230897131628018,
+   0.0927848755835761
+  ],
+  "dm": [
+   14.61018727620286,
+   0.0160437321489764
+  ],
+  "ebv": [
+   0.0099972335247501,
+   0.0071003643876115
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "M55",
+  "feh_prior": "-1.90",
+  "model": "W v1.4",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/M55_refined",
+  "variant": "strict",
+  "nsets": 991,
+  "age": [
+   15.474428238680632,
+   1.1996398969877018
+  ],
+  "feh": [
+   -1.8943278106348949,
+   0.1008187165395188
+  ],
+  "dm": [
+   13.84969584403798,
+   0.063702784517874
+  ],
+  "ebv": [
+   0.0875045995182289,
+   0.0067474449942134
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "NGC 4147",
+  "feh_prior": "-1.82",
+  "model": "W v1.4",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC4147_refined",
+  "variant": "strict",
+  "nsets": 983,
+  "age": [
+   13.893825155186269,
+   1.5928222934537009
+  ],
+  "feh": [
+   -1.7807337971236894,
+   0.1072616480499949
+  ],
+  "dm": [
+   16.392219681107658,
+   0.0856602063869635
+  ],
+  "ebv": [
+   0.0079407388692705,
+   0.0076479776265226
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "NGC 4147",
+  "feh_prior": "-1.82",
+  "model": "Ying's isochrones, our pipeline",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC4147_yingiso_refined",
+  "variant": "strict",
+  "nsets": 977,
+  "age": [
+   12.54990460502951,
+   0.7851330497242511
+  ],
+  "feh": [
+   -1.7776139926670216,
+   0.0985226533688975
+  ],
+  "dm": [
+   16.468521989943163,
+   0.0445285215307426
+  ],
+  "ebv": [
+   0.009958774046968,
+   0.0079920196811872
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "NGC 5053",
+  "feh_prior": "-2.25",
+  "model": "W v1.4",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC5053_refined",
+  "variant": "strict",
+  "nsets": 992,
+  "age": [
+   13.271985168686504,
+   1.680395633718328
+  ],
+  "feh": [
+   -2.227290470990138,
+   0.1356801889194796
+  ],
+  "dm": [
+   16.258308172787313,
+   0.1059110415354
+  ],
+  "ebv": [
+   0.0068240850627925,
+   0.0071322528074704
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "NGC 5466",
+  "feh_prior": "-2.00",
+  "model": "W v1.4",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC5466_refined",
+  "variant": "strict",
+  "nsets": 997,
+  "age": [
+   11.355472167118744,
+   0.8296340554836437
+  ],
+  "feh": [
+   -1.8383727997620465,
+   0.1372918605642774
+  ],
+  "dm": [
+   16.16532109586964,
+   0.0715277121681216
+  ],
+  "ebv": [
+   0.0129862217563816,
+   0.0090820276351765
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "47 Tuc",
+  "feh_prior": "-0.77",
+  "model": "DSEP4, Monte Carlo on",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_final_mc_refined",
+  "variant": "strict_D17",
+  "nsets": 996,
+  "age": [
+   11.722841152230302,
+   0.6561282889636924
+  ],
+  "feh": [
+   -0.7522433193281322,
+   0.036551132397749
+  ],
+  "dm": [
+   13.389578316815845,
+   0.0467253233744558
+  ],
+  "ebv": [
+   0.0202255509277268,
+   0.0094356999199835
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "47 Tuc",
+  "feh_prior": "-0.77",
+  "model": "W v1.4",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_final_W14v7_refined",
+  "variant": "strict_D17",
+  "nsets": 687,
+  "age": [
+   11.87066511781206,
+   0.6112750989050708
+  ],
+  "feh": [
+   -0.7427194197928204,
+   0.0381354342727663
+  ],
+  "dm": [
+   13.383431687324952,
+   0.0490269357834812
+  ],
+  "ebv": [
+   0.0244861237175488,
+   0.0095034609590847
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "NGC 6362",
+  "feh_prior": "-1.08",
+  "model": "W v1.4",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC6362_refined",
+  "variant": "strict",
+  "nsets": 999,
+  "age": [
+   12.46962037043495,
+   1.309323632367316
+  ],
+  "feh": [
+   -1.0622731890641832,
+   0.0476675775471715
+  ],
+  "dm": [
+   14.640969881436597,
+   0.095947607479539
+  ],
+  "ebv": [
+   0.0712804931948141,
+   0.0141374693590133
+  ],
+  "in_age_table_py": true
+ },
+ {
+  "cluster": "M15",
+  "feh_prior": "-2.27",
+  "model": "Ying's isochrones, our pipeline",
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_tb/m15_final_yingiso_refined",
+  "variant": "strict",
+  "nsets": 500,
+  "age": [
+   12.573623501519451,
+   0.7784683704834523
+  ],
+  "feh": [
+   -2.2278769185158214,
+   0.0976649167546742
+  ],
+  "dm": [
+   15.47157649176788,
+   0.0793590753214286
+  ],
+  "ebv": [
+   0.0726313644225671,
+   0.0170936563030897
+  ],
+  "in_age_table_py": false
+ },
+ {
+  "cluster": "NGC 6791",
+  "model": "OG isochrones",
+  "nsets": 377,
+  "age": [
+   8.496,
+   0.62
+  ],
+  "mock": true,
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_6way_comparison.txt",
+  "variant": "strict",
+  "note": "fit of the DSEP 8.3 Gyr mock CMD (mock-recovery test), not of the real stars"
+ },
+ {
+  "cluster": "NGC 6791",
+  "model": "DSEP3 (dsepX_fixed), physics on",
+  "nsets": 390,
+  "age": [
+   8.534,
+   0.647
+  ],
+  "mock": true,
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_6way_comparison.txt",
+  "variant": "strict",
+  "note": "fit of the DSEP 8.3 Gyr mock CMD (mock-recovery test), not of the real stars"
+ },
+ {
+  "cluster": "NGC 6791",
+  "model": "W v1.4",
+  "nsets": 411,
+  "age": [
+   8.39,
+   0.668
+  ],
+  "mock": true,
+  "grid": "/dartfs-hpc/scratch/f007058/scmd_6way_comparison.txt",
+  "variant": "strict",
+  "note": "fit of the DSEP 8.3 Gyr mock CMD (mock-recovery test), not of the real stars"
+ }
+]

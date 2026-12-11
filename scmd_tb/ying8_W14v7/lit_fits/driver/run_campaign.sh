@@ -1,0 +1,363 @@
+#!/bin/bash
+# lit_fits campaign driver (2026-12-11). Logout-proof; start from this folder with
+#   setsid nohup krenew -K 30 -- bash run_campaign.sh > driver.out 2>&1 < /dev/null &
+# Two strands run in parallel:
+#  A. agents (headless `claude -p`, Opus 5.5; <= 2 at once counting the other drivers' agents; usage-limit waits):
+#     wait for lit_boxes/DRIVER_DONE -> STAT (xhigh) + WHY -> STATCHECK -> STATFIX (-> STATS_FINAL.json) -> WRITE1 (PDF v1).
+#  B. Slurm refits with the literature grids (make_lit_setups.py), one at a time, same pipeline as ../run_all2.sh
+#     (grid -> KS refinement -> bootstrap -> posteriors), with the CPU caps (240 physics + 32 free) counted over ALL the
+#     user's jobs: every array is submitted held with throttle 1 and a daemon releases it / raises ArrayTaskThrottle only
+#     to the free CPUs, and never while another job of the user on that account still has pending tasks.
+#     Grid and refinement workers are resubmitted until nothing is left (the 23 h worker limit).
+# Then posterior_lit.py / collect_results.py for everything, WRITE2 (final PDF), polaris push, DRIVER_DONE.
+# Progress: driver.log here. Stop: touch STOP (daemon) and kill the driver; scancel -u f007058 -n <job names l*>.
+set -u
+L=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits
+D=$L/driver
+E=$(dirname $L)
+B=/dartfs-hpc/scratch/f007058/scmd_tb
+K=$B/ks_refine
+GC=/dartfs-hpc/scratch/f007058/emul_W14/gc_v7
+PY=/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python
+CLI=$E/audit/driver/claude
+MODEL=claude-opus-5-5
+GMAX=2
+export SCMD_PYTHON=$PY HOME=/dartfs-hpc/scratch/f007058 OMP_NUM_THREADS=1
+declare -A CAP=([physics]=240 [free]=32)
+mkdir -p $D/logs $D/state $L/fits $L/writeup
+touch $D/active.txt
+cd /dartfs-hpc || exit 1
+echo $$ > $D/driver.pid
+
+log() { echo "$(date '+%F %T') $*" >> $D/driver.log; }
+ok() { $PY -I $D/helper.py check "$1" "$2"; }
+
+# ------------------------------------------------------------------ CPU caps
+cpu_state() {   # ACCOUNT JOBID -> "other_running_cpus other_pending_records my_running_tasks"
+    squeue -u f007058 -h -A $1 -o '%F %t %C' 2>/dev/null | awk -v j=$2 '
+        $1 == j { if ($2 == "R" || $2 == "CG") mr++; next }
+        $2 == "R" || $2 == "CG" { orun += $3 }
+        $2 == "PD" { opd++ }
+        END { printf "%d %d %d\n", orun + 0, opd + 0, mr + 0 }'
+}
+throttle_daemon() {
+    declare -A last
+    while [ ! -e $D/STOP ]; do
+        while read -r jid acct cpt ntask; do
+            [ -n "${jid:-}" ] || continue
+            squeue -h -j $jid -o %i 2>/dev/null | grep -q . || continue
+            read -r orun opd mr <<< "$(cpu_state $acct $jid)"
+            if [ $opd -gt 0 ]; then allowed=$mr; else allowed=$(( (${CAP[$acct]} - orun) / cpt )); fi
+            [ $allowed -gt $ntask ] && allowed=$ntask
+            if [ $allowed -lt 1 ]; then
+                scontrol hold $jid > /dev/null 2>&1
+            else
+                scontrol update JobId=$jid ArrayTaskThrottle=$allowed > /dev/null 2>&1
+                scontrol release $jid > /dev/null 2>&1
+            fi
+            if [ "${last[$jid]:-}" != "$allowed" ]; then
+                last[$jid]=$allowed
+                echo "$(date '+%F %T') throttle $jid ($acct): $allowed tasks (others: $orun CPUs running, $opd pending)" >> $D/throttle.log
+            fi
+        done < $D/active.txt
+        sleep 60
+    done
+}
+submit() {   # ACCOUNT NTASKS CPUS_PER_TASK sbatch-args... -> job id (held; the daemon releases it)
+    local acct=$1 n=$2 cpt=$3 j; shift 3
+    j=$(sbatch --parsable --hold --account=$acct --array=0-$((n - 1))%1 "$@") || return 1
+    echo "$j $acct $cpt $n" >> $D/active.txt
+    echo $j
+}
+jobs_named() { squeue -h -u f007058 -n $1 2>/dev/null | grep -q .; }
+run_small() {   # NAME COMMAND... : one 1-CPU job on free (capped), wait for it
+    local name=$1 j; shift
+    j=$(submit free 1 1 --job-name=$name --mem=16G --time=08:00:00 --output=$D/logs/${name}_%A_%a.out --wrap "$*")
+    log "  $name: job $j"
+    while jobs_named $name; do sleep 60; done
+}
+
+# ------------------------------------------------------------------ pipeline (as ../run_all2.sh)
+stall_wait() {   # job name, status function (prints "FINISHED" when nothing is left but failed units)
+    local name=$1 fn=$2 last="" t0 s
+    t0=$(date +%s)
+    while :; do
+        s=$($fn)
+        echo "$s" | grep -q FINISHED && break
+        jobs_named $name || break
+        if echo "$s" | grep -q "todo 0"; then
+            if [ "$s" != "$last" ]; then last=$s; t0=$(date +%s)
+            elif [ $(( $(date +%s) - t0 )) -gt 5400 ]; then log "  stalled 90 min ($s): cancelling $name"; scancel -n $name -u f007058; sleep 30; break; fi
+        fi
+        sleep 120
+    done
+}
+grid_status() {
+    (cd $O/code && $PY -m isochronetoolbox.scmd status --out $O --runs $O/runs.txt 2>/dev/null) | $PY -c "
+import ast, sys
+lines = sys.stdin.read().splitlines()
+d = ast.literal_eval(lines[0]); f = sum('FAILED' in l for l in lines[1:])
+print(f\"done {d['done']} claimed {d['claimed']} failed {f} todo {d['todo']}\" + (' FINISHED' if d['todo'] == 0 and d['claimed'] == f else ''))"
+}
+refine_status() {
+    $PY $K/refine.py $O status 2>/dev/null | tail -1 | $PY -c "
+import ast, sys
+d = ast.literal_eval(sys.stdin.read().strip())
+print(f\"done {d['done']} claimed {d['claimed']} failed {d.get('errors', 0)} todo {d['todo']}\" + (' FINISHED' if d['todo'] == 0 and d['claimed'] <= d.get('errors', 0) else ''))"
+}
+drop_unrefined() {   # as ../run_all2.sh
+    [ -f $O/runs_all.txt ] || cp $O/runs.txt $O/runs_all.txt
+    $PY - <<PYEOF >> $D/driver.log
+import glob, os
+O = "$O"
+runs = [int(x) for x in open(f"{O}/runs.txt").read().split()]
+bad = []
+for r in runs:
+    keys = {os.path.basename(d) for d in glob.glob(f"{O}/claims/{r}_*")}
+    keys |= {os.path.basename(f)[:-7] for f in glob.glob(f"{O}/units/{r}/*.ks.csv")}
+    if not keys or any(not os.path.exists(f"{O}/units/{r}/{k}.ks.csv") or not os.path.exists(f"{O}/refine/units/{r}/{k}.csv")
+                       for k in keys):
+        bad.append(r)
+open(f"{O}/runs.txt", "w").write("".join(f"{r}\\n" for r in runs if r not in bad))
+open(f"{O}/runs_dropped.txt", "a").write("".join(f"{r}\\n" for r in bad))
+print(f"  runs with a failed or unrefined unit dropped: {len(bad)} {bad}; runs left {len(runs) - len(bad)}")
+PYEOF
+}
+workers() {   # JOBNAME KIND(grid|refine): submit physics 240 + free 32 (held; capped by the daemon)
+    local n=$1 kind=$2 j1 j2
+    if [ $kind = grid ]; then
+        j1=$(cd $O/code && submit physics 240 1 --job-name=$n --output=$O/logs/%A_%a.out scripts/scmd_worker.sbatch $O $O/runs.txt --max-hours 23)
+        j2=$(cd $O/code && submit free 32 1 --job-name=$n --output=$O/logs/%A_%a.out scripts/scmd_worker.sbatch $O $O/runs.txt --max-hours 23)
+    else
+        j1=$(submit physics 240 1 --export=ALL --job-name=$n --output=$O/refine/logs/%A_%a.out $K/refine.sbatch $O $O/age_limits.json)
+        j2=$(submit free 32 1 --export=ALL --job-name=$n --output=$O/refine/logs/%A_%a.out $K/refine.sbatch $O $O/age_limits.json)
+    fi
+    log "  $kind jobs $j1 $j2"
+}
+
+fit_dir() {   # O CLUSTER FITNAME [VAR_TEMPLATE] : one fit, restartable (finished stages are skipped)
+    O=$1; local cl=$2 f=$3 var=${4:-} V=${1}_refined J round
+    J=l$(echo $f | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9' | cut -c1-9)
+    export TUC_AGE_LIMITS=$O/age_limits.json
+    mkdir -p $O/logs $O/refine/logs $O/refine/claims
+    [ -e $O/code ] || ln -s $B/m15_final_W14v7_1000/code $O/code
+    if [ -s $V/posterior_strict/posterior_summary.csv ]; then log "$f: posteriors exist, skipping the Slurm stages"; else
+    log "################ $f ($O)"
+    round=0
+    until grid_status | grep -q FINISHED; do
+        round=$((round + 1)); [ $round -gt 8 ] && { log "$f: grid unfinished after 8 rounds: $(grid_status)"; return 1; }
+        jobs_named ${J}_g || workers ${J}_g grid
+        stall_wait ${J}_g grid_status
+        sleep 60; jobs_named ${J}_g && { scancel -n ${J}_g -u f007058; sleep 30; }
+        grid_status | grep -q "todo 0" && break
+    done
+    log "$f: grid done: $(grid_status)"
+    (cd $O/code && $PY -m isochronetoolbox.scmd collect --out $O 2>&1 | grep -v Warn >> $D/driver.log)
+    if [ ! -s $O/combined_2d_ks_results_refined.csv ]; then
+        round=0
+        until refine_status | grep -q FINISHED; do
+            round=$((round + 1)); [ $round -gt 8 ] && { log "$f: refinement unfinished after 8 rounds: $(refine_status)"; return 1; }
+            jobs_named ${J}_r || workers ${J}_r refine
+            stall_wait ${J}_r refine_status
+            sleep 30; jobs_named ${J}_r && { scancel -n ${J}_r -u f007058; sleep 30; }
+            refine_status | grep -q "todo 0" && break
+        done
+        log "$f: refinement done: $(refine_status)"
+        drop_unrefined
+        $PY $K/refine.py $O merge >> $D/driver.log 2>&1 || { log "$f: merge failed"; return 1; }
+    fi
+    mkdir -p $V/logs $V/analysis
+    cp $O/setup.json $O/runs.txt $O/age_limits.json $V/
+    $PY -c "import json; s = json.load(open('$V/setup.json')); s.update(json.load(open('$O/refine/setup_override.json'))); json.dump(s, open('$V/setup.json', 'w'), indent=1)"
+    [ -e $V/code ] || ln -s $B/m15_final_W14v7_1000/code $V/code
+    [ -s $V/combined_2d_ks_results.csv ] || cp $O/combined_2d_ks_results_refined.csv $V/combined_2d_ks_results.csv
+    if [ ! -s $V/bootstrap_2d_ks_results.csv ]; then
+        local CELL j1 j2
+        CELL=$($PY - <<PYEOF
+import json, pandas as pd
+lim = {int(k): v for k, v in json.load(open("$O/age_limits.json")).items()}
+g = pd.read_csv("$V/combined_2d_ks_results.csv", usecols=["simulation_id", "age_gyr", "distance_modulus", "extinction_ebv", "ks_statistic"])
+g = g[g.age_gyr < g.simulation_id.map(lim) - 1e-6]
+r = g.loc[g.ks_statistic.idxmin()]
+print(f"{int(r.simulation_id)}:{r.age_gyr:.4f}:{r.distance_modulus:.4f}:{r.extinction_ebv:.4f}")
+PYEOF
+)
+        log "$f: bootstrap at $CELL"
+        j1=$(cd $O/code && submit physics 240 1 --export=ALL --time=03:00:00 --job-name=${J}_b --output=$V/logs/boot_%A_%a.out scripts/scmd_bootstrap.sbatch $V --cell $CELL --n 10000 --ntasks 272 --task-offset 0 --fresh-reference)
+        j2=$(cd $O/code && submit free 32 1 --export=ALL --time=03:00:00 --job-name=${J}_b --output=$V/logs/boot_%A_%a.out scripts/scmd_bootstrap.sbatch $V --cell $CELL --n 10000 --ntasks 272 --task-offset 240 --fresh-reference)
+        log "  bootstrap jobs $j1 $j2"
+        until [ "$(ls $V/bootstrap/part_*.csv 2>/dev/null | wc -l)" -ge 272 ]; do jobs_named ${J}_b || break; sleep 60; done
+        sleep 30; scancel -n ${J}_b -u f007058 2>/dev/null
+        log "$f: bootstrap parts $(ls $V/bootstrap/part_*.csv 2>/dev/null | wc -l)"
+        (cd $O/code && $PY -m isochronetoolbox.scmd bootstrap-collect --out $V 2>&1 | grep -v Warn >> $D/driver.log)
+    fi
+    LIT_VAR=${var:-} ; [ -n "$var" ] && export LIT_VAR || unset LIT_VAR
+    $PY $L/lit_statistics.py $V $cl 2>&1 | grep -v Warn > $V/statistics.txt
+    unset LIT_VAR
+    $PY $E/ying8_best3_and_null.py $V $cl "$f (lit_fits)" > /dev/null 2>&1
+    $PY $B/refined_plots.py $V $O/age_limits.json "$f (lit_fits)" > /dev/null 2>&1
+    log "$f: $(grep -m1 -A0 'strict' $V/statistics.txt | head -1)"
+    awk -F, '$1=="age" {printf "strict age %.2f +- %.2f (runs %s)\n", $2, $7, $9}' $V/posterior_strict/posterior_summary.csv >> $D/driver.log
+    fi
+    post_lit $V $f "$var"
+}
+post_lit() {   # V FIT [VAR]: literature-prior posterior and the results table, once the statistics are final
+    [ -s $L/STATS_FINAL.json ] && [ -s $L/posterior_lit.py ] || return 0
+    local pf=$2; case $pf in mock_*) pf=NGC4147_W ;; esac          # mocks use NGC 4147's literature prior
+    $PY $L/posterior_lit.py $1 $pf ${3:+--var $3} >> $D/logs/posterior_lit.log 2>&1 && log "$2: posterior_lit done" \
+        || log "$2: posterior_lit FAILED (see logs/posterior_lit.log)"
+    $PY $L/collect_results.py >> $D/logs/collect_results.log 2>&1 || log "collect_results FAILED"
+}
+
+# ------------------------------------------------------------------ prerequisites of some refits
+prep_yingiso() {   # CLUSTER: his Zenodo isochrones in our format (tests/convert_ying_iso.py), as NGC4147_yingiso
+    local c=$1
+    [ -s $L/fits/${c}_yingiso.runs ] && return 0
+    log "$c: converting Ying's isochrones"
+    run_small lconv$c "$PY $E/tests/convert_ying_iso.py $c $E/fits/$c/runs_all.txt"
+    for r in $(cat $E/fits/$c/runs_all.txt); do [ -s $E/iso_ying/$c/$r/ying_cmd.$r ] && echo $r; done > $L/fits/${c}_yingiso.runs.tmp
+    if [ -s $E/iso_ying/$c/age_limits_ying.json ] && [ -s $L/fits/${c}_yingiso.runs.tmp ]; then
+        mv $L/fits/${c}_yingiso.runs.tmp $L/fits/${c}_yingiso.runs; log "$c: $(wc -l < $L/fits/${c}_yingiso.runs) Ying-iso runs"
+    else log "$c: conversion FAILED (see logs/lconv${c}_*.out)"; return 1; fi
+}
+prep_m55a() {   # W isochrones of the alpha-corrected M55 sets, completeness check (one retry), age limits
+    [ -s $L/fits/M55A_W.runs ] && [ -s $L/fits/M55A_W.age_limits.json ] && return 0
+    local try n j1 j2
+    for try in 1 2 3; do
+        if [ $try -eq 1 ] && [ ! -d $GC/iso_m55aw1000 ]; then (cd $GC && $PY check_iso.py m55aw1000 > /dev/null 2>&1)
+        else run_small lm55achk "cd $GC && $PY check_iso.py m55aw1000"; fi      # reads ~130 GB: not on the login node
+        n=$(cat $GC/incomplete_m55aw1000.txt 2>/dev/null | wc -l)
+        [ -s $GC/complete_m55aw1000.txt ] && [ $n -eq 0 ] && break
+        [ $try -eq 3 ] && break
+        cp $GC/incomplete_m55aw1000.txt $GC/retry_m55aw1000.txt
+        log "M55A: generating W isochrones for $n runs (round $try)"
+        j1=$(submit physics 60 4 --export=ALL,NT=68,OFFSET=0,RUNLIST=$GC/retry_m55aw1000.txt --output=$GC/logs/gen_m55a_%A_%a.out $D/gen_m55a.batch)
+        j2=$(submit free 8 4 --export=ALL,NT=68,OFFSET=60,RUNLIST=$GC/retry_m55aw1000.txt --output=$GC/logs/gen_m55a_%A_%a.out $D/gen_m55a.batch)
+        log "  generation jobs $j1 $j2"
+        while jobs_named lm55a_gen; do sleep 120; done
+    done
+    run_small lm55achk "cd $GC && $PY check_iso.py m55aw1000"
+    [ -s $GC/complete_m55aw1000.txt ] || { log "M55A: no complete isochrones"; return 1; }
+    cp $GC/complete_m55aw1000.txt $L/fits/M55A_W.runs
+    log "M55A: $(wc -l < $L/fits/M55A_W.runs) complete runs ($(cat $GC/incomplete_m55aw1000.txt | wc -l) incomplete); age limits"
+    run_small lm55alim "$PY $GC/age_limits_W.py '$GC/iso_m55aw1000/{run}/isos/isochrones_example.txt' $L/fits/M55A_W.runs $L/fits/M55A_W.age_limits.json 17.0 8.0"
+    [ -s $L/fits/M55A_W.age_limits.json ] || { log "M55A: age limits FAILED"; return 1; }
+}
+
+refit() {   # FIT
+    local f=$1 cl=${1%%_*}
+    [ $cl = M55A ] && cl=M55
+    case $f in
+        M30_yingiso|M55_yingiso) prep_yingiso $cl || return 1 ;;
+        M55A_W) prep_m55a || return 1 ;;
+    esac
+    $PY $L/make_lit_setups.py $f >> $D/driver.log 2>&1 || { log "$f: setup FAILED"; return 1; }
+    if [ $f = M55A_W ]; then fit_dir $L/fits/$f $cl $f "$GC/m55a_1000/var/varfeh-190.{run}"; else fit_dir $L/fits/$f $cl $f; fi
+}
+mocks() {   # statistics injection-recovery mocks prepared by the STAT agent (lit_fits/mock/<name>/READY)
+    local m
+    for m in $L/mock/*/READY; do
+        [ -e "$m" ] || continue
+        m=$(dirname $m)
+        [ -s $m/refine/setup_override.json ] || { mkdir -p $m/refine; cp $L/fits/NGC4147_W/refine/setup_override.json $m/refine/; }
+        fit_dir $m NGC4147 mock_$(basename $m) || continue
+        [ -s $L/mock_check.py ] && $PY $L/mock_check.py ${m}_refined >> $D/driver.log 2>&1
+    done
+}
+
+# ------------------------------------------------------------------ agents (as ../../lit_boxes/driver/run_lit.sh)
+nrunning() { pgrep -fc "ying8_W14v7/audit/driver/claude -p"; }
+wait_for_reset() {
+    local when target now
+    when=$(grep -ohE "resets [^(\"]*" "$@" 2>/dev/null | tail -1 | sed 's/^resets //; s/[[:space:]·]*$//')
+    now=$(date +%s); target=$(date -d "$when" +%s 2>/dev/null || echo "")
+    [ -z "$target" ] && target=$((now + 1800))
+    [ "$target" -le "$now" ] && target=$((target + 86400))
+    [ $((target - now)) -gt 90000 ] && target=$((now + 1800))
+    target=$((target + 240))
+    log "usage limit ('$when'): waiting until $(date -d @$target '+%F %T')"
+    while [ "$(date +%s)" -lt "$target" ]; do krenew -H 300 2>/dev/null; sleep 60; done
+}
+run_agent() {   # name done_file done_key effort
+    local name=$1 df=$2 key=$3 effort=$4 pf=$D/prompts/$1.txt
+    local sf=$D/state/$name.sid lf=$D/logs/$name fails=0 n=0 o e rc
+    while true; do
+        if ok "$df" "$key"; then log "$name: done"; return 0; fi
+        krenew -H 300 2>/dev/null
+        n=$((n + 1)); o=$lf.$n.json; e=$lf.$n.err
+        if [ -s "$sf" ]; then
+            log "$name: resuming (run $n)"
+            $CLI -p "You were interrupted (usage limit, error or early stop) before finishing. Continue your task from where you stopped: re-read your report file and work files, finish the remaining items, and write the required output files exactly as instructed in your first message." \
+                --resume "$(cat $sf)" --model $MODEL --effort $effort --permission-mode auto --permission-prompts none \
+                --output-format json > $o 2> $e < /dev/null
+        else
+            uuidgen > $sf
+            log "$name: starting (session $(cat $sf), effort $effort)"
+            $CLI -p "$(cat $pf)" --session-id "$(cat $sf)" --model $MODEL --effort $effort --permission-mode auto \
+                --permission-prompts none --output-format json > $o 2> $e < /dev/null
+        fi
+        rc=$?
+        if ok "$df" "$key"; then log "$name: done (run $n)"; return 0; fi
+        if grep -qiE "hit your [^\"]*limit|usage limit|limit reached|resets [0-9]" $o $e 2>/dev/null; then wait_for_reset $o $e; continue; fi
+        fails=$((fails + 1))
+        log "$name: run $n ended without its output (exit $rc, fail $fails): $(head -c 300 $e | tr '\n' ' ') $(tail -c 300 $o | tr '\n' ' ')"
+        [ $fails -ge 5 ] && { log "$name: GAVE UP after $fails failures"; return 1; }
+        sleep 300
+    done
+}
+pool() {   # items "name|done_file|done_key|effort", <= 2 at once and <= GMAX agents over all drivers
+    local it name df key effort
+    for it in "$@"; do
+        while [ "$(jobs -rp | wc -l)" -ge 2 ] || [ "$(nrunning)" -ge $GMAX ]; do sleep 60; done
+        IFS='|' read -r name df key effort <<< "$it"
+        run_agent "$name" "$df" "$key" "$effort" &
+        sleep 60
+    done
+    wait
+}
+push() { /dartfs-hpc/rc/lab/C/ChaboyerB/george/polaris/push_code.sh "$1" >> $D/driver.log 2>&1 || log "polaris push failed"; }
+agents() {
+    $PY $D/make_prompts.py > /dev/null
+    local t=0
+    until [ -e $E/lit_boxes/DRIVER_DONE ] || [ $t -ge 240 ]; do sleep 60; t=$((t + 1)); done
+    log "agents: lit_boxes $( [ -e $E/lit_boxes/DRIVER_DONE ] && echo finished || echo 'NOT finished (going on)')"
+    pool "STAT|$L/STATS.md|-|xhigh" "WHY|$L/WHY.md|-|high"
+    pool "STATCHECK|$L/STATCHECK.md|-|high"
+    pool "STATFIX|$L/STATS_FINAL.json|ok|high"
+    # refits that finished before the statistics were final
+    for v in $L/fits/*_refined; do
+        [ -s $v/posterior_strict/posterior_summary.csv ] || continue
+        f=$(basename $v _refined)
+        if [ $f = M55A_W ]; then post_lit $v $f "$GC/m55a_1000/var/varfeh-190.{run}"; else post_lit $v $f; fi
+    done
+    [ -s $L/STATS_FINAL.json ] && $PY $L/collect_results.py >> $D/logs/collect_results.log 2>&1
+    pool "WRITE1|$L/writeup/v1_done.json|pdf|high"
+    push "ying8_W14v7 lit_fits: statistics (posterior_lit), M30/M55/M15-W diagnosis, LaTeX summary v1"
+}
+
+# ------------------------------------------------------------------ main
+log "=== campaign start (pid $$)"
+throttle_daemon &
+DAEMON=$!
+agents &
+AGENTS=$!
+until [ -e $E/lit_boxes/DRIVER_DONE ]; do sleep 120; done     # final boxes (after the critic's fixes) before any setup
+log "lit_boxes finished: building refits"
+refit NGC4147_W || log "NGC4147_W FAILED"
+until [ -e $L/STATS_FINAL.json ] || ! kill -0 $AGENTS 2>/dev/null; do sleep 300; done   # mocks are prepared by STAT/STATFIX
+mocks
+for f in NGC4147_yingiso M30_yingiso M55_yingiso NGC5053_W NGC5466_W M55A_W M30_W M55_W; do
+    refit $f || log "$f FAILED"
+done
+log "=== refits finished"
+wait $AGENTS
+for v in $L/fits/*_refined; do
+    f=$(basename $v _refined)
+    if [ $f = M55A_W ]; then post_lit $v $f "$GC/m55a_1000/var/varfeh-190.{run}"; else post_lit $v $f; fi
+done
+(cd $D && pool "WRITE2|$L/writeup/final_done.json|pdf|high")
+push "ying8_W14v7 lit_fits: literature-prior refits, final LaTeX summary"
+touch $D/STOP
+kill $DAEMON 2>/dev/null
+date '+%F %T' > $L/DRIVER_DONE
+log "=== ALL DONE: $L/writeup/summary.pdf"

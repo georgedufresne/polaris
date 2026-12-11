@@ -1,0 +1,494 @@
+{
+ "coefficients": {
+  "acs": {
+   "A606_per_EBV": 2.84,
+   "A606_sd": 0.12,
+   "A814_per_EBV": 1.78,
+   "E68_per_EBV": 1.06,
+   "E68_sd": 0.04,
+   "R_A606_over_E68": 2.68,
+   "R_sd": 0.1,
+   "E68_per_EVI": 0.79,
+   "E68_per_EVI_sd": 0.025,
+   "E68_per_EBV_SFD": 0.92,
+   "E68_per_EBV_SFD_sd": 0.05,
+   "A606_per_EBV_SFD": 2.44,
+   "A606_per_EBV_SFD_sd": 0.14,
+   "E68_per_EBV_Harris": 1.07,
+   "E68_per_EBV_Harris_sd": 0.05,
+   "E68_per_EBV_giant_or_spectroscopic": 1.14,
+   "mu606_minus_mMV_per_EBV": -0.28,
+   "mu606_minus_mMV_sd": 0.03,
+   "sfd_to_true_EBV": 0.86,
+   "sfd_to_true_EBV_sd": 0.05,
+   "sfd_to_F99_nominal_EBV_table6": 0.88,
+   "notes": "ACS/WFC F606W/F814W at GC turnoff/SGB (Teff 5000-7000 K, log g 3.5-4.5, [Fe/H] -2.5..-0.5), baseline Fitzpatrick 1999 R_V 3.1 (SF11 preference), sd includes R_V 2.9-3.3, CCM89/O94 alternatives, Teff/[Fe/H]/non-linearity (each <=1.5 %). E_PER_EBV is for a Johnson E(B-V) (measured B-V excess or a law-nominal value); use 1.14 for RGB/spectroscopic E(B-V). R is scale-free: mu0 = mu606 - R*E68. Law-conditional R: F99 2.66, CCM89 2.84 (MIST, audit 2.815), O94/CV14 2.90-2.91. Non-linearity E 0.01->0.20: A606/E -0.5 %, E68/E -1 %, R +0.7 %. Own synthetic photometry validated vs MIST (<=0.7 %), CV14 (<=0.3 %), CV18 (<=0.4 %) and SF11 Table 6 band ratios."
+  },
+  "gaia_ngc6791": {
+   "A_G": 2.65,
+   "A_BP": 3.29,
+   "A_RP": 2.0,
+   "E_BPRP_per_EBV": 1.3,
+   "sd": 0.04,
+   "A_G_sd": 0.08,
+   "A_BP_sd": 0.06,
+   "A_RP_sd": 0.06,
+   "scale": "per nominal E(B-V); TO 5750 K, [Fe/H] +0.3",
+   "E_BPRP_per_own_TO_EBV": 1.43,
+   "A_G_per_own_TO_EBV": 2.9,
+   "R_G_A_G_over_E_BPRP": 2.06,
+   "R_G_sd": 0.03,
+   "F99_alternative": {
+    "A_G": 2.54,
+    "A_BP": 3.22,
+    "A_RP": 1.87,
+    "E_BPRP": 1.355,
+    "R_G": 1.874
+   },
+   "code_values": {
+    "A_G": 2.74,
+    "A_BP": 3.374,
+    "A_RP": 2.035,
+    "E_BPRP": 1.339,
+    "implicit_R_G": 2.046
+   },
+   "code_values_source": "Casagrande & VandenBerg 2018 (arXiv:1806.01953), Table tab:tabler, mean <R_zeta> for Gaia DR2 G, BP, RP: 2.740 / 3.374 / 2.035 exactly; per nominal E(B-V), averaged over 5250-7000 K, log g 4.1, [Fe/H] -2.0..+0.25. Not 'Gaia Collaboration 2018' (Babusiaux+2018 gives A_G 2.53-2.57, E(BP-RP) 1.43-1.46) and not Gaia DR3. CV18's own Teff fit at the NGC 6791 TO gives A_G 2.67-2.72, E(BP-RP) 1.28-1.31. Code E axis = E(BP-RP)/1.339 = 1.04 x nominal E(B-V) = 0.93 x TO-own E(B-V)."
+  }
+ },
+ "tables": [
+  {
+   "name": "acs_law_rv_TO",
+   "desc": "own synphot, TO 5750-6500 K log g 4.0 [Fe/H] -2..-0.5, E_nom 0.10, means",
+   "columns": [
+    "law",
+    "R_V",
+    "A606/E",
+    "A814/E",
+    "E68/E",
+    "R",
+    "E_own/E",
+    "E68/E(V-I)",
+    "E68/E_own",
+    "A606/E_own"
+   ],
+   "rows": [
+    [
+     "CCM89",
+     2.9,
+     2.689,
+     1.711,
+     0.978,
+     2.75,
+     0.96,
+     0.799,
+     1.018,
+     2.801
+    ],
+    [
+     "CCM89",
+     3.1,
+     2.88,
+     1.866,
+     1.014,
+     2.84,
+     0.961,
+     0.801,
+     1.055,
+     2.997
+    ],
+    [
+     "CCM89",
+     3.3,
+     3.071,
+     2.021,
+     1.05,
+     2.924,
+     0.962,
+     0.802,
+     1.092,
+     3.194
+    ],
+    [
+     "O94",
+     2.9,
+     2.687,
+     1.735,
+     0.953,
+     2.821,
+     0.93,
+     0.793,
+     1.025,
+     2.89
+    ],
+    [
+     "O94",
+     3.1,
+     2.878,
+     1.888,
+     0.99,
+     2.907,
+     0.932,
+     0.794,
+     1.063,
+     3.089
+    ],
+    [
+     "O94",
+     3.3,
+     3.069,
+     2.041,
+     1.028,
+     2.986,
+     0.934,
+     0.796,
+     1.101,
+     3.286
+    ],
+    [
+     "F99",
+     2.9,
+     2.574,
+     1.587,
+     0.987,
+     2.608,
+     0.966,
+     0.77,
+     1.021,
+     2.664
+    ],
+    [
+     "F99",
+     3.1,
+     2.769,
+     1.728,
+     1.041,
+     2.661,
+     0.966,
+     0.777,
+     1.077,
+     2.865
+    ],
+    [
+     "F99",
+     3.3,
+     2.964,
+     1.869,
+     1.095,
+     2.708,
+     0.967,
+     0.782,
+     1.132,
+     3.067
+    ]
+   ]
+  },
+  {
+   "name": "acs_published",
+   "columns": [
+    "source",
+    "law",
+    "E scale",
+    "A606/E",
+    "A814/E",
+    "E68/E",
+    "R"
+   ],
+   "rows": [
+    [
+     "CV14 Table fit 6000 K [Fe/H] -1.5",
+     "O94",
+     "nominal",
+     2.875,
+     1.883,
+     0.991,
+     2.9
+    ],
+    [
+     "CV14 <R>",
+     "O94",
+     "nominal",
+     2.876,
+     1.884,
+     0.992,
+     2.899
+    ],
+    [
+     "MIST BC (A3), 6000-6500 K",
+     "CCM89",
+     "Av/3.1",
+     2.885,
+     1.861,
+     1.025,
+     2.815
+    ],
+    [
+     "Sirianni+05 Table 14 G2V",
+     "CCM89",
+     "A(V)/3.1",
+     2.809,
+     1.825,
+     0.984,
+     2.855
+    ],
+    [
+     "Sirianni+05 Table 14 O5",
+     "CCM89",
+     "A(V)/3.1",
+     2.936,
+     1.864,
+     1.072,
+     2.739
+    ],
+    [
+     "SF11 Table 6 (7000 K)",
+     "F99",
+     "E_SFD",
+     2.471,
+     1.526,
+     0.945,
+     2.615
+    ],
+    [
+     "own, SF11 normalisation, TO",
+     "F99",
+     "E_SFD",
+     2.44,
+     1.52,
+     0.916,
+     2.66
+    ]
+   ]
+  },
+  {
+   "name": "acs_teff_F99",
+   "desc": "F99 R_V 3.1 [Fe/H] -1.5 log g 4.0 E 0.10",
+   "columns": [
+    "Teff",
+    "A606/E",
+    "E68/E",
+    "R",
+    "E68/E_own"
+   ],
+   "rows": [
+    [
+     5000,
+     2.725,
+     1.007,
+     2.705,
+     1.075
+    ],
+    [
+     5500,
+     2.747,
+     1.024,
+     2.682,
+     1.073
+    ],
+    [
+     6000,
+     2.765,
+     1.038,
+     2.663,
+     1.072
+    ],
+    [
+     6500,
+     2.782,
+     1.051,
+     2.647,
+     1.078
+    ],
+    [
+     7000,
+     2.798,
+     1.064,
+     2.631,
+     1.088
+    ]
+   ]
+  },
+  {
+   "name": "acs_nonlinearity",
+   "desc": "6250 K log g 4 [Fe/H] -1.5, R_V 3.1",
+   "columns": [
+    "law",
+    "E",
+    "A606/E",
+    "E68/E",
+    "R"
+   ],
+   "rows": [
+    [
+     "CCM89",
+     0.01,
+     2.89,
+     1.02,
+     2.833
+    ],
+    [
+     "CCM89",
+     0.2,
+     2.877,
+     1.014,
+     2.839
+    ],
+    [
+     "CCM89",
+     0.5,
+     2.857,
+     1.003,
+     2.847
+    ],
+    [
+     "F99",
+     0.01,
+     2.782,
+     1.051,
+     2.647
+    ],
+    [
+     "F99",
+     0.2,
+     2.764,
+     1.038,
+     2.664
+    ],
+    [
+     "F99",
+     0.5,
+     2.736,
+     1.017,
+     2.69
+    ]
+   ]
+  },
+  {
+   "name": "gaia_ngc6791",
+   "desc": "TO, [Fe/H] +0.3",
+   "columns": [
+    "source",
+    "Teff",
+    "A_G/E",
+    "A_BP/E",
+    "A_RP/E",
+    "E(BP-RP)/E",
+    "E scale"
+   ],
+   "rows": [
+    [
+     "own CCM89 DR2",
+     5750,
+     2.654,
+     3.299,
+     2.012,
+     1.287,
+     "nominal"
+    ],
+    [
+     "own O94 DR2",
+     5750,
+     2.659,
+     3.296,
+     2.024,
+     1.272,
+     "nominal"
+    ],
+    [
+     "own F99 DR2",
+     5750,
+     2.539,
+     3.221,
+     1.866,
+     1.355,
+     "nominal"
+    ],
+    [
+     "own F99 EDR3",
+     5750,
+     2.542,
+     3.202,
+     1.853,
+     1.349,
+     "nominal"
+    ],
+    [
+     "own CCM89 EDR3",
+     5750,
+     2.659,
+     3.283,
+     1.998,
+     1.285,
+     "nominal"
+    ],
+    [
+     "CV18 fit",
+     5800,
+     2.694,
+     3.328,
+     2.032,
+     1.296,
+     "nominal"
+    ],
+    [
+     "CV18 mean <R> (code)",
+     "5250-7000",
+     2.74,
+     3.374,
+     2.035,
+     1.339,
+     "nominal"
+    ],
+    [
+     "Babusiaux+18 FM07 (BP-RP)0 0.8",
+     "",
+     2.571,
+     3.288,
+     1.832,
+     1.456,
+     "A0/3.1"
+    ],
+    [
+     "Gaia EDR3 law F19 MS",
+     5750,
+     2.672,
+     3.299,
+     2.002,
+     1.297,
+     "A0/3.1"
+    ],
+    [
+     "own CCM89 DR2 per own E",
+     5750,
+     2.912,
+     null,
+     null,
+     1.412,
+     "own TO"
+    ],
+    [
+     "own F99 DR2 per own E",
+     5750,
+     2.737,
+     null,
+     null,
+     1.46,
+     "own TO"
+    ]
+   ]
+  }
+ ],
+ "sources": {
+  "CV14": "Casagrande & VandenBerg 2014, MNRAS 444, 392, arXiv:1407.6095: Table tab:tabler (ACS F606W <R> 2.876, a0..a3 2.5200/0.8308/-0.4074/-0.0018; F814W 1.884, 1.7763/0.2522/-0.1227); O94 law, nominal E(B-V); read in arXiv LaTeX and PDF",
+  "CV18": "Casagrande & VandenBerg 2018, MNRAS Letters (journal ref MNRAS 479, L102 from memory, unverified), arXiv:1806.01953: Table tab:tabler Gaia DR2 <R> G 2.740, BP 3.374, RP 2.035 and fits; read in arXiv LaTeX and PDF",
+  "Sirianni05": "Sirianni et al. 2005, PASP 117, 1049: Table 14 WFC A(P)/E(B-V), CCM89 R_V 3.1; read in LaTeX (audit download)",
+  "SF11": "Schlafly & Finkbeiner 2011, ApJ 737, 103, arXiv:1012.4804: Table 6 (F99, N=0.78, 7000 K) ACS F606W 2.471, F814W 1.526, Landolt B 3.626 V 2.742 I 1.505; 0.86 recalibration (abstract, l.52); normalisation variation l.284/404/408/443; read in LaTeX (audit download)",
+  "Babusiaux18": "Gaia Collaboration, Babusiaux et al. 2018, A&A 616, A10, arXiv:1804.09378: Table tab:extcoefs, Eq. extcoefs, FM07 law, A0 = 3.1 E(B-V); read in LaTeX",
+  "GaiaEDR3law": "ESA Gaia (E)DR3 extinction law page https://www.cosmos.esa.int/web/gaia/edr3-extinction-law and Fitz19_EDR3_extinctionlawcoefficients.zip (MainSequence, HRDTop csv); F19 law, Riello+2021 passbands, solar metallicity; read 2026-12-10",
+  "Riello21": "Riello et al. 2021, A&A 649, A3, arXiv:2012.01916: no extinction coefficients in the paper (searched LaTeX and PDF); passbands used via SVO GAIA3 curves",
+  "MIST": "MIST BC tables /dartfs-hpc/scratch/f007058/mist_bc (CCM89 R_V 3.1), audit script A3_scripts/mist_ext_ratios.py and output A3_distance_reddening_data/mist_ext_ratios.txt (Gaia columns there are per own E(B-V))",
+  "own": "lit_boxes/L0_scripts/synphot_ext.py, validate.py, run_grid.py, analyze_grid.py, gaia_6791.py (outputs *.out, grid_ext.csv): Castelli & Kurucz ATLAS9 ODFNEW fluxes x SVO filter curves (ACS/WFC F606W/F814W, Bessell 1990 B/V/I, Gaia DR2 revised, EDR3) x CCM89/O94/F99 implemented from the formulae",
+  "Harris2010": "Harris 2010 arXiv:1012.3224 / mwgc.dat column (4) 'Foreground reddening': method not described in the 2010 text; Harris 1996 AJ 112, 1487 not read (unverified)",
+  "unverified": "Schlafly et al. 2014/2016, Casagrande et al. 2019, Fitzpatrick et al. 2019 curve itself (used only through the ESA coefficients), Harris 1996 text"
+ },
+ "recommendation": "ACS: use R = A606/E68 = 2.68 +- 0.10 (F99 R_V 3.1; CCM89 2.84, O94 2.91 as alternatives) so mu0 = mu606 - 2.68 E68. Convert literature reddening to E68 as 1.06 +- 0.04 x Johnson E(B-V) (1.07 +- 0.05 x Harris; 1.14 x RGB/spectroscopic), 0.92 +- 0.05 x SFD map value (= 0.86-0.88 recalibration x F99 1.04), 0.79 +- 0.025 x genuine E(V-I); mu606 = mu0 + 2.68 E68 = mu0 + 2.84 E(B-V), or (m-M)_V - 0.28 E(B-V). The audit's conversion (A606 2.885, E68 1.025, R 2.815) changes box centres by <= 0.005 mag and implied mu0 by <= 0.016 mag (M55): the coefficients are not what limits the boxes; the literature E(B-V) and its scale (+-0.02 in E68 = +-0.054 mag in mu606) are. Gaia NGC 6791 TO per nominal E(B-V): A_G 2.65 +- 0.08, A_BP 3.29 +- 0.06, A_RP 2.00 +- 0.06, E(BP-RP) 1.30 +- 0.04 (F99: 2.54/3.22/1.87/1.355); the code's 2.740/3.374/2.035 are CV18's mean <R> (not TO-specific); its R_G 2.046 is fine but its fitted E = E(BP-RP)/1.339 is 1.04 x nominal or 0.93 x the TO stars' own E(B-V); A3 F10's '1.40-1.42 vs 1.339' compared own- with nominal-E(B-V) scales."
+}

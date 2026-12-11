@@ -86,14 +86,11 @@ LAWS = {"CCM89": lambda l, r: k_ccm(l, r, "ccm"), "O94": lambda l, r: k_ccm(l, r
 def read_atlas9(path):
     lam, hnu = [], []
     for line in open(path):
-        if line.startswith("FLUX"):
-            p = line.split()
-            lam.append(float(p[2]) * 10.0)          # nm -> A
-            v = p[4]                                   # H_nu (Eddington flux per Hz)
-            if "E" not in v and "-" in v[1:]:
-                i = v.rindex("-")
-                v = v[:i] + "e" + v[i:]
-            hnu.append(float(v))
+        p = line.split()
+        if line.startswith("FLUX") and len(p) >= 6:
+            fix = lambda v: float(v if ("E" in v or "-" not in v[1:]) else v[:v.rindex("-")] + "e" + v[v.rindex("-"):])
+            lam.append(2.99792458e18 / fix(p[-4]))       # from frequency (Hz) -> A
+            hnu.append(fix(p[-3]))                       # H_nu (Eddington flux per Hz)
     lam = np.array(lam)
     hnu = np.array(hnu)
     flam = hnu * 2.998e18 / lam ** 2               # shape only
@@ -109,9 +106,11 @@ def read_filter(name):
 FILTERS = {  # name: (svo file, photon?)
     "F606W": ("HST_ACS_WFC.F606W", True), "F814W": ("HST_ACS_WFC.F814W", True),
     "B": ("Generic_Bessell.B", False), "V": ("Generic_Bessell.V", False), "I": ("Generic_Bessell.I", False),
-    "G2": ("GAIA_GAIA2r.G", True), "BP2": ("GAIA_GAIA2r.Gbp", True), "RP2": ("GAIA_GAIA2r.Grp", True),
-    "G2e": ("GAIA_GAIA2r.G", False), "BP2e": ("GAIA_GAIA2r.Gbp", False), "RP2e": ("GAIA_GAIA2r.Grp", False),
-    "G2p": ("GAIA_GAIA2.G", True), "BP2p": ("GAIA_GAIA2.Gbp", True), "RP2p": ("GAIA_GAIA2.Grp", True),
+    # Gaia DR2 curves: SVO flags them DetectorType 0 (energy), i.e. integrate int F T dlam; this reproduces CV18 and the
+    # photon-type EDR3 curves (validate.out). The *ph variants (lam-weighted) are the wrong-weighting test only.
+    "G2": ("GAIA_GAIA2r.G", False), "BP2": ("GAIA_GAIA2r.Gbp", False), "RP2": ("GAIA_GAIA2r.Grp", False),
+    "G2ph": ("GAIA_GAIA2r.G", True), "BP2ph": ("GAIA_GAIA2r.Gbp", True), "RP2ph": ("GAIA_GAIA2r.Grp", True),
+    "G2p": ("GAIA_GAIA2.G", False), "BP2p": ("GAIA_GAIA2.Gbp", False), "RP2p": ("GAIA_GAIA2.Grp", False),
     "G3": ("GAIA_GAIA3.G", True), "BP3": ("GAIA_GAIA3.Gbp", True), "RP3": ("GAIA_GAIA3.Grp", True),
 }
 

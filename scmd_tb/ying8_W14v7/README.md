@@ -206,3 +206,7 @@ Observations only, for the W fit and the Ying-isochrone fit in our pipeline (sam
 - `lit_boxes/`: literature research for new distance/reddening boxes (isochrone-independent distances, reddenings,
   conversion to mu606/E68), previews with the existing grids, and a literature-age table in the style of
   `age_table.png` (`lit_boxes/README.md`; start with `lit_boxes/REPORT.md` when done).
+- `lit_fits/`: literature-prior refits on Slurm (new grids = production grid U +-4 sigma literature box), the statistics
+  of the reported posterior (STATS.md, posterior_lit.py, injection-recovery mocks), the M30/M55/M15-W diagnosis (WHY.md),
+  M55 with the corrected [alpha/Fe] prior, and the LaTeX summary (`lit_fits/writeup/summary_v1.pdf`, final
+  `summary.pdf`). See `lit_fits/README.md`.

@@ -1,0 +1,106 @@
+{
+ "label": "47Tuc_DSEP4",
+ "cluster": "47Tuc",
+ "dir": "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_final_mc_refined",
+ "production_variant": "posterior_strict_D17",
+ "null_mean": 0.005379069224223274,
+ "null_sd": 0.0017364087608801664,
+ "cut": 0.010588295506863774,
+ "production_file": {
+  "age": 11.722841152230302,
+  "sd": 0.6561282889636924,
+  "runs": 17,
+  "rows": 120
+ },
+ "prod": {
+  "age": 11.72284115223028,
+  "sd": 0.6561282889636892,
+  "rows": 120,
+  "runs": 17,
+  "mu": 13.38957831681585,
+  "E": 0.020206043998515267,
+  "mu0": 13.335426118899829,
+  "min_ks": 0.0091467485763464,
+  "grid_edge": {
+   "mu_bottom": 0.0,
+   "mu_top": 0.0,
+   "E_bottom": 0.0,
+   "E_top": 0.0
+  },
+  "truncating_edge": {
+   "mu_bottom": 0.0,
+   "mu_top": 0.0,
+   "E_bottom": 0.0,
+   "E_top": 0.0
+  },
+  "truncating_any": 0.0,
+  "box_edge": {
+   "mu0_low": 0.0,
+   "mu0_high": 0.0,
+   "E_low": 0.0,
+   "E_high": 0.0
+  },
+  "age_ceiling": 0.0
+ },
+ "reproduces_production": true,
+ "box": {
+  "age": 11.227447013097674,
+  "sd": 0.8350130048529528,
+  "rows": 189,
+  "runs": 29,
+  "mu": 13.430992230825353,
+  "E": 0.028461322533276604,
+  "mu0": 13.354715886436171,
+  "min_ks": 0.0089062990406968,
+  "grid_edge": {
+   "mu_bottom": 0.0,
+   "mu_top": 0.0,
+   "E_bottom": 0.0,
+   "E_top": 0.02959763835214047
+  },
+  "truncating_edge": {
+   "mu_bottom": 0.0,
+   "mu_top": 0.0,
+   "E_bottom": 0.0,
+   "E_top": 0.02959763835214047
+  },
+  "truncating_any": 0.02959763835214047,
+  "box_edge": {
+   "mu0_low": 0.0,
+   "mu0_high": 0.06889076872021893,
+   "E_low": 0.0,
+   "E_high": 0.0
+  },
+  "age_ceiling": 0.0
+ },
+ "prior": {
+  "age": 11.64774187738266,
+  "sd": 0.6998904813947144,
+  "rows": 196,
+  "runs": 30,
+  "mu": 13.39875326612729,
+  "E": 0.024341491816425993,
+  "mu0": 13.333518068059268,
+  "min_ks": 0.0089062990406968,
+  "grid_edge": {
+   "mu_bottom": 0.0,
+   "mu_top": 0.0002195613206833898,
+   "E_bottom": 0.0,
+   "E_top": 0.0021179776579538998
+  },
+  "truncating_edge": {
+   "mu_bottom": 0.0,
+   "mu_top": 0.0002195613206833898,
+   "E_bottom": 0.0,
+   "E_top": 0.0021179776579538998
+  },
+  "truncating_any": 0.0022277365135777816,
+  "box_edge": {
+   "mu0_low": 0.0,
+   "mu0_high": 0.0029636142447214036,
+   "E_low": 0.0,
+   "E_high": 0.0
+  },
+  "age_ceiling": 0.0
+ }
+}

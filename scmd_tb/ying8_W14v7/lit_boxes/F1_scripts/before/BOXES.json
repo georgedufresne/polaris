@@ -1,0 +1,2649 @@
+{
+ "rule": "Isochrone-independent distances only, grouped in method families (L reports); mu0 = mean of the weighted family means with and without the Gaia-parallax Leavitt-law value of Lengen+2026 (sd stat (+) 0.04, anchors and hosts alike); sd_mu0^2 = sf^2 (formal of the no-Lengen mean, chi2-scaled) + sys^2 (0.05 ladder; 0.04 47 Tuc EB Teff) + (half the Lengen split)^2 + (0.10 E68)^2 (R) + 0.02^2 (ACS zero point), floor 0.03. E(B-V): isochrone-independent consensus on the Johnson/SF11 scale, sd >= max(0.01, 0.1 E). E68 = 1.06 E(B-V), sd_E68^2 = (1.06 sd_E)^2 + (0.04 E)^2 + sd_DR^2. R = A606/E68 = 2.68 (L0, F99 R_V 3.1): mu606 = mu0 + 2.68 E68. Box = +-3 sd in implied mu0 = mu606 - 2.68 E68 and in E68 (>= 0), a parallelogram; grid range = its bounding rectangle rounded outward (0.01 mu, 0.005 E); prior = N(implied mu0) x N(E68) multiplied into the null-KDE weights, best (run, age) cell by the product, inside a grid covering +-4 sd. Isochrone fits (incl. Ying 2025 T7, BV21 means) are cross-checks only. NGC 6791 same rule in its own units (DM = apparent G modulus, E_code = E(BP-RP)/1.339, R_code 2.740).",
+ "boxes": [
+  {
+   "cluster": "M15",
+   "mu0": 15.122,
+   "mu0_sd": 0.071,
+   "mu0_sd_literature_only": 0.068,
+   "m_all": 15.086,
+   "m_noLengen": 15.158,
+   "ebv": 0.095,
+   "ebv_sd": 0.01,
+   "E68_center": 0.1007,
+   "E68_sd": 0.0123,
+   "mu606_center": 15.392,
+   "mu606_sd": 0.078,
+   "R": 2.68,
+   "box_mu0": [
+    14.909,
+    15.336
+   ],
+   "box_E68": [
+    0.0637,
+    0.1377
+   ],
+   "grid_mu606": [
+    15.07,
+    15.71
+   ],
+   "grid_E68": [
+    0.06,
+    0.14
+   ],
+   "grid4sigma_mu606": [
+    14.97,
+    15.81
+   ],
+   "grid4sigma_E68": [
+    0.05,
+    0.15
+   ],
+   "old_box_ying_T4": {
+    "mu": [
+     15.3,
+     15.6
+    ],
+    "E": [
+     0.08,
+     0.15
+    ]
+   },
+   "prior": {
+    "implied_mu0": {
+     "mean": 15.122,
+     "sd": 0.071
+    },
+    "E68": {
+     "mean": 0.1007,
+     "sd": 0.0123,
+     "truncate_at": 0.0
+    },
+    "definition": "implied mu0 = mu606 - 2.68 E68; independent Gaussians"
+   },
+   "existing_grid_coverage": {
+    "M15_DSEP4": {
+     "existing_grid_mu606": [
+      15.3,
+      15.6
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.12
+     ],
+     "box3s": 0.482,
+     "box2s": 0.713,
+     "prior_mass": 0.82
+    },
+    "M15_W": {
+     "existing_grid_mu606": [
+      15.15,
+      15.6
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.12
+     ],
+     "box3s": 0.713,
+     "box2s": 0.891,
+     "prior_mass": 0.938
+    },
+    "M15_yingiso": {
+     "existing_grid_mu606": [
+      15.3,
+      15.6
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.12
+     ],
+     "box3s": 0.484,
+     "box2s": 0.713,
+     "prior_mass": 0.82
+    }
+   },
+   "grid_additions": {
+    "M15_DSEP4": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       15.07,
+       15.715,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.1425,
+       0.005
+      ],
+      "slabs": [
+       "dm 15.07-15.29 x E 0.000-0.140",
+       "dm 15.61-15.71 x E 0.000-0.140",
+       "dm 15.30-15.60 x E 0.125-0.140"
+      ],
+      "cells_per_age_old": 775,
+      "cells_per_age_new": 1885,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       14.97,
+       15.815,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.1525,
+       0.005
+      ],
+      "slabs": [
+       "dm 14.97-15.29 x E 0.000-0.150",
+       "dm 15.61-15.81 x E 0.000-0.150",
+       "dm 15.30-15.60 x E 0.125-0.150"
+      ],
+      "cells_per_age_old": 775,
+      "cells_per_age_new": 2635,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.005
+    },
+    "M15_W": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       15.07,
+       15.715,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.145,
+       0.01
+      ],
+      "slabs": [
+       "dm 15.07-15.14 x E 0.000-0.140",
+       "dm 15.61-15.71 x E 0.000-0.140",
+       "dm 15.15-15.60 x E 0.130-0.140"
+      ],
+      "cells_per_age_old": 598,
+      "cells_per_age_new": 975,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       14.97,
+       15.815,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.155,
+       0.01
+      ],
+      "slabs": [
+       "dm 14.97-15.14 x E 0.000-0.150",
+       "dm 15.61-15.81 x E 0.000-0.150",
+       "dm 15.15-15.60 x E 0.130-0.150"
+      ],
+      "cells_per_age_old": 598,
+      "cells_per_age_new": 1360,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.01
+    },
+    "M15_yingiso": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       15.07,
+       15.715,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.1425,
+       0.005
+      ],
+      "slabs": [
+       "dm 15.07-15.29 x E 0.000-0.140",
+       "dm 15.61-15.71 x E 0.000-0.140",
+       "dm 15.30-15.60 x E 0.125-0.140"
+      ],
+      "cells_per_age_old": 775,
+      "cells_per_age_new": 1885,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       14.97,
+       15.815,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.1525,
+       0.005
+      ],
+      "slabs": [
+       "dm 14.97-15.29 x E 0.000-0.150",
+       "dm 15.61-15.81 x E 0.000-0.150",
+       "dm 15.30-15.60 x E 0.125-0.150"
+      ],
+      "cells_per_age_old": 775,
+      "cells_per_age_new": 2635,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.005
+    }
+   },
+   "preview": {
+    "M15_DSEP4": {
+     "production_variant": "yingbox E>=0.08",
+     "reproduces_production": true,
+     "production": {
+      "age": 14.2107,
+      "sd": 0.1768,
+      "rows": 12,
+      "runs": 12,
+      "mu": 15.5525,
+      "E": 0.0929,
+      "mu0": 15.3036,
+      "min_ks": 0.0141,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0565,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0565,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0565,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.1196,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "new_box": {
+      "age": 14.1387,
+      "sd": 0.1853,
+      "rows": 25,
+      "runs": 25,
+      "mu": 15.5304,
+      "E": 0.083,
+      "mu0": 15.308,
+      "min_ks": 0.0141,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0294,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0294,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0294,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.161,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "prior": {
+      "age": 14.1867,
+      "sd": 0.176,
+      "rows": 67,
+      "runs": 43,
+      "mu": 15.5435,
+      "E": 0.0949,
+      "mu0": 15.2891,
+      "min_ks": 0.0135,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0222,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0222,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0222,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0325,
+       "E_low": 0.0087,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "flags_box": "*\u00a7",
+     "flags_prior": "*",
+     "truncated_box": true,
+     "truncated_prior": true
+    },
+    "M15_W": {
+     "production_variant": "yingbox mu>=15.3, E>=0.08",
+     "reproduces_production": true,
+     "production": {
+      "age": 15.8339,
+      "sd": 0.1362,
+      "rows": 10,
+      "runs": 5,
+      "mu": 15.3192,
+      "E": 0.082,
+      "mu0": 15.0994,
+      "min_ks": 0.0136,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.2642
+     },
+     "new_box": {
+      "age": 15.7003,
+      "sd": 0.2447,
+      "rows": 357,
+      "runs": 82,
+      "mu": 15.2854,
+      "E": 0.0688,
+      "mu0": 15.101,
+      "min_ks": 0.0107,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.17,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.1631
+     },
+     "prior": {
+      "age": 15.7119,
+      "sd": 0.2488,
+      "rows": 4753,
+      "runs": 571,
+      "mu": 15.2959,
+      "E": 0.0717,
+      "mu0": 15.1037,
+      "min_ks": 0.0102,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.1479,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.1838
+     },
+     "flags_box": "\u2021\u00a7",
+     "flags_prior": "\u2021",
+     "truncated_box": false,
+     "truncated_prior": false
+    },
+    "M15_yingiso": {
+     "production_variant": "whole grid",
+     "reproduces_production": true,
+     "production": {
+      "age": 12.5736,
+      "sd": 0.7785,
+      "rows": 1695,
+      "runs": 175,
+      "mu": 15.4716,
+      "E": 0.0726,
+      "mu0": 15.2769,
+      "min_ks": 0.0078,
+      "grid_edge": {
+       "mu_bottom": 0.0263,
+       "mu_top": 0.0389,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0263,
+       "mu_top": 0.0389,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0652,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.1657,
+       "E_low": 0.2981,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "new_box": {
+      "age": 12.3592,
+      "sd": 0.5512,
+      "rows": 1047,
+      "runs": 140,
+      "mu": 15.4977,
+      "E": 0.0814,
+      "mu0": 15.2796,
+      "min_ks": 0.0079,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0213,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0213,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0213,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.1012,
+       "E_low": 0.021,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "prior": {
+      "age": 12.4953,
+      "sd": 0.4925,
+      "rows": 1695,
+      "runs": 175,
+      "mu": 15.4873,
+      "E": 0.0873,
+      "mu0": 15.2533,
+      "min_ks": 0.0078,
+      "grid_edge": {
+       "mu_bottom": 0.0006,
+       "mu_top": 0.0072,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0006,
+       "mu_top": 0.0072,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0078,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0161,
+       "E_low": 0.0072,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "flags_box": "*\u00a7",
+     "flags_prior": "",
+     "truncated_box": true,
+     "truncated_prior": false
+    }
+   },
+   "sources": [
+    "distances: L7_M15.md A8/B2 family table",
+    "Bhardwaj2021 RRL NIR: 15.196 +- 0.047",
+    "Bhardwaj2021 T2Cep Ks: 15.18 +- 0.057",
+    "HST kinematic (BV21): 15.08 +- 0.09",
+    "Gaia cluster parallax (VB21/CR24): 15.15 +- 0.24",
+    "Li2023 Gaia DR3 RRL: 15.18 +- 0.08",
+    "Muraveva2025 RRL: 15.08 +- 0.08",
+    "Cerny2020 HB/omega Cen DEB: 15.11 +- 0.1",
+    "Lengen+2026 Gaia Leavitt law (host): 14.875 +- 0.047",
+    "E(B-V): SF11 0.094, Harris 0.10, VdB24 0.101, DB2000 FIR 0.11 x 0.86 (L7 B2/D)",
+    "coefficients: L0_conversions.json acs (A606 2.84, E68 1.06 +- 0.04, R 2.68 +- 0.10)"
+   ]
+  },
+  {
+   "cluster": "47Tuc",
+   "mu0": 13.263,
+   "mu0_sd": 0.051,
+   "mu0_sd_literature_only": 0.046,
+   "m_all": 13.26,
+   "m_noLengen": 13.266,
+   "ebv": 0.028,
+   "ebv_sd": 0.01,
+   "E68_center": 0.0297,
+   "E68_sd": 0.0118,
+   "mu606_center": 13.342,
+   "mu606_sd": 0.06,
+   "R": 2.68,
+   "box_mu0": [
+    13.111,
+    13.415
+   ],
+   "box_E68": [
+    0.0,
+    0.065
+   ],
+   "grid_mu606": [
+    13.11,
+    13.59
+   ],
+   "grid_E68": [
+    0.0,
+    0.07
+   ],
+   "grid4sigma_mu606": [
+    13.06,
+    13.68
+   ],
+   "grid4sigma_E68": [
+    0.0,
+    0.08
+   ],
+   "old_box_ying_T4": {
+    "mu": [
+     13.15,
+     13.45
+    ],
+    "E": [
+     0.0,
+     0.05
+    ]
+   },
+   "prior": {
+    "implied_mu0": {
+     "mean": 13.263,
+     "sd": 0.051
+    },
+    "E68": {
+     "mean": 0.0297,
+     "sd": 0.0118,
+     "truncate_at": 0.0
+    },
+    "definition": "implied mu0 = mu606 - 2.68 E68; independent Gaussians"
+   },
+   "existing_grid_coverage": {
+    "47Tuc_DSEP4": {
+     "existing_grid_mu606": [
+      13.15,
+      13.55
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.05
+     ],
+     "box3s": 0.753,
+     "box2s": 0.932,
+     "prior_mass": 0.957
+    },
+    "47Tuc_W": {
+     "existing_grid_mu606": [
+      13.15,
+      13.55
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.05
+     ],
+     "box3s": 0.754,
+     "box2s": 0.932,
+     "prior_mass": 0.957
+    }
+   },
+   "grid_additions": {
+    "47Tuc_DSEP4": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       13.11,
+       13.595,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.0725,
+       0.005
+      ],
+      "slabs": [
+       "dm 13.11-13.14 x E 0.000-0.070",
+       "dm 13.56-13.59 x E 0.000-0.070",
+       "dm 13.15-13.55 x E 0.055-0.070"
+      ],
+      "cells_per_age_old": 451,
+      "cells_per_age_new": 735,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       13.06,
+       13.685,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.0825,
+       0.005
+      ],
+      "slabs": [
+       "dm 13.06-13.14 x E 0.000-0.080",
+       "dm 13.56-13.68 x E 0.000-0.080",
+       "dm 13.15-13.55 x E 0.055-0.080"
+      ],
+      "cells_per_age_old": 451,
+      "cells_per_age_new": 1071,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.005
+    },
+    "47Tuc_W": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       13.11,
+       13.595,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.0725,
+       0.005
+      ],
+      "slabs": [
+       "dm 13.11-13.14 x E 0.000-0.070",
+       "dm 13.56-13.59 x E 0.000-0.070",
+       "dm 13.15-13.55 x E 0.055-0.070"
+      ],
+      "cells_per_age_old": 451,
+      "cells_per_age_new": 735,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       13.06,
+       13.685,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.0825,
+       0.005
+      ],
+      "slabs": [
+       "dm 13.06-13.14 x E 0.000-0.080",
+       "dm 13.56-13.68 x E 0.000-0.080",
+       "dm 13.15-13.55 x E 0.055-0.080"
+      ],
+      "cells_per_age_old": 451,
+      "cells_per_age_new": 1071,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.005
+    }
+   },
+   "preview": {
+    "47Tuc_DSEP4": {
+     "production_variant": "D17 mu<=13.45",
+     "reproduces_production": true,
+     "production": {
+      "age": 11.7228,
+      "sd": 0.6561,
+      "rows": 120,
+      "runs": 17,
+      "mu": 13.3896,
+      "E": 0.0202,
+      "mu0": 13.3354,
+      "min_ks": 0.0091,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "new_box": {
+      "age": 11.2274,
+      "sd": 0.835,
+      "rows": 189,
+      "runs": 29,
+      "mu": 13.431,
+      "E": 0.0285,
+      "mu0": 13.3547,
+      "min_ks": 0.0089,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0296
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0296
+      },
+      "truncating_any": 0.0296,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0689,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "prior": {
+      "age": 11.6477,
+      "sd": 0.6999,
+      "rows": 196,
+      "runs": 30,
+      "mu": 13.3988,
+      "E": 0.0243,
+      "mu0": 13.3335,
+      "min_ks": 0.0089,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0002,
+       "E_bottom": 0.0,
+       "E_top": 0.0021
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0002,
+       "E_bottom": 0.0,
+       "E_top": 0.0021
+      },
+      "truncating_any": 0.0022,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.003,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "flags_box": "*\u00a7",
+     "flags_prior": "",
+     "truncated_box": true,
+     "truncated_prior": false
+    },
+    "47Tuc_W": {
+     "production_variant": "D17 mu<=13.45",
+     "reproduces_production": true,
+     "production": {
+      "age": 11.8707,
+      "sd": 0.6113,
+      "rows": 323,
+      "runs": 36,
+      "mu": 13.3834,
+      "E": 0.0244,
+      "mu0": 13.3179,
+      "min_ks": 0.0079,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0028,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.0,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "new_box": {
+      "age": 11.6374,
+      "sd": 0.7298,
+      "rows": 414,
+      "runs": 42,
+      "mu": 13.4032,
+      "E": 0.0282,
+      "mu0": 13.3277,
+      "min_ks": 0.0079,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0023,
+       "E_top": 0.0161
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0161
+      },
+      "truncating_any": 0.0161,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0016,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "prior": {
+      "age": 11.887,
+      "sd": 0.5528,
+      "rows": 414,
+      "runs": 42,
+      "mu": 13.3828,
+      "E": 0.0259,
+      "mu0": 13.3135,
+      "min_ks": 0.0079,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0003,
+       "E_top": 0.0017
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0017
+      },
+      "truncating_any": 0.0017,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0001,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "flags_box": "",
+     "flags_prior": "",
+     "truncated_box": false,
+     "truncated_prior": false
+    }
+   },
+   "sources": [
+    "distances: L8_47Tuc.md sect. 5e-6 family table",
+    "EBs (Thompson2020, Brogaard2017): 13.27 +- 0.045",
+    "Gaia parallax SMC-referenced (Maiz Apellaniz2021, Chen2018): 13.27 +- 0.035",
+    "kinematic (BV21, Baumgardt2019, Watkins2015): 13.26 +- 0.06",
+    "white dwarfs: 13.3 +- 0.1",
+    "BV21 Gaia EDR3 subdwarfs: 13.22 +- 0.08",
+    "Lengen+2026 Gaia Leavitt law (anchor): 13.1916 +- 0.076",
+    "E(B-V): SF11 0.028, SFD x 0.86-0.88 0.028, Gratton2003 spectroscopic 0.024, Na D 0.020, Harris 0.04 (L8 5e)",
+    "coefficients: L0_conversions.json acs (A606 2.84, E68 1.06 +- 0.04, R 2.68 +- 0.10)"
+   ]
+  },
+  {
+   "cluster": "M30",
+   "mu0": 14.602,
+   "mu0_sd": 0.084,
+   "mu0_sd_literature_only": 0.082,
+   "m_all": 14.55,
+   "m_noLengen": 14.653,
+   "ebv": 0.045,
+   "ebv_sd": 0.01,
+   "E68_center": 0.0477,
+   "E68_sd": 0.0112,
+   "mu606_center": 14.73,
+   "mu606_sd": 0.09,
+   "R": 2.68,
+   "box_mu0": [
+    14.348,
+    14.855
+   ],
+   "box_E68": [
+    0.0142,
+    0.0812
+   ],
+   "grid_mu606": [
+    14.38,
+    15.08
+   ],
+   "grid_E68": [
+    0.01,
+    0.085
+   ],
+   "grid4sigma_mu606": [
+    14.27,
+    15.19
+   ],
+   "grid4sigma_E68": [
+    0.0,
+    0.095
+   ],
+   "old_box_ying_T4": {
+    "mu": [
+     14.6,
+     14.9
+    ],
+    "E": [
+     0.0,
+     0.1
+    ]
+   },
+   "prior": {
+    "implied_mu0": {
+     "mean": 14.602,
+     "sd": 0.084
+    },
+    "E68": {
+     "mean": 0.0477,
+     "sd": 0.0112,
+     "truncate_at": 0.0
+    },
+    "definition": "implied mu0 = mu606 - 2.68 E68; independent Gaussians"
+   },
+   "existing_grid_coverage": {
+    "M30_W": {
+     "existing_grid_mu606": [
+      14.6,
+      14.9
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.1
+     ],
+     "box3s": 0.592,
+     "box2s": 0.836,
+     "prior_mass": 0.898
+    }
+   },
+   "grid_additions": {
+    "M30_W": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       14.38,
+       15.085,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.105,
+       0.01
+      ],
+      "slabs": [
+       "dm 14.38-14.59 x E 0.000-0.100",
+       "dm 14.91-15.08 x E 0.000-0.100"
+      ],
+      "cells_per_age_old": 341,
+      "cells_per_age_new": 781,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       14.27,
+       15.195,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.105,
+       0.01
+      ],
+      "slabs": [
+       "dm 14.27-14.59 x E 0.000-0.100",
+       "dm 14.91-15.19 x E 0.000-0.100"
+      ],
+      "cells_per_age_old": 341,
+      "cells_per_age_new": 1023,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.01
+    }
+   },
+   "preview": {
+    "M30_W": {
+     "production_variant": "whole grid",
+     "reproduces_production": true,
+     "production": {
+      "age": 16.3571,
+      "sd": 0.3933,
+      "rows": 867,
+      "runs": 159,
+      "mu": 14.6102,
+      "E": 0.01,
+      "mu0": 14.5833,
+      "min_ks": 0.0157,
+      "grid_edge": {
+       "mu_bottom": 0.5872,
+       "mu_top": 0.0,
+       "E_bottom": 0.0489,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.5872,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.5872,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.7895,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0437
+     },
+     "new_box": {
+      "age": 16.4264,
+      "sd": 0.3633,
+      "rows": 297,
+      "runs": 68,
+      "mu": 14.6197,
+      "E": 0.0194,
+      "mu0": 14.5676,
+      "min_ks": 0.0177,
+      "grid_edge": {
+       "mu_bottom": 0.3222,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.3222,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.3222,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.1658,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.046
+     },
+     "prior": {
+      "age": 16.4618,
+      "sd": 0.341,
+      "rows": 867,
+      "runs": 159,
+      "mu": 14.6255,
+      "E": 0.0223,
+      "mu0": 14.5658,
+      "min_ks": 0.0157,
+      "grid_edge": {
+       "mu_bottom": 0.2505,
+       "mu_top": 0.0,
+       "E_bottom": 0.0003,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.2505,
+       "mu_top": 0.0,
+       "E_bottom": 0.0,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.2505,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.1593,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0449
+     },
+     "flags_box": "*\u00a7",
+     "flags_prior": "*",
+     "truncated_box": true,
+     "truncated_prior": true
+    }
+   },
+   "sources": [
+    "distances: L4_M30.md A5/B2 family table",
+    "Gaia parallax (VB21-0.007, CR24, G24): 14.45 +- 0.19",
+    "BV21 Gaia kinematic: 14.69 +- 0.12",
+    "BV21 Gaia EDR3 subdwarfs: 14.68 +- 0.08",
+    "HST-FGS/TGAS subdwarfs (Chaboyer2017, O'Malley2017): 14.79 +- 0.12",
+    "Hipparcos subdwarfs (Carretta2000, Sandquist1999): 14.75 +- 0.1",
+    "RRL Fourier + SX Phe (Kains2013): 14.555 +- 0.11",
+    "Cerny2020 HB/omega Cen DEB: 14.51 +- 0.11",
+    "SkyMapper giants (Huang2019): 14.65 +- 0.13",
+    "Lengen+2026 Gaia Leavitt law (anchor): 14.3722 +- 0.052",
+    "E(B-V): SF11 0.044, SFD 0.051, DB2000 0.05, Sandquist1999 0.052, Cerny2020 0.04 (L4 B2/D)",
+    "coefficients: L0_conversions.json acs (A606 2.84, E68 1.06 +- 0.04, R 2.68 +- 0.10)"
+   ]
+  },
+  {
+   "cluster": "M55",
+   "mu0": 13.529,
+   "mu0_sd": 0.07,
+   "mu0_sd_literature_only": 0.066,
+   "m_all": 13.508,
+   "m_noLengen": 13.55,
+   "ebv": 0.113,
+   "ebv_sd": 0.012,
+   "E68_center": 0.1198,
+   "E68_sd": 0.0136,
+   "mu606_center": 13.85,
+   "mu606_sd": 0.079,
+   "R": 2.68,
+   "box_mu0": [
+    13.319,
+    13.739
+   ],
+   "box_E68": [
+    0.0788,
+    0.1607
+   ],
+   "grid_mu606": [
+    13.53,
+    14.17
+   ],
+   "grid_E68": [
+    0.075,
+    0.165
+   ],
+   "grid4sigma_mu606": [
+    13.42,
+    14.28
+   ],
+   "grid4sigma_E68": [
+    0.065,
+    0.175
+   ],
+   "old_box_ying_T4": {
+    "mu": [
+     13.8,
+     14.1
+    ],
+    "E": [
+     0.08,
+     0.15
+    ]
+   },
+   "prior": {
+    "implied_mu0": {
+     "mean": 13.529,
+     "sd": 0.07
+    },
+    "E68": {
+     "mean": 0.1198,
+     "sd": 0.0136,
+     "truncate_at": 0.0
+    },
+    "definition": "implied mu0 = mu606 - 2.68 E68; independent Gaussians"
+   },
+   "existing_grid_coverage": {
+    "M55_W": {
+     "existing_grid_mu606": [
+      13.8,
+      14.1
+     ],
+     "existing_grid_E68": [
+      0.08,
+      0.15
+     ],
+     "box3s": 0.495,
+     "box2s": 0.679,
+     "prior_mass": 0.725
+    }
+   },
+   "grid_additions": {
+    "M55_W": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       13.53,
+       14.175,
+       0.01
+      ],
+      "ebv_grid": [
+       0.07,
+       0.175,
+       0.01
+      ],
+      "slabs": [
+       "dm 13.53-13.79 x E 0.070-0.170",
+       "dm 14.11-14.17 x E 0.070-0.170",
+       "dm 13.80-14.10 x E 0.070-0.070",
+       "dm 13.80-14.10 x E 0.160-0.170"
+      ],
+      "cells_per_age_old": 248,
+      "cells_per_age_new": 715,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       13.42,
+       14.285,
+       0.01
+      ],
+      "ebv_grid": [
+       0.06,
+       0.185,
+       0.01
+      ],
+      "slabs": [
+       "dm 13.42-13.79 x E 0.060-0.180",
+       "dm 14.11-14.28 x E 0.060-0.180",
+       "dm 13.80-14.10 x E 0.060-0.070",
+       "dm 13.80-14.10 x E 0.160-0.180"
+      ],
+      "cells_per_age_old": 248,
+      "cells_per_age_new": 1131,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.01
+    }
+   },
+   "preview": {
+    "M55_W": {
+     "production_variant": "whole grid",
+     "reproduces_production": true,
+     "production": {
+      "age": 15.4744,
+      "sd": 1.1996,
+      "rows": 4501,
+      "runs": 452,
+      "mu": 13.8497,
+      "E": 0.0876,
+      "mu0": 13.615,
+      "min_ks": 0.0141,
+      "grid_edge": {
+       "mu_bottom": 0.2545,
+       "mu_top": 0.0077,
+       "E_bottom": 0.1073,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.2545,
+       "mu_top": 0.0077,
+       "E_bottom": 0.1073,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.3289,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0717,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0226
+     },
+     "new_box": {
+      "age": 15.6901,
+      "sd": 0.8711,
+      "rows": 4135,
+      "runs": 423,
+      "mu": 13.8365,
+      "E": 0.0874,
+      "mu0": 13.6023,
+      "min_ks": 0.0141,
+      "grid_edge": {
+       "mu_bottom": 0.2715,
+       "mu_top": 0.0,
+       "E_bottom": 0.1098,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.2715,
+       "mu_top": 0.0,
+       "E_bottom": 0.1098,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.3379,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0099,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0241
+     },
+     "prior": {
+      "age": 16.0555,
+      "sd": 0.6922,
+      "rows": 4501,
+      "runs": 452,
+      "mu": 13.8338,
+      "E": 0.0955,
+      "mu0": 13.5777,
+      "min_ks": 0.0141,
+      "grid_edge": {
+       "mu_bottom": 0.2178,
+       "mu_top": 0.0,
+       "E_bottom": 0.0127,
+       "E_top": 0.0
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.2178,
+       "mu_top": 0.0,
+       "E_bottom": 0.0127,
+       "E_top": 0.0
+      },
+      "truncating_any": 0.223,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0004,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0388
+     },
+     "flags_box": "*",
+     "flags_prior": "*",
+     "truncated_box": true,
+     "truncated_prior": true
+    }
+   },
+   "sources": [
+    "distances: L3_M55.md A5/B3 family table",
+    "Gaia EDR3 parallax (VB21/BV21/CR24/G23): 13.45 +- 0.11",
+    "Gaia EDR3 kinematic (BV21): 13.58 +- 0.1",
+    "EB V54 Kaluzny2014: 13.58 +- 0.086",
+    "BV21 Gaia EDR3 subdwarfs: 13.58 +- 0.08",
+    "VdB&D2018 Gaia DR2 subdwarfs: 13.54 +- 0.08",
+    "Cerny2020 HB/omega Cen DEB: 13.53 +- 0.108",
+    "Lengen+2026 Gaia Leavitt law (anchor): 13.4272 +- 0.052",
+    "E(B-V): SF11 0.117, Alves2014 NIR 0.097, Olech1999 RRab 0.11, Richter1999 Stromgren 0.11, Cerny2020 0.12 (L3 B3)",
+    "coefficients: L0_conversions.json acs (A606 2.84, E68 1.06 +- 0.04, R 2.68 +- 0.10)"
+   ]
+  },
+  {
+   "cluster": "NGC4147",
+   "mu0": 16.292,
+   "mu0_sd": 0.075,
+   "mu0_sd_literature_only": 0.072,
+   "m_all": 16.265,
+   "m_noLengen": 16.318,
+   "ebv": 0.021,
+   "ebv_sd": 0.01,
+   "E68_center": 0.0223,
+   "E68_sd": 0.0118,
+   "mu606_center": 16.351,
+   "mu606_sd": 0.081,
+   "R": 2.68,
+   "box_mu0": [
+    16.068,
+    16.515
+   ],
+   "box_E68": [
+    0.0,
+    0.0575
+   ],
+   "grid_mu606": [
+    16.06,
+    16.67
+   ],
+   "grid_E68": [
+    0.0,
+    0.06
+   ],
+   "grid4sigma_mu606": [
+    15.99,
+    16.78
+   ],
+   "grid4sigma_E68": [
+    0.0,
+    0.07
+   ],
+   "old_box_ying_T4": {
+    "mu": [
+     16.2,
+     16.5
+    ],
+    "E": [
+     0.0,
+     0.03
+    ]
+   },
+   "prior": {
+    "implied_mu0": {
+     "mean": 16.292,
+     "sd": 0.075
+    },
+    "E68": {
+     "mean": 0.0223,
+     "sd": 0.0118,
+     "truncate_at": 0.0
+    },
+    "definition": "implied mu0 = mu606 - 2.68 E68; independent Gaussians"
+   },
+   "existing_grid_coverage": {
+    "NGC4147_W": {
+     "existing_grid_mu606": [
+      16.2,
+      16.5
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.03
+     ],
+     "box3s": 0.349,
+     "box2s": 0.605,
+     "prior_mass": 0.699
+    },
+    "NGC4147_yingiso": {
+     "existing_grid_mu606": [
+      16.2,
+      16.5
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.03
+     ],
+     "box3s": 0.35,
+     "box2s": 0.604,
+     "prior_mass": 0.698
+    }
+   },
+   "grid_additions": {
+    "NGC4147_W": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       16.06,
+       16.675,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.065,
+       0.01
+      ],
+      "slabs": [
+       "dm 16.06-16.19 x E 0.000-0.060",
+       "dm 16.51-16.67 x E 0.000-0.060",
+       "dm 16.20-16.50 x E 0.040-0.060"
+      ],
+      "cells_per_age_old": 124,
+      "cells_per_age_new": 434,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       15.99,
+       16.785,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.075,
+       0.01
+      ],
+      "slabs": [
+       "dm 15.99-16.19 x E 0.000-0.070",
+       "dm 16.51-16.78 x E 0.000-0.070",
+       "dm 16.20-16.50 x E 0.040-0.070"
+      ],
+      "cells_per_age_old": 124,
+      "cells_per_age_new": 640,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.01
+    },
+    "NGC4147_yingiso": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       16.06,
+       16.675,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.065,
+       0.01
+      ],
+      "slabs": [
+       "dm 16.06-16.19 x E 0.000-0.060",
+       "dm 16.51-16.67 x E 0.000-0.060",
+       "dm 16.20-16.50 x E 0.040-0.060"
+      ],
+      "cells_per_age_old": 124,
+      "cells_per_age_new": 434,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       15.99,
+       16.785,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.075,
+       0.01
+      ],
+      "slabs": [
+       "dm 15.99-16.19 x E 0.000-0.070",
+       "dm 16.51-16.78 x E 0.000-0.070",
+       "dm 16.20-16.50 x E 0.040-0.070"
+      ],
+      "cells_per_age_old": 124,
+      "cells_per_age_new": 640,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.01
+    }
+   },
+   "preview": {
+    "NGC4147_W": {
+     "production_variant": "whole grid",
+     "reproduces_production": true,
+     "production": {
+      "age": 13.8938,
+      "sd": 1.5928,
+      "rows": 7839,
+      "runs": 554,
+      "mu": 16.3922,
+      "E": 0.008,
+      "mu0": 16.3708,
+      "min_ks": 0.0126,
+      "grid_edge": {
+       "mu_bottom": 0.0064,
+       "mu_top": 0.1441,
+       "E_bottom": 0.1518,
+       "E_top": 0.0058
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0064,
+       "mu_top": 0.1441,
+       "E_bottom": 0.0,
+       "E_top": 0.0058
+      },
+      "truncating_any": 0.1541,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.015
+     },
+     "new_box": {
+      "age": 13.8938,
+      "sd": 1.5928,
+      "rows": 7839,
+      "runs": 554,
+      "mu": 16.3922,
+      "E": 0.008,
+      "mu0": 16.3708,
+      "min_ks": 0.0126,
+      "grid_edge": {
+       "mu_bottom": 0.0064,
+       "mu_top": 0.1441,
+       "E_bottom": 0.1518,
+       "E_top": 0.0058
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0064,
+       "mu_top": 0.1441,
+       "E_bottom": 0.0,
+       "E_top": 0.0058
+      },
+      "truncating_any": 0.1541,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.015
+     },
+     "prior": {
+      "age": 14.5226,
+      "sd": 1.456,
+      "rows": 7839,
+      "runs": 554,
+      "mu": 16.3597,
+      "E": 0.0112,
+      "mu0": 16.3298,
+      "min_ks": 0.013,
+      "grid_edge": {
+       "mu_bottom": 0.0015,
+       "mu_top": 0.0255,
+       "E_bottom": 0.065,
+       "E_top": 0.0083
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0015,
+       "mu_top": 0.0255,
+       "E_bottom": 0.0,
+       "E_top": 0.0083
+      },
+      "truncating_any": 0.0337,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0201
+     },
+     "flags_box": "*",
+     "flags_prior": "*",
+     "truncated_box": true,
+     "truncated_prior": true
+    },
+    "NGC4147_yingiso": {
+     "production_variant": "whole grid",
+     "reproduces_production": true,
+     "production": {
+      "age": 12.5499,
+      "sd": 0.7851,
+      "rows": 2451,
+      "runs": 323,
+      "mu": 16.4685,
+      "E": 0.01,
+      "mu0": 16.4417,
+      "min_ks": 0.0095,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.4231,
+       "E_bottom": 0.1072,
+       "E_top": 0.0083
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.4231,
+       "E_bottom": 0.0,
+       "E_top": 0.0083
+      },
+      "truncating_any": 0.4253,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "new_box": {
+      "age": 12.5499,
+      "sd": 0.7851,
+      "rows": 2451,
+      "runs": 323,
+      "mu": 16.4685,
+      "E": 0.01,
+      "mu0": 16.4417,
+      "min_ks": 0.0095,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.4231,
+       "E_bottom": 0.1072,
+       "E_top": 0.0083
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.4231,
+       "E_bottom": 0.0,
+       "E_top": 0.0083
+      },
+      "truncating_any": 0.4253,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "prior": {
+      "age": 12.9047,
+      "sd": 0.8926,
+      "rows": 2451,
+      "runs": 323,
+      "mu": 16.44,
+      "E": 0.0142,
+      "mu0": 16.402,
+      "min_ks": 0.011,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.1435,
+       "E_bottom": 0.0356,
+       "E_top": 0.0165
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.1435,
+       "E_bottom": 0.0,
+       "E_top": 0.0165
+      },
+      "truncating_any": 0.1514,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "flags_box": "*",
+     "flags_prior": "*",
+     "truncated_box": true,
+     "truncated_prior": true
+    }
+   },
+   "sources": [
+    "distances: L1_NGC4147.md A7/B4 family table",
+    "AF2018 RRc Fourier: 16.4 +- 0.073",
+    "Cerny2020 HB/omega Cen DEB: 16.37 +- 0.116",
+    "BV21 Gaia EDR3 subdwarfs: 16.27 +- 0.08",
+    "Hernitschek2019 PS1 RRab: 16.34 +- 0.12",
+    "AF2004 RRL (via BV21): 16.13 +- 0.12",
+    "Lengen+2026 Gaia Leavitt law (host): 16.185 +- 0.052",
+    "E(B-V): SF11 0.022 (ACS field), SFD 0.026, VdB24 0.024, Harris 0.02 (L1 B4)",
+    "coefficients: L0_conversions.json acs (A606 2.84, E68 1.06 +- 0.04, R 2.68 +- 0.10)"
+   ]
+  },
+  {
+   "cluster": "NGC5053",
+   "mu0": 16.138,
+   "mu0_sd": 0.103,
+   "mu0_sd_literature_only": 0.101,
+   "m_all": 16.075,
+   "m_noLengen": 16.2,
+   "ebv": 0.015,
+   "ebv_sd": 0.01,
+   "E68_center": 0.0159,
+   "E68_sd": 0.0108,
+   "mu606_center": 16.18,
+   "mu606_sd": 0.107,
+   "R": 2.68,
+   "box_mu0": [
+    15.829,
+    16.446
+   ],
+   "box_E68": [
+    0.0,
+    0.0483
+   ],
+   "grid_mu606": [
+    15.82,
+    16.58
+   ],
+   "grid_E68": [
+    0.0,
+    0.05
+   ],
+   "grid4sigma_mu606": [
+    15.72,
+    16.71
+   ],
+   "grid4sigma_E68": [
+    0.0,
+    0.06
+   ],
+   "old_box_ying_T4": {
+    "mu": [
+     16.1,
+     16.4
+    ],
+    "E": [
+     0.0,
+     0.03
+    ]
+   },
+   "prior": {
+    "implied_mu0": {
+     "mean": 16.138,
+     "sd": 0.103
+    },
+    "E68": {
+     "mean": 0.0159,
+     "sd": 0.0108,
+     "truncate_at": 0.0
+    },
+    "definition": "implied mu0 = mu606 - 2.68 E68; independent Gaussians"
+   },
+   "existing_grid_coverage": {
+    "NGC5053_W": {
+     "existing_grid_mu606": [
+      16.1,
+      16.4
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.03
+     ],
+     "box3s": 0.302,
+     "box2s": 0.545,
+     "prior_mass": 0.678
+    }
+   },
+   "grid_additions": {
+    "NGC5053_W": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       15.82,
+       16.585,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.055,
+       0.01
+      ],
+      "slabs": [
+       "dm 15.82-16.09 x E 0.000-0.050",
+       "dm 16.41-16.58 x E 0.000-0.050",
+       "dm 16.10-16.40 x E 0.040-0.050"
+      ],
+      "cells_per_age_old": 124,
+      "cells_per_age_new": 462,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       15.72,
+       16.715,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.065,
+       0.01
+      ],
+      "slabs": [
+       "dm 15.72-16.09 x E 0.000-0.060",
+       "dm 16.41-16.71 x E 0.000-0.060",
+       "dm 16.10-16.40 x E 0.040-0.060"
+      ],
+      "cells_per_age_old": 124,
+      "cells_per_age_new": 700,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.01
+    }
+   },
+   "preview": {
+    "NGC5053_W": {
+     "production_variant": "whole grid",
+     "reproduces_production": true,
+     "production": {
+      "age": 13.272,
+      "sd": 1.6804,
+      "rows": 4495,
+      "runs": 549,
+      "mu": 16.2583,
+      "E": 0.0069,
+      "mu0": 16.2399,
+      "min_ks": 0.0276,
+      "grid_edge": {
+       "mu_bottom": 0.0518,
+       "mu_top": 0.1011,
+       "E_bottom": 0.1728,
+       "E_top": 0.0069
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0518,
+       "mu_top": 0.1011,
+       "E_bottom": 0.0,
+       "E_top": 0.0069
+      },
+      "truncating_any": 0.1581,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0035
+     },
+     "new_box": {
+      "age": 13.272,
+      "sd": 1.6804,
+      "rows": 4495,
+      "runs": 549,
+      "mu": 16.2583,
+      "E": 0.0069,
+      "mu0": 16.2399,
+      "min_ks": 0.0276,
+      "grid_edge": {
+       "mu_bottom": 0.0518,
+       "mu_top": 0.1011,
+       "E_bottom": 0.1728,
+       "E_top": 0.0069
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0518,
+       "mu_top": 0.1011,
+       "E_bottom": 0.0,
+       "E_top": 0.0069
+      },
+      "truncating_any": 0.1581,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0035
+     },
+     "prior": {
+      "age": 14.0786,
+      "sd": 1.5591,
+      "rows": 4495,
+      "runs": 549,
+      "mu": 16.2023,
+      "E": 0.0069,
+      "mu0": 16.1838,
+      "min_ks": 0.0276,
+      "grid_edge": {
+       "mu_bottom": 0.0649,
+       "mu_top": 0.0165,
+       "E_bottom": 0.1219,
+       "E_top": 0.0027
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0649,
+       "mu_top": 0.0165,
+       "E_bottom": 0.0,
+       "E_top": 0.0027
+      },
+      "truncating_any": 0.0838,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0053
+     },
+     "flags_box": "*",
+     "flags_prior": "*",
+     "truncated_box": true,
+     "truncated_prior": true
+    }
+   },
+   "sources": [
+    "distances: L5_NGC5053.md sect. 4-5 family table",
+    "RR Lyrae PL/Fourier (9 values): 16.12 +- 0.07",
+    "subdwarf MS fitting (BV21, Chaboyer17, O'Malley17): 16.31 +- 0.08",
+    "Cerny2020 HB/omega Cen DEB: 16.19 +- 0.12",
+    "Lengen+2026 Gaia Leavitt law (host): 15.94 +- 0.05",
+    "E(B-V): SF11 0.0149 (ACS field), Harris 0.01, VdB24 0.016, Nemec 0.018 (L5 sect. 4)",
+    "coefficients: L0_conversions.json acs (A606 2.84, E68 1.06 +- 0.04, R 2.68 +- 0.10)"
+   ]
+  },
+  {
+   "cluster": "NGC5466",
+   "mu0": 15.955,
+   "mu0_sd": 0.093,
+   "mu0_sd_literature_only": 0.09,
+   "m_all": 15.897,
+   "m_noLengen": 16.013,
+   "ebv": 0.015,
+   "ebv_sd": 0.01,
+   "E68_center": 0.0159,
+   "E68_sd": 0.0108,
+   "mu606_center": 15.997,
+   "mu606_sd": 0.097,
+   "R": 2.68,
+   "box_mu0": [
+    15.677,
+    16.232
+   ],
+   "box_E68": [
+    0.0,
+    0.0483
+   ],
+   "grid_mu606": [
+    15.67,
+    16.37
+   ],
+   "grid_E68": [
+    0.0,
+    0.05
+   ],
+   "grid4sigma_mu606": [
+    15.58,
+    16.49
+   ],
+   "grid4sigma_E68": [
+    0.0,
+    0.06
+   ],
+   "old_box_ying_T4": {
+    "mu": [
+     15.95,
+     16.25
+    ],
+    "E": [
+     0.0,
+     0.03
+    ]
+   },
+   "prior": {
+    "implied_mu0": {
+     "mean": 15.955,
+     "sd": 0.093
+    },
+    "E68": {
+     "mean": 0.0159,
+     "sd": 0.0108,
+     "truncate_at": 0.0
+    },
+    "definition": "implied mu0 = mu606 - 2.68 E68; independent Gaussians"
+   },
+   "existing_grid_coverage": {
+    "NGC5466_W": {
+     "existing_grid_mu606": [
+      15.95,
+      16.25
+     ],
+     "existing_grid_E68": [
+      0.0,
+      0.03
+     ],
+     "box3s": 0.333,
+     "box2s": 0.497,
+     "prior_mass": 0.613
+    }
+   },
+   "grid_additions": {
+    "NGC5466_W": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       15.67,
+       16.375,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.055,
+       0.01
+      ],
+      "slabs": [
+       "dm 15.67-15.94 x E 0.000-0.050",
+       "dm 16.26-16.37 x E 0.000-0.050",
+       "dm 15.95-16.25 x E 0.040-0.050"
+      ],
+      "cells_per_age_old": 124,
+      "cells_per_age_new": 426,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       15.58,
+       16.495,
+       0.01
+      ],
+      "ebv_grid": [
+       0.0,
+       0.065,
+       0.01
+      ],
+      "slabs": [
+       "dm 15.58-15.94 x E 0.000-0.060",
+       "dm 16.26-16.49 x E 0.000-0.060",
+       "dm 15.95-16.25 x E 0.040-0.060"
+      ],
+      "cells_per_age_old": 124,
+      "cells_per_age_new": 644,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.01
+    }
+   },
+   "preview": {
+    "NGC5466_W": {
+     "production_variant": "whole grid",
+     "reproduces_production": true,
+     "production": {
+      "age": 11.3555,
+      "sd": 0.8296,
+      "rows": 2137,
+      "runs": 222,
+      "mu": 16.1653,
+      "E": 0.013,
+      "mu0": 16.1304,
+      "min_ks": 0.0189,
+      "grid_edge": {
+       "mu_bottom": 0.0082,
+       "mu_top": 0.1128,
+       "E_bottom": 0.069,
+       "E_top": 0.028
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0082,
+       "mu_top": 0.1128,
+       "E_bottom": 0.0,
+       "E_top": 0.028
+      },
+      "truncating_any": 0.1406,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0503,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "new_box": {
+      "age": 11.3684,
+      "sd": 0.8256,
+      "rows": 2118,
+      "runs": 219,
+      "mu": 16.164,
+      "E": 0.0132,
+      "mu0": 16.1287,
+      "min_ks": 0.0189,
+      "grid_edge": {
+       "mu_bottom": 0.0083,
+       "mu_top": 0.0935,
+       "E_bottom": 0.0649,
+       "E_top": 0.0283
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0083,
+       "mu_top": 0.0935,
+       "E_bottom": 0.0,
+       "E_top": 0.0283
+      },
+      "truncating_any": 0.1216,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0345,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "prior": {
+      "age": 11.9246,
+      "sd": 0.9401,
+      "rows": 2137,
+      "runs": 222,
+      "mu": 16.1001,
+      "E": 0.0125,
+      "mu0": 16.0666,
+      "min_ks": 0.0194,
+      "grid_edge": {
+       "mu_bottom": 0.0219,
+       "mu_top": 0.0082,
+       "E_bottom": 0.0395,
+       "E_top": 0.0099
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0219,
+       "mu_top": 0.0082,
+       "E_bottom": 0.0,
+       "E_top": 0.0099
+      },
+      "truncating_any": 0.0389,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.001,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "flags_box": "*",
+     "flags_prior": "*",
+     "truncated_box": true,
+     "truncated_prior": true
+    }
+   },
+   "sources": [
+    "distances: L6_NGC5466.md sect. 4-5 family table",
+    "RR Lyrae PL/Fourier (8 values, at E 0.015): 15.977 +- 0.07",
+    "subdwarf MS fitting (BV21, Chaboyer17, O'Malley17): 16.07 +- 0.08",
+    "Cerny2020 HB/omega Cen DEB: 15.98 +- 0.12",
+    "Gaia DR3 parallax (CR24): 16.11 +- 0.39",
+    "Lengen+2026 Gaia Leavitt law (host): 15.77 +- 0.05",
+    "E(B-V): SF11 0.0149 (ACS field), VdB24 0.016, SFD 0.017-0.02, Planck 0.02, Lallement 0.01 (L6 sect. 4)",
+    "coefficients: L0_conversions.json acs (A606 2.84, E68 1.06 +- 0.04, R 2.68 +- 0.10)"
+   ]
+  },
+  {
+   "cluster": "NGC6362",
+   "mu0": 14.455,
+   "mu0_sd": 0.067,
+   "mu0_sd_literature_only": 0.064,
+   "m_all": 14.431,
+   "m_noLengen": 14.48,
+   "ebv": 0.068,
+   "ebv_sd": 0.01,
+   "E68_center": 0.0721,
+   "E68_sd": 0.0111,
+   "mu606_center": 14.649,
+   "mu606_sd": 0.073,
+   "R": 2.68,
+   "box_mu0": [
+    14.254,
+    14.656
+   ],
+   "box_E68": [
+    0.0387,
+    0.1055
+   ],
+   "grid_mu606": [
+    14.35,
+    14.94
+   ],
+   "grid_E68": [
+    0.035,
+    0.11
+   ],
+   "grid4sigma_mu606": [
+    14.26,
+    15.04
+   ],
+   "grid4sigma_E68": [
+    0.025,
+    0.12
+   ],
+   "old_box_ying_T4": {
+    "mu": [
+     14.4,
+     14.8
+    ],
+    "E": [
+     0.05,
+     0.1
+    ]
+   },
+   "prior": {
+    "implied_mu0": {
+     "mean": 14.455,
+     "sd": 0.067
+    },
+    "E68": {
+     "mean": 0.0721,
+     "sd": 0.0111,
+     "truncate_at": 0.0
+    },
+    "definition": "implied mu0 = mu606 - 2.68 E68; independent Gaussians"
+   },
+   "existing_grid_coverage": {
+    "NGC6362_W": {
+     "existing_grid_mu606": [
+      14.4,
+      14.8
+     ],
+     "existing_grid_E68": [
+      0.05,
+      0.1
+     ],
+     "box3s": 0.64,
+     "box2s": 0.968,
+     "prior_mass": 0.952
+    }
+   },
+   "grid_additions": {
+    "NGC6362_W": {
+     "needs_new_runs": true,
+     "box3s": {
+      "dm_grid": [
+       14.35,
+       14.945,
+       0.01
+      ],
+      "ebv_grid": [
+       0.03,
+       0.115,
+       0.01
+      ],
+      "slabs": [
+       "dm 14.35-14.39 x E 0.030-0.110",
+       "dm 14.81-14.94 x E 0.030-0.110",
+       "dm 14.40-14.80 x E 0.030-0.040",
+       "dm 14.40-14.80 x E 0.110-0.110"
+      ],
+      "cells_per_age_old": 246,
+      "cells_per_age_new": 540,
+      "needs_new_runs": true
+     },
+     "prior4s": {
+      "dm_grid": [
+       14.26,
+       15.045,
+       0.01
+      ],
+      "ebv_grid": [
+       0.02,
+       0.125,
+       0.01
+      ],
+      "slabs": [
+       "dm 14.26-14.39 x E 0.020-0.120",
+       "dm 14.81-15.04 x E 0.020-0.120",
+       "dm 14.40-14.80 x E 0.020-0.040",
+       "dm 14.40-14.80 x E 0.110-0.120"
+      ],
+      "cells_per_age_old": 246,
+      "cells_per_age_new": 869,
+      "needs_new_runs": true
+     },
+     "stage1_E_step": 0.01
+    }
+   },
+   "preview": {
+    "NGC6362_W": {
+     "production_variant": "whole grid",
+     "reproduces_production": true,
+     "production": {
+      "age": 12.4696,
+      "sd": 1.3093,
+      "rows": 19828,
+      "runs": 716,
+      "mu": 14.641,
+      "E": 0.0713,
+      "mu0": 14.4499,
+      "min_ks": 0.0131,
+      "grid_edge": {
+       "mu_bottom": 0.0029,
+       "mu_top": 0.0482,
+       "E_bottom": 0.0358,
+       "E_top": 0.0115
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0029,
+       "mu_top": 0.0482,
+       "E_bottom": 0.0358,
+       "E_top": 0.0115
+      },
+      "truncating_any": 0.0952,
+      "box_edge": {
+       "mu0_low": 0.0041,
+       "mu0_high": 0.0054,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0001
+     },
+     "new_box": {
+      "age": 12.4689,
+      "sd": 1.3048,
+      "rows": 19761,
+      "runs": 707,
+      "mu": 14.641,
+      "E": 0.0713,
+      "mu0": 14.4498,
+      "min_ks": 0.0131,
+      "grid_edge": {
+       "mu_bottom": 0.0024,
+       "mu_top": 0.0461,
+       "E_bottom": 0.0357,
+       "E_top": 0.0115
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0024,
+       "mu_top": 0.0461,
+       "E_bottom": 0.0357,
+       "E_top": 0.0115
+      },
+      "truncating_any": 0.093,
+      "box_edge": {
+       "mu0_low": 0.0034,
+       "mu0_high": 0.0045,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0001
+     },
+     "prior": {
+      "age": 12.3961,
+      "sd": 0.8822,
+      "rows": 19828,
+      "runs": 716,
+      "mu": 14.6429,
+      "E": 0.0718,
+      "mu0": 14.4505,
+      "min_ks": 0.0131,
+      "grid_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0048,
+       "E_bottom": 0.0065,
+       "E_top": 0.001
+      },
+      "truncating_edge": {
+       "mu_bottom": 0.0,
+       "mu_top": 0.0048,
+       "E_bottom": 0.0065,
+       "E_top": 0.001
+      },
+      "truncating_any": 0.0122,
+      "box_edge": {
+       "mu0_low": 0.0,
+       "mu0_high": 0.0,
+       "E_low": 0.0,
+       "E_high": 0.0
+      },
+      "age_ceiling": 0.0
+     },
+     "flags_box": "*",
+     "flags_prior": "",
+     "truncated_box": true,
+     "truncated_prior": false
+    }
+   },
+   "sources": [
+    "distances: L2_NGC6362.md A9/B4 family table",
+    "EB Kaluzny2015: 14.511 +- 0.064",
+    "Gaia DR3 parallax (Cruz Reyes2024): 14.418 +- 0.17",
+    "Gaia+HST kinematic (BV21): 14.44 +- 0.1",
+    "RR Lyrae Fourier/LMC scale (AF2018, AF2024, Olech2001): 14.49 +- 0.05",
+    "Cerny2020 HB/omega Cen DEB: 14.486 +- 0.108",
+    "SX Phe (AF2018): 14.512 +- 0.15",
+    "subdwarfs (BV21, O'Malley2017): 14.44 +- 0.075",
+    "Lengen+2026 Gaia Leavitt law (anchor): 14.3166 +- 0.046",
+    "E(B-V): SF11 0.064, AF2018 RRab 0.063, KW2001 0.073, Olech2001 0.080, VdB24 maps 0.069 (L2 B4)",
+    "coefficients: L0_conversions.json acs (A606 2.84, E68 1.06 +- 0.04, R 2.68 +- 0.10)"
+   ]
+  },
+  {
+   "cluster": "NGC6791",
+   "convention": "DM = apparent G modulus; E = code-scale E(BP-RP)/1.339; R_code 2.740",
+   "mu0": 13.086,
+   "mu0_sd": 0.07,
+   "ebv": 0.147,
+   "ebv_sd": 0.02,
+   "mu0_code": 13.08,
+   "mu0_code_sd": 0.074,
+   "mu606_center": null,
+   "DM_G_center": 13.477,
+   "E68_center": null,
+   "E_code_center": 0.145,
+   "E_code_sd": 0.0228,
+   "box_mu0": [
+    12.857,
+    13.303
+   ],
+   "box_E68": null,
+   "box_E_code": [
+    0.0767,
+    0.2133
+   ],
+   "grid_mu606": null,
+   "grid_DM_G": [
+    13.06,
+    13.89
+   ],
+   "grid_E68": null,
+   "grid_E_code": [
+    0.075,
+    0.215
+   ],
+   "grid4sigma_DM_G": [
+    12.93,
+    14.03
+   ],
+   "grid4sigma_E_code": [
+    0.05,
+    0.24
+   ],
+   "prior": {
+    "mu0_code": {
+     "mean": 13.08,
+     "sd": 0.074
+    },
+    "E_code": {
+     "mean": 0.145,
+     "sd": 0.0228
+    },
+    "note": "real data only; not for the mock"
+   },
+   "existing_grid_coverage": {
+    "DM": [
+     13.23,
+     13.5
+    ],
+    "E": [
+     0.1,
+     0.2
+    ],
+    "cells_per_age": 308,
+    "coverage": {
+     "box3s": 0.3511,
+     "box2s": 0.5663425,
+     "prior_mass": 0.56635
+    }
+   },
+   "grid_additions": {
+    "box3s": "np.arange(13.06, 13.895, 0.01) x np.arange(0.07, 0.225, 0.01)",
+    "prior4s": "np.arange(12.93, 14.035, 0.01) x np.arange(0.05, 0.245, 0.01)",
+    "cells_per_age": {
+     "old": 308,
+     "box3s": 1344,
+     "prior4s": 2220
+    }
+   },
+   "preview": {
+    "run": "paper real-data run (OG isochrones, fehm300 BCs), scmd_ngc6791_real/OG_paper/filtered_ks_scmd.csv",
+    "production": {
+     "age": 8.3698,
+     "sd": 0.7007,
+     "rows": 9272,
+     "runs": 3404,
+     "DM": 13.2972,
+     "E": 0.1783,
+     "mu0_code": 12.8087,
+     "grid_edge": {
+      "DM_bottom": 0.1195,
+      "DM_top": 0.0054,
+      "E_bottom": 0.0259,
+      "E_top": 0.3023
+     },
+     "box_edge": {
+      "mu0_low": 0.8027,
+      "mu0_high": 0.0
+     }
+    },
+    "new_box": {
+     "age": 7.6399,
+     "sd": 0.6169,
+     "rows": 3446,
+     "runs": 1704,
+     "DM": 13.3543,
+     "E": 0.1473,
+     "mu0_code": 12.9508,
+     "grid_edge": {
+      "DM_bottom": 0.0635,
+      "DM_top": 0.0245,
+      "E_bottom": 0.1176,
+      "E_top": 0.1093
+     },
+     "box_edge": {
+      "mu0_low": 0.1012,
+      "mu0_high": 0.0
+     }
+    },
+    "prior": {
+     "age": 7.2463,
+     "sd": 0.5634,
+     "rows": 9272,
+     "runs": 3404,
+     "DM": 13.4011,
+     "E": 0.1404,
+     "mu0_code": 13.0165,
+     "grid_edge": {
+      "DM_bottom": 0.0124,
+      "DM_top": 0.0559,
+      "E_bottom": 0.0447,
+      "E_top": 0.0017
+     },
+     "box_edge": {
+      "mu0_low": 0.0112,
+      "mu0_high": 0.0
+     }
+    },
+    "truncated_box": true,
+    "truncated_prior": true,
+    "note": "not final: BC problem (audit F34) and grid truncation"
+   },
+   "sources": [
+    "L9_NGC6791.md Part A5 joint fit (EB Brogaard 2011/2012, Gaia DR3 parallax, Kepler asteroseismology; E(B-V) SFD x 0.88, Bayestar19, spectroscopic Teff, Stromgren, Na D)",
+    "L0_conversions.json gaia_ngc6791",
+    "audit F33 (existing grid)"
+   ]
+  }
+ ],
+ "recommendation": "Production: use the Gaussian prior on implied mu0 = mu606 - 2.68 E68 and on E68, multiplied into the null-KDE weights (best (run, age) cell by the product), inside a grid covering at least +-4 sigma (prior4s dm_grid/ebv_grid per fit, 2.3-6.3x the current cells per age; new Slurm runs are the user's decision). Keep the flat +-3 sigma box only as a sensitivity check. Reason: the KS valley runs along age-distance (-10 to -19 Gyr/mag) and is nearly flat along it, so for the small-N clusters whatever constrains mu sets the age; the +-3 sigma boxes are 0.48-0.76 mag wide (wider than the old 0.30-0.40 mag boxes) and do not constrain the age inside them (for NGC 4147/5053 the new box contains the whole existing grid), while the prior transfers the literature distance and its uncertainty into the age (+0.35 to +0.81 Gyr for NGC 4147, 5053, 5466, M55; ~0 for NGC 6362, 47 Tuc, M15) and, with a +-4 sigma grid, removes edge pile-ups (7 of 12 prior previews are still truncated by the existing grids). M15 W, M30 W (E68 below the literature) and M15 DSEP4 (mu0 +2.4 sigma) remain isochrone failures under any literature box. NGC 6791: fix the BC table (F34) first, then a +-4 sigma grid; no prior on the mock.",
+ "files": {
+  "report": "BOXES.md",
+  "csv": "boxes.csv",
+  "table": "boxes_table.png (boxes_table.py)",
+  "scripts": "S1_scripts/"
+ }
+}
