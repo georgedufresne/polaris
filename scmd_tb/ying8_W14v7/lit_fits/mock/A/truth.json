@@ -1,0 +1,29 @@
+{
+ "mock": "A",
+ "fit": "NGC4147_W",
+ "truth_run": 10423,
+ "truth_age": 12.0,
+ "mu": 16.35,
+ "E": 0.022,
+ "implied_mu0": 16.291,
+ "seed": 31000001,
+ "crn_seed": 20261025,
+ "n_stars": 4203,
+ "n_stars_in_window": 4203,
+ "n_target_real": 4203,
+ "runs": 150,
+ "truth_runs_in_fit": [
+  10423,
+  11249
+ ],
+ "prior_centre": {
+  "mu606": 16.351,
+  "E68": 0.0223,
+  "mu0": 16.292
+ },
+ "var": "/dartfs-hpc/scratch/f007058/emul_W14/gc_v7/ngc4147_1000/var/varfeh-182.{run}",
+ "setup_base": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/fits/NGC4147_W/setup.json",
+ "code": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/mock/code_mock",
+ "csv_roundtrip_max_diff": 3.552713678800501e-15,
+ "how_the_mock_enters": "make_mocks.py docstring; STATS.md 4.1"
+}

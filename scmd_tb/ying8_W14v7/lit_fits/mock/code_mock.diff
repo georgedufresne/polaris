@@ -1,0 +1,23 @@
+diff -ru -x __pycache__ /dartfs-hpc/scratch/f007058/scmd_tb/m15_final_W14v7_1000/code/isochronetoolbox/scmd/pipeline.py /dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/mock/code_mock/isochronetoolbox/scmd/pipeline.py
+--- /dartfs-hpc/scratch/f007058/scmd_tb/m15_final_W14v7_1000/code/isochronetoolbox/scmd/pipeline.py	2026-11-04 12:48:53.106928233 -0500
++++ /dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/mock/code_mock/isochronetoolbox/scmd/pipeline.py	2026-12-11 01:37:07.977141778 -0500
+@@ -127,6 +127,10 @@
+     ridge_warp_from_turnoff: bool = False  # warp colours are offsets from each CMD's turnoff colour
+     ridge_smoothing: float = 3e-5         # smoothing spline: s = this x ridge points (raw CMD units)
+ 
++    mock_obs: bool = False                # lit_fits statistics mocks only: after every model input is built from the
++                                          # real data (ridge, zp map, AST windows, radial stars, n_target), the
++                                          # observed stars are replaced by the catalogue in `obs` (columns v, i, vi),
++                                          # a draw of this generator (lit_fits/mock/make_mocks.py)
+     reddening: str = "ebv"                # grid in E(B-V) (band coefficients) or "evi":
+                                           # E(V-I) colour shift, DM applied to F606W (M. Ying)
+ 
+@@ -356,6 +360,8 @@
+         self.v_window = (lo, hi)
+         o = obs[(obs[s.obs_mag] > lo) & (obs[s.obs_mag] < hi)]
+         self.n_target = len(o)
++        if s.mock_obs:                    # lit_fits mocks: the mock enters where the data do
++            obs = pd.read_csv(s.obs)
+         return obs
+ 
+     def points(self, cat: np.ndarray) -> np.ndarray:

@@ -20,6 +20,7 @@ K=$B/ks_refine
 GC=/dartfs-hpc/scratch/f007058/emul_W14/gc_v7
 PY=/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python
 CLI=$E/audit/driver/claude
+RHOME=/dartfs-hpc/rc/home/8/f007058          # the CLI credentials, ssh keys and ~/notes live in the real home
 MODEL=claude-opus-5-5
 GMAX=2
 export SCMD_PYTHON=$PY HOME=/dartfs-hpc/scratch/f007058 OMP_NUM_THREADS=1
@@ -287,13 +288,13 @@ run_agent() {   # name done_file done_key effort
         n=$((n + 1)); o=$lf.$n.json; e=$lf.$n.err
         if [ -s "$sf" ]; then
             log "$name: resuming (run $n)"
-            $CLI -p "You were interrupted (usage limit, error or early stop) before finishing. Continue your task from where you stopped: re-read your report file and work files, finish the remaining items, and write the required output files exactly as instructed in your first message." \
+            HOME=$RHOME $CLI -p "You were interrupted (usage limit, error or early stop) before finishing. Continue your task from where you stopped: re-read your report file and work files, finish the remaining items, and write the required output files exactly as instructed in your first message." \
                 --resume "$(cat $sf)" --model $MODEL --effort $effort --permission-mode auto --permission-prompts none \
                 --output-format json > $o 2> $e < /dev/null
         else
             uuidgen > $sf
             log "$name: starting (session $(cat $sf), effort $effort)"
-            $CLI -p "$(cat $pf)" --session-id "$(cat $sf)" --model $MODEL --effort $effort --permission-mode auto \
+            HOME=$RHOME $CLI -p "$(cat $pf)" --session-id "$(cat $sf)" --model $MODEL --effort $effort --permission-mode auto \
                 --permission-prompts none --output-format json > $o 2> $e < /dev/null
         fi
         rc=$?
@@ -315,7 +316,7 @@ pool() {   # items "name|done_file|done_key|effort", <= 2 at once and <= GMAX ag
     done
     wait
 }
-push() { /dartfs-hpc/rc/lab/C/ChaboyerB/george/polaris/push_code.sh "$1" >> $D/driver.log 2>&1 || log "polaris push failed"; }
+push() { HOME=$RHOME /dartfs-hpc/rc/lab/C/ChaboyerB/george/polaris/push_code.sh "$1" >> $D/driver.log 2>&1 || log "polaris push failed"; }
 agents() {
     $PY $D/make_prompts.py > /dev/null
     local t=0

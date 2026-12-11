@@ -1,0 +1,62 @@
+{
+ "mock": "A",
+ "worker_rc": 0,
+ "refine_rc": 0,
+ "collect_rc": 0,
+ "merge_rc": 0,
+ "ks_csv": [
+  "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/mock_tests/A/unit/units/10423/10423_11.9-12.1.ks.csv"
+ ],
+ "js_csv": [
+  "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/mock_tests/A/unit/units/10423/10423_11.9-12.1.js.csv"
+ ],
+ "refine_csv": [
+  "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/mock_tests/A/unit/refine/units/10423/10423_11.9-12.1.csv"
+ ],
+ "rows_merged": 87,
+ "recomputed": [
+  {
+   "age": 12.0,
+   "mu": 16.37,
+   "E": 0.021,
+   "ks_table": 0.0148970957275323,
+   "ks_direct": 0.014897095727532348,
+   "source": "refine"
+  },
+  {
+   "age": 11.9,
+   "mu": 16.34,
+   "E": 0.022,
+   "ks_table": 0.010565388247623,
+   "ks_direct": 0.010565388247623037,
+   "source": "refine"
+  },
+  {
+   "age": 12.1,
+   "mu": 16.31,
+   "E": 0.021,
+   "ks_table": 0.0175736959401123,
+   "ks_direct": 0.01757369594011237,
+   "source": "refine"
+  },
+  {
+   "age": 11.9,
+   "mu": 16.34,
+   "E": 0.021,
+   "ks_table": 0.0156957380847728,
+   "ks_direct": 0.015695738084772856,
+   "source": "refine"
+  }
+ ],
+ "recompute_ok": true,
+ "truth_cell_in_table": 0.0135794733189099,
+ "truth_cell_check": 0.01357947331890667,
+ "best_at_truth_age": {
+  "mu": 16.33,
+  "E": 0.021,
+  "ks": 0.0094492047457292
+ },
+ "worker_log": "10423_11.9-12.1: 49 s\nworker done: 1 units\n",
+ "refine_log": "10423 11.9: kept best 0.02190 -> 0.00982 at mu 16.350 E 0.023; 17 cells scored\n10423 12.0: kept best 0.01397 -> 0.00945 at mu 16.330 E 0.021; 22 cells scored\n10423 12.1: kept best 0.01066 -> 0.01066 at mu 16.310 E 0.020; 12 cells scored\n10423_11.9-12.1: 51 rows, 28 s\n",
+ "merge_log": "grid rows 36, refined rows added 51; (run, age) cells improved: 2 of 3; median improvement 0.00452\nbest KS: grid 0.01066 -> refined 0.00945\n/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/mock_tests/A/unit/combined_2d_ks_results_refined.csv\n"
+}
