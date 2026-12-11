@@ -171,3 +171,184 @@ line), tables `why/resid_<label>.csv`, maps `why/resid_<label>_<tag>.npz`. Best 
   roughly 0.046-0.022 = **0.024 (M30)** and 0.080-0.022 = **0.058 (M55)**: M30 is ~half W-specific (Ying-2024 vs our
   2025 code), M55 mostly survives in his models, which is what his fiducial-line fits (F27: M30 14.1, M55 15.3, open at
   16) and his open-box 2D KS for M55 (14.12, old mode 15.65) show. The test is item 4 and the M30_yingiso / M55_yingiso refits.
+
+### 2c. M15 triangle with identical feature code: W - Ying and DSEP4 - Ying (cocoef >= 1 sets)
+- **[V]** `why/same_physics.py M15Y 20` (W vs Ying's Zenodo `M15/zenodo_ying2025/M15_MC_iso.h5`, 501 W runs with cocoef >= 1)
+  and `M15DY 20` (our DSEP4 MC real-track isochrones vs Ying, 259 of the 500 production DSEP4 runs with cocoef >= 1);
+  `why/same_physics_M15Y_clean.txt`, `why/same_physics_M15DY_clean.txt` (DSEP4 is defective at >= 15 Gyr, so 12 and 14 only):
+
+  | M15, median | TO colour | TO F606W | SGB F606W | TO-SGB gap | MS colour | RGB(2.5)-TO colour |
+  |---|---|---|---|---|---|---|
+  | W - Ying, 12 Gyr (13 runs) | -0.011 | -0.078 | +0.027 | -0.107 | -0.012 | +0.026 |
+  | DSEP4 - Ying, 12 Gyr (12 runs) | -0.016 | -0.085 | +0.005 | -0.088 | -0.010 | **+0.027** |
+  | W - Ying, 14 Gyr | -0.009 | -0.076 | +0.021 | -0.097 | -0.008 | +0.023 |
+  | DSEP4 - Ying, 14 Gyr (11 runs) | -0.009 | -0.101 | +0.001 | -0.096 | -0.005 | **+0.024** |
+  | (2a) W - DSEP4, 12 / 14 Gyr | +0.004 / +0.001 | +0.010 / +0.004 | +0.021 / +0.023 | -0.012 / -0.022 | +0.001 / -0.002 | -0.002 / -0.001 |
+
+- **[V] Reading.** Our real-track DSEP4 isochrones differ from Ying's 2024 isochrones exactly as W does: RGB 0.024-0.027
+  redder relative to the turnoff, TO-SGB gap 0.09-0.10 smaller, turnoff 0.01-0.016 bluer. W adds only a ~0.02 fainter
+  SGB point on top. So the W - Ying morphology offset that matters for M30/M55 is **not emulator error**: it is the
+  difference between our model generation (2025 DSEP physics as emulated by W, and DSEP4 + pyeep isochrones) and Ying's
+  2024 build + his isochrone code. **[I]** BCs do not explain it: PHOENIX - MIST is +0.035 at the turnoff and
+  +0.046-0.048 at the RGB base (`scmd_tb/m15_isochrone_bc_test/README.md` lines 17-20), so converting our models with his
+  PHOENIX tables would make our RGB-TO colour ~0.01 *redder*, not bluer. The known build differences (alexcoef 1.5 hack,
+  the /montec/ common-block mismatch, the cocoef step, Martin's +12 % Z; README "NGC 4147: Martin Ying's isochrones vs W"),
+  and his isochrone construction remain the candidates; none was isolated here.
+
+## 4. Ying's isochrones in our pipeline, M30 and M55 (preview of the M30_yingiso / M55_yingiso refits)
+
+- **[V] Setup.** `why/convert_ying_iso_why.py` (= `tests/convert_ying_iso.py` writing to `lit_fits/why/iso_ying/<CL>`; 8 runs
+  per cluster, all read back exactly, all valid to 16 Gyr); `why/setup_<CL>_yingiso.json` = the production
+  `fits/<CL>_refined/setup.json` with only `iso`, `iso_format` ("dsep") and `ages` (8-16 by 0.2) changed;
+  `why/rescore.py`: for each (run, age), KS (production seed and n_target) at Ying's own best (mu, E) for that (run, age)
+  from `Catherine/M30/utile/M30_chi2_2dks.csv` / `Catherine/M55/utile/M55_2dks_chi2.csv`, then a local (mu, E)
+  optimisation (7x7 coarse + 5x5 fine, 74 cells). z uses the production W null of the cluster (M30 0.01124 +- 0.00384,
+  M55 0.01258 +- 0.00447). Results `why/rescore_M30.csv`, `why/rescore_M55.csv`, logs `why/rs1.log`-`rs6.log` (rs3 timed
+  out after its 5th cell had not finished; the 4 finished cells are in the csv).
+- **[V] His own pipeline** (his files, per-age minimum of his KS over all his runs, `why/ying_cells.txt`): M30 8: 0.104,
+  10: 0.041, 11: 0.0162, **12: 0.0114**, 13: 0.0153, 14: 0.0183, 15: 0.0201, 16: 0.0259 (monotone rise above 12);
+  M55 11: 0.0148, **12: 0.0138**, 13: 0.0166, 14: 0.0211, 15: 0.0206, 16: 0.0194 (a second, shallower minimum at 16;
+  his box E >= 0.08).
+- **[V] One change, same physics sets** (our pipeline, data, null and rule; only the isochrones differ). W = best cell
+  per (run, age) of the production grid + refinement (`why/w_same_runs.txt`); Ying = local optimum around his cell
+  (an upper bound on his KS, so the comparison favours W):
+
+  | cluster run (CMIXLA, [Fe/H]) | age | W KS (z) | Ying-iso KS (z) | Ying-iso cell (mu, E) |
+  |---|---|---|---|---|
+  | M30 20264 (1.72, -2.16) | 12 | 0.0261 (+3.86) fails | **0.0170 (+1.49) passes** | 14.811, 0.0247 |
+  | M30 21367 (1.64, -2.12) | 12 | 0.0274 (+4.20) | **0.0174 (+1.59)** | 14.822, 0.0277 |
+  | M30 20201 (1.59, -2.24) | 12 / 13 / 14 | 0.0290 (+4.63) / - / 0.0306 (+5.03) | 0.0204 (+2.38) / 0.0196 (+2.17) / 0.0243 (+3.40) | |
+  | M30 20264 | 14 / 16 | 0.0293 (+4.69) / 0.0852 | 0.0252 (+3.62) / 0.205 | |
+  | M30 20814 (1.72, -2.47) = W's best | 16 | **0.0190 (+2.03)** | 0.0278 (+4.32) | 14.590, 0.0062 |
+  | M30 20934 / 20865 / 20482 | 15 / 16 / 14 | 16 Gyr: 0.0300 / 0.0314 / - | 0.0290 (+4.61) / 0.0354 (+6.27) / 0.0270 (+4.10) | his best >= 14 Gyr cells |
+  | M55 20636 (1.46, -1.77) | 12 | 0.0201 (+1.68) | **0.0118 (-0.19)** | 14.002, 0.0849 |
+  | M55 20329 (1.63, -1.77) | 12 / 14 / 16 | 0.0253 (+2.85) / 0.0245 / 0.0345 | **0.0129 (+0.07)** / 0.0301 (+3.92) / 0.0825 | 14.030, 0.0985 |
+  | M55 20261 (1.64, -1.98) | 16 | 0.0248 (+2.74) | 0.0230 (+2.34) | 13.822, 0.0793 |
+  | M55 21102 (1.66, -2.02) | 16 | 0.0273 (+3.28) | 0.0221 (+2.12) | 13.815, 0.0826 |
+  | M55 20441 (1.57, -1.98) = W's best (17 Gyr: 0.0141) | 16 / 12 | 0.0211 (+1.90) / 0.0692 | 0.0245 (+2.66) / 0.0264 (+3.09) | |
+  | M55 20259 | 14 | 0.0336 (+4.70) | 0.0225 (+2.22) | |
+  | M55 21285 (cocoef 0.54) = W's best 12 Gyr | 12 | 0.0198 (+1.62) | 0.129 (+26) | (his cocoef < 1 half, F02) |
+
+  For comparison, the best W cell anywhere: M30 0.0163 (z +1.32, 16.5 Gyr), M55 0.0141 (z +0.33, 17.0 Gyr, box corner).
+- **[V] Residuals of the Ying-iso cells** (`why/res_M30Y.log`, `why/res_M55Y.log`; same regions as item 3): at 12 Gyr the
+  lower-RGB ridge obs - model is **+0.005 / -0.007 (M30 20264 / 21367)** and **-0.021 / -0.011 (M55 20636 / 20329)**,
+  against W's -0.046 (M30) and -0.080 (M55) at its best 12 Gyr cells; SGB ridge -0.013 / -0.023 and -0.027 / -0.022
+  (W -0.056 / -0.060); SGB counts z +0.2-1.9 (fine). At 16 Gyr Ying's isochrones overshoot like W does in NGC 5466/4147:
+  RGB too blue (+0.026 M30; +0.011-0.014 M55) and too few SGB/turnoff stars (z +4.0-5.9).
+- **[V] Reading.** With his isochrones, our pipeline, data, statistics and rule give passing **12 Gyr** fits for M30
+  (z +1.5, KS 0.0170) and M55 (z -0.2, KS 0.0118, better than any W cell), and fail or rank lower at 15-16 Gyr. For the
+  same physics sets W fails at 12 Gyr and wins at 16. So the M30/M55 old ages are set by the isochrones, not by the data,
+  the 2D KS, the null, the weighting rule or our CMD preparation. **[I] caveats:** 8 runs per cluster with a local search
+  (the refits use the full grid); Ying's 16 Gyr cells were searched only near his own (box-limited) optimum and the M55
+  open-box old mode (E < 0.08, F06) was not explored; his isochrones carry PHOENIX BCs (which the calibration stars
+  disfavour, `m15_isochrone_bc_test` result 4).
+
+## 5. M15: why W needs E68 ~0.03, and W vs DSEP4 vs Ying-iso in the same pipeline
+
+- **[V]** `why/m15_E_by_age.txt` (production tables `m15_final_W14v7_1000_refined`, `m15_final_mc_refined`,
+  `m15_final_yingiso_refined`, `combined_2d_ks_results.csv`; z with each fit's own null, 0.0077 +- 0.0026). Best cell per
+  age (whole grid), and the median E of the 20 best runs at that age:
+
+  | age | W: z, mu, E (median E) | W within mu >= 15.30: z (median E) | DSEP4: z, mu, E (median E) | Ying-iso: z, mu, E (median E) |
+  |---|---|---|---|---|
+  | 12 | +3.52, 15.52, 0.069 (0.077) | +3.52 (0.077) | +3.92, 15.56, 0.072 (0.082) | **+0.10**, 15.47, 0.067 (0.077) |
+  | 13 | +3.67, 15.41, 0.041 (0.052) | +3.67 (0.052) | **+2.52**, 15.45, 0.057 (0.064) | +0.53, 15.36, 0.043 (0.064) |
+  | 14 | +1.92, 15.27, 0.025 (0.033) | +2.01 (0.036) | +2.56, 15.53, 0.079 (0.060) | +1.47, 15.30, 0.043 (0.046) |
+  | 15 | +1.29, 15.18, 0.013 (0.026) | +1.96 (0.028) | +3.59, 15.31, 0.061 (0.046) | +2.36, 15.30, 0.047 (0.049) |
+  | 16 | **+0.95**, 15.26, 0.063 (0.033) | **+1.40** (0.067) | (grid top 15) | +5.93, 15.30, 0.059 (0.060) |
+
+  Grids: W mu 15.15-15.60, DSEP4 and Ying-iso mu 15.30-15.60; all E 0-0.12.
+- **[V] Reading.**
+  1. **At a fixed age all three isochrone sets want the same reddening** (12 Gyr: median E 0.077 / 0.082 / 0.077), and
+     E falls with age for all three (age-reddening degeneracy: older turnoffs are redder). Together with 2a (W's turnoff
+     colour = DSEP4's within 1-5 mmag), this shows that W's E68 ~0.03 is a consequence of W picking 14-16 Gyr, not a W
+     colour offset. The question is only why W picks old ages.
+  2. Ying's isochrones prefer 12-13 Gyr (z +0.10 / +0.53) and fail at 16 (+5.9). DSEP4, our real-track isochrones with
+     the same physics and code family as W, fails at 12 (z +3.92) like W (+3.52), has its best at 13-14 (+2.5), and
+     cannot pass 15 cleanly (its isochrones are defective near its 15.1-16.1 Gyr age limits, 2a). W, even inside DSEP4's
+     grid, keeps improving to 16 (+1.40). So in M15 **part of the old pull is shared by DSEP4** (both reject 12 Gyr, where
+     Ying's isochrones fit) and **part is W-specific** (W prefers 15-16 where DSEP4 prefers 13-14). **[I]** The W-specific
+     part matches the one systematic W-DSEP4 difference of 2a: W's SGB point 0.02 mag fainter and its TO-SGB gap
+     0.012-0.023 smaller, worth ~1-1.5 Gyr at the gap's 0.014-0.022 mag/Gyr slope. The shared part is the
+     model-generation offset of 2c (RGB-TO +0.024-0.027, gap -0.09 relative to Ying's isochrones).
+
+## Figure
+- `why/ridge_residuals.png` (`why/fig_residuals.py`, from `why/resid_<label>_<tag>.npz`). Left: observed minus model ridge
+  colour against F606W for the W best 12 Gyr cell (red), the W best old cell (blue) and the Ying-iso 12 Gyr cell (green),
+  M30 (top) and M55 (bottom). Right: Hess residual maps. **[V]** Below the SGB all three match to a few mmag. Above it,
+  W at 12 Gyr is too red by 0.04-0.06 (M30) and 0.06-0.10 (M55) all the way up the RGB. Ying's 12 Gyr isochrones and W at
+  16.5-17 Gyr are within ~0.01-0.02. The red/blue RGB stripe pair in the W 12 Gyr maps shows the same thing. Every map
+  also shows the narrow-model-MS pattern (the known 0.005-0.009 mag width deficit, F20), the same in all cells.
+
+## Conclusion
+
+**Verdict: not a W (emulator) failure, and not a property of DSEP-type isochrones in general. It is the morphology of
+our current model generation (W and DSEP4 alike) against these clusters' subgiant and lower giant branches.** In M15 a
+smaller W-only part (W's ~0.02 mag fainter SGB) adds ~1-2 Gyr on top. Data, statistics and inputs are ruled out as the
+cause for M30 and M55.
+
+Evidence, in order of strength:
+1. **One-change test, same physics sets [V] (section 4).** Our pipeline, data, null and rule, with only the isochrones
+   swapped to Ying's own. They fit M30 at 12 Gyr (KS 0.0170, z +1.5, run 20264; W gives 0.0261, z +3.9, for the same set
+   and age) and M55 at 12 Gyr (0.0118, z -0.2, run 20636; W 0.0201, z +1.7). The M55 cell is better than any W cell
+   anywhere. His isochrones rank worse at 15-16 Gyr (M30 z +4.3 to +6.3; M55 +2.1 to +2.7). So the data and the 2D-KS
+   machinery give Ying-like ages when given Ying's models.
+2. **Where the misfit is [V] (section 3, figure).** With the turnoff and MS matched to <= 2 mmag, W's 12 Gyr models have
+   a lower RGB 0.046 (M30) / 0.080 (M55) mag too red and a mis-shaped SGB. Ageing W to 16.5-17 Gyr makes the RGB bluer
+   relative to the turnoff (-0.009 mag/Gyr), and that removes it. Ying's isochrones at 12 Gyr already match it
+   (+0.005 / -0.021). The MS alone carries almost no age preference (M30 MS-only KS 0.0130 at 12 vs 0.0115 at 16.5;
+   M55 0.0150 vs 0.0166). In NGC 5466 and NGC 4147 W's 12 Gyr RGB is also too red (0.039, 0.014), but there the old cells
+   overshoot (RGB too blue, SGB emptied, count z +6.3 / +6.8), so the young cells still win. Whether a cluster "fails" is
+   therefore set by how large the RGB-TO colour excess of our models is against that cluster's data. It is largest in
+   M55 and M30.
+3. **W reproduces real-track DSEP4 [V] (2a).** Same var sets, BCs and Z, M15, 12-16 Gyr: turnoff colour within 1-5 mmag,
+   turnoff F606W within 4-13 mmag, RGB-TO colour within 1-2 mmag, and the same age derivatives (ratios 0.96-1.05). The one
+   systematic is a 0.02 mag fainter W SGB point, i.e. a 0.012-0.023 smaller TO-SGB gap.
+4. **The offset from Ying's isochrones is ours, not W's [V] (2b, 2c).** DSEP4 - Ying in M15: RGB-TO +0.027 / +0.024,
+   gap -0.09. W - Ying: +0.026 / +0.023, gap -0.10. This is the same in all six metal-poor clusters, and in NGC 5466,
+   which agrees with Ying, as in M30 and M55. PHOENIX vs MIST BCs push the other way [I]. The cause lies in Ying's 2024
+   build and isochrone code versus our 2025 physics + pyeep isochrones. It has not been isolated.
+5. **Training domain [V] (section 1).** Every M30, M55, M55A and M15 set is inside W's training ranges, apart from the
+   diffusion floor (0.5 vs 0.6). That floor is shared by ~23 % of every cluster's sets, including the agreeing ones.
+   Turnoff-mass training tracks reach the tip at 14-19 Gyr, so 15-17 Gyr is not an extrapolation. [alpha/Fe] = 0.6 is
+   one of the best-populated grid values.
+6. **M15 reddening [V] (section 5).** At a fixed age W, DSEP4 and Ying-iso all want the same E (12 Gyr: median E
+   0.077-0.082). W's E68 ~0.03 follows from its 15-16 Gyr ages, not from a W colour offset. DSEP4 also rejects 12 Gyr
+   (z +3.9, like W's +3.5), where Ying's isochrones fit (+0.1). DSEP4's best is 13-14 Gyr; W's, even inside DSEP4's
+   mu >= 15.30 grid, is 16 Gyr. **[I]** Most of the M15 old pull is shared with DSEP4; ~1-2 Gyr is W-specific, through
+   the SGB offset of point 3.
+
+What this does not settle [I]:
+- **Which models are right.** Ying's isochrones fit these clusters better at 12 Gyr. But his 2024 build has known defects
+  (alexcoef hack, /montec/ mismatch, cocoef step: half his sets never fit) and uses PHOENIX BCs that the calibration
+  subdwarfs reject. Our models fit the subdwarfs (`m15_isochrone_bc_test`). A better fit of an SGB/RGB colour does not
+  establish the better physics.
+- **Which Ying-vs-ours physics or code difference makes the RGB-TO offset of ~0.025 mag.** The next decisive test is to
+  isolate it on a few tracks: DSEP4 or dsepX with alexcoef 1.5, Martin's getz, and Ying's isochrone code run on our
+  tracks, one at a time.
+
+What the driver's refits will settle:
+- **M30_yingiso, M55_yingiso.** These are full grids with Ying's isochrones and the literature boxes. They will show
+  whether the 12 Gyr preference found here on 8 runs holds over ~1000 runs: strict posteriors near 12-13 Gyr, not at the
+  ceiling, and passing cells at literature (mu, E). That confirms "isochrone set, not data or statistics" as a posterior
+  statement. They will also show how much weight goes to the M55 open-box old mode (E < 0.08), which this preview did
+  not search.
+- **M55A_W (W, [alpha/Fe] + 0.2).** This shows how far the corrected alpha prior moves W's M55 age. W's RGB-TO excess
+  is a model property, and [alpha/Fe] changes colours by <= 4 mmag (bc test 1) [I]. So expect a shift of order the -1.4
+  Gyr reweighting estimate through Z, with W still preferring old ages and the RGB excess intact. If M55A_W still piles at
+  the ceiling, the M55 failure is confirmed as the model-morphology effect above, not the alpha prior.
+- **M30_W, M55_W with literature boxes.** These test only the boxes. Item 3 shows that the W old preference comes from
+  the RGB/SGB colour at a matched turnoff, which no (mu, E) choice removes, so expect them to stay old and at the
+  ceiling [I].
+- **M15.** No refit is scheduled. A DSEP4 grid with the mu floor at 15.15 and ages to 16 Gyr from complete tracks
+  (MC on, `LMonteCarlo=.TRUE.` for every [alpha/Fe]) would show whether DSEP4 stays at 13-14 or follows W older.
+
+Files written (all in `lit_fits/why/`): `train_domain.py/.txt`, `labels_small.npy`, `tracks1_mc.txt`,
+`var_domain.py/.txt`, `var_domain2.txt`, `same_physics.py`, `same_physics_clean.py`,
+`same_physics_<CL>[_clean].txt/.csv` (CL = M15, M15Y, M15DY, M30, M55, NGC4147, NGC5466, NGC5053), `sp_*.log`,
+`best_cells.py`, `best_cells_<CL>.csv/.txt`, `best5_<CL>.csv`, `residuals.py`, `res_*.log`, `resid_*.csv/.npz`,
+`convert_ying_iso_why.py`, `iso_ying/{M30,M55}/`, `runs_ying_*.txt`, `setup_{M30,M55}_yingiso.json`, `rescore.py`,
+`rescore_{M30,M55}.csv`, `rs1-6.log`, `ying_cells.txt`, `w_same_runs.txt`, `m15_E_by_age.txt`, `fig_residuals.py`,
+`ridge_residuals.png`. Nothing outside `lit_fits/` was modified; no Slurm jobs. The code here is not yet backed up to
+`polaris` (agent rule: no commits; the driver backs up code).
+END OF REPORT

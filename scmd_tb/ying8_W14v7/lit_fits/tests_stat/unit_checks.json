@@ -31,6 +31,7 @@
  "no_cell_passes_outputs": [
   "hist_age.csv",
   "ks_profile.csv",
+  "posterior_summary_prior_dgauss.csv",
   "posterior_summary_prior_shift.csv",
   "summary.csv",
   "summary.json"

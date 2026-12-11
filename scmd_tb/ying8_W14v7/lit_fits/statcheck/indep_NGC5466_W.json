@@ -1,0 +1,73 @@
+{
+ "dup_rows": 0,
+ "null": [
+  0.017238690929578786,
+  0.006120825260388491
+ ],
+ "prior_max_k3 (primary, independent)": [
+  [
+   11.934,
+   0.957
+  ],
+  2137
+ ],
+ "prior_max_k2": [
+  [
+   11.358,
+   0.506
+  ],
+  344
+ ],
+ "prior_max_k4": [
+  [
+   12.663,
+   1.409
+  ],
+  8165
+ ],
+ "prior_sum_over_scored_cells_k3": [
+  [
+   11.735,
+   0.808
+  ],
+  2137
+ ],
+ "prior_max_normalised_per_(run,age)_k3": [
+  [
+   11.648,
+   0.977
+  ],
+  2137
+ ],
+ "prior_sum_normalised_per_(run,age)_k3": [
+  [
+   11.43,
+   0.865
+  ],
+  2137
+ ],
+ "no_prior_whole_grid_k3": [
+  11.355,
+  0.83
+ ],
+ "(run,age) where product cell != KS cell": [
+  715,
+  2137
+ ],
+ "KS-best cell prior-distance (sigma) pct 50/84/97.5 over passing (run,age)": [
+  2.1,
+  2.65,
+  3.2
+ ],
+ "nearest SCORED cell to prior centre (sigma), all (run,age): pct 50/84/97.5": [
+  1.38,
+  1.77,
+  2.13
+ ],
+ "fraction of all (run,age) with no scored cell within 1 sigma of the prior centre": 0.728,
+ "scored cells per (run,age) pct 5/50/95": [
+  14,
+  18,
+  29
+ ]
+}

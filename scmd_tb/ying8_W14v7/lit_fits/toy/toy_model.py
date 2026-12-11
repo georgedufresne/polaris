@@ -22,7 +22,8 @@ Estimators (all: kernel = N(0,1) density inside z <= k, (r, t) weights summed ov
   box      flat literature box mu0_c +- 3 s_mu0, k = 3
   prior    Gaussian prior N(mu0_opt; mu0_c, s_mu0) x kernel, k = 3                  [the lit_fits primary]
   prior_k2, prior_k4, prior_eq (kernel 1 inside the cut), prior_shift (null shifted to the best z), prior_sharp
-  (Gaussian kernel in z - z_min with sd 0.3: a likelihood-like sharp rule, for comparison only)
+  (Gaussian kernel in z - z_min with sd 0.3: a likelihood-like sharp rule, for comparison only), prior_dgauss (the
+  same with sd 1/sqrt2 = posterior_lit.py's prior_dgauss, audit F16's "sd/sqrt2" rule)
 Truth: t*, beta* and mu0* either drawn from their priors each replication ("ensemble": Bayesian coverage) or fixed at
 the prior centre with beta* = 0 ("centre"). "mock": the truth run (beta_r = beta*, g_r = 0) is one of the runs.
     toy_model.py [--reps N] [--runs N] [--scen NAME ...]   -> toy/toy_results.csv, toy/toy_log.txt"""
@@ -47,6 +48,12 @@ SCEN = {
     "flatold_ens": dict(w_young=1.0, w_old=4.0),
     "flatold_ctr": dict(w_young=1.0, w_old=4.0, truth="centre"),
     "flatold_ens_t135": dict(w_young=1.0, w_old=4.0, t_true=13.5),
+    "realnull_flat_ens": dict(w_young=3.0, w_old=3.0, kernel="emp"),
+    "realnull_flatold_ens": dict(w_young=1.0, w_old=4.0, kernel="emp"),
+    "realnull_veryflatold_ens": dict(w_young=1.0, w_old=8.0, kernel="emp"),
+    "realnull_veryflatold_g3_ens": dict(w_young=1.0, w_old=8.0, kernel="emp", g_scale=3.0),
+    "realnull_veryflatold_g3_ctr": dict(w_young=1.0, w_old=8.0, kernel="emp", g_scale=3.0, truth="centre"),
+    "realnull_mockA_veryflatold": dict(w_young=1.0, w_old=8.0, kernel="emp", truth="centre", mock=True, runs=150),
     "flat_ens_sC063": dict(w_young=3.0, w_old=3.0, sC=0.63),
     "flat_ens_sC03": dict(w_young=3.0, w_old=3.0, sC=0.3),
     "veryflatold_ens": dict(w_young=1.0, w_old=8.0),
@@ -61,7 +68,22 @@ SCEN = {
     "mockA_flat": dict(w_young=3.0, w_old=3.0, truth="centre", mock=True, runs=150, t_true=12.0),
     "mockB_flat": dict(w_young=3.0, w_old=3.0, truth="centre", mock=True, runs=150, t_true=13.5),
 }
-VARIANTS = ["prod", "box", "prior", "prior_k2", "prior_k4", "prior_eq", "prior_shift", "prior_sharp"]
+VARIANTS = ["prod", "box", "prior", "prior_k2", "prior_k4", "prior_eq", "prior_shift", "prior_sharp", "prior_dgauss"]
+# real-null option (kernel="emp"): the NGC 4147 bootstrap null in z units (skewness ~1.0); its KDE is the kernel and the
+# cell-specific noise u is drawn from it (scaled to su), so the tail of the noise and of the kernel are the real ones
+_NULL = None
+
+
+def emp_null():
+    global _NULL
+    if _NULL is None:
+        from scipy.stats import gaussian_kde
+        b = pd.read_csv("/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC4147_refined/bootstrap_2d_ks_results.csv").ks_statistic.values
+        z = (b - b.mean()) / b.std()
+        kde = gaussian_kde(z, bw_method="scott")
+        x = np.linspace(-6, 12, 18001)
+        _NULL = (z, x, kde(x))
+    return _NULL
 
 
 def phi(z):
@@ -89,7 +111,13 @@ def one(p, rng, mu0_c=0.0, common_fixed=None):
     common = rng.normal(0, sD) + rng.normal(0, p["sC"])
     if common_fixed is not None:
         common = common_fixed
-    u = rng.normal(0, su, (p["M"],) + delta.shape).min(axis=0)
+    if p.get("kernel") == "emp":
+        zn, kx, ky = emp_null()
+        u = (su * rng.choice(zn, (p["M"],) + delta.shape)).min(axis=0)
+        kern = lambda x: np.interp(x, kx, ky, left=0.0, right=0.0) / np.interp(0.0, kx, ky)   # noqa: E731
+    else:
+        u = rng.normal(0, su, (p["M"],) + delta.shape).min(axis=0)
+        kern = phi
     z = delta + common + u
     out = {}
 
@@ -104,15 +132,17 @@ def one(p, rng, mu0_c=0.0, common_fixed=None):
              "box": (flatbox(mu0_c, 3 * p["s_mu0"]), 3.0, None, 0.0),
              "prior": (z, 3.0, prior, 0.0), "prior_k2": (z, 2.0, prior, 0.0), "prior_k4": (z, 4.0, prior, 0.0),
              "prior_eq": (z, 3.0, prior, None), "prior_shift": (z, 3.0, prior, zbest),
-             "prior_sharp": (z, None, prior, "sharp")}
+             "prior_sharp": (z, None, prior, "sharp"), "prior_dgauss": (z, None, prior, "dgauss")}
     for name, (zz, k, pri, mode) in cases.items():
         if mode is None:
             wt = (zz <= k).astype(float)
         elif mode == "sharp":
             wt = phi((zz - zz.min()) / 0.3)
+        elif mode == "dgauss":                     # posterior_lit.py prior_dgauss: sd = null sd / sqrt2
+            wt = phi((zz - zz.min()) / np.sqrt(0.5))
         else:
             sh = mode
-            wt = np.where(zz <= sh + k, phi(zz - sh), 0.0)
+            wt = np.where(zz <= sh + k, kern(zz - sh), 0.0)
         if pri is not None:
             wt = wt * pri
         tot = wt.sum()

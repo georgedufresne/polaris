@@ -1,0 +1,41 @@
+{
+ "row_order_shuffled_max_diff": 0.0,
+ "row_order_mc_sd_equal": true,
+ "duplicate_rows_max_diff": 0.0,
+ "no_pass_runs_max_diff": 0.0,
+ "no_pass_runs_total": [
+  150,
+  155
+ ],
+ "no_pass_runs_n_eff": [
+  31.281549429664825,
+  31.281549429664825
+ ],
+ "gprior_E_minus_0.001": 0.0,
+ "gprior_E_0_and_0.001": [
+  0.12285289676227337,
+  0.14779005849139448
+ ],
+ "negative_E_rows_max_diff_lit": 0.0,
+ "negative_E_rows_counted_outside": 200,
+ "negative_E_rows_change_prod_rule": 178,
+ "rows_at_age_limit_max_diff": 0.0,
+ "outside_grid_rows_max_diff_lit": 0.0,
+ "outside_grid_rows_counted": 200,
+ "outside_box_rows_n": 200,
+ "outside_box_rows_box_variant_diff": 0.0,
+ "outside_box_rows_prior_variant_age_shift": -4.44324932402651e-09,
+ "outside_box_rows_prod_rule_age_shift": 0.002398578893991754,
+ "no_cell_passes_all_none": true,
+ "no_cell_passes_prior_shift_rows": 13635,
+ "no_cell_passes_outputs": [
+  "hist_age.csv",
+  "ks_profile.csv",
+  "posterior_summary_prior_dgauss.csv",
+  "posterior_summary_prior_shift.csv",
+  "summary.csv",
+  "summary.json"
+ ],
+ "reimplementation_vs_weigh_age_diff_base": 2.5890010135753982e-09,
+ "ALL_PASS": true
+}

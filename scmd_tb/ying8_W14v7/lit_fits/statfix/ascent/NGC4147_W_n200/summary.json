@@ -1,0 +1,28 @@
+{
+ "fit": "NGC4147_W",
+ "G": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC4147_refined",
+ "n_front_done": 200,
+ "n_ctrl_done": 40,
+ "primary": 14.515998047500215,
+ "frontier_weight": 0.15674062734978222,
+ "mean_front": 13.708190925403372,
+ "mean_ctrl": 14.666148996545878,
+ "g_front": {
+  "mean": 1.0515818868333358,
+  "median": 1.0,
+  "max": 1.92019934402465,
+  "share_moved": 0.195
+ },
+ "g_ctrl": {
+  "mean": 1.0,
+  "share_moved": 0.0
+ },
+ "corrected_front_only": 14.510138331583226,
+ "corrected_front_only_sd": 0.017962028818363184,
+ "corrected_with_ctrl": 14.510138331583226,
+ "corrected_with_ctrl_sd": 0.017887825283670167,
+ "shift_front_only": -0.005859715916988861,
+ "shift_with_ctrl": -0.005859715916988861,
+ "new_cells_scored": 729,
+ "seconds_total": 529.5368204116821
+}

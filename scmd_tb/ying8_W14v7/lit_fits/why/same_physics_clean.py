@@ -1,7 +1,7 @@
 """Post-process same_physics_<CL>.csv: drop (run, age) rows whose reference OR W isochrone is defective (TO F606W, SGB F606W or the
 TO-SGB gap more than 0.08 mag from that age's median over runs, or no RGB at M606 = 1.5), then re-tabulate.  usage: <CL>"""
 import sys, numpy as np, pandas as pd
-CL = sys.argv[1]; d = pd.read_csv(f"same_physics_{CL}.csv"); ref = "DSEP4" if CL == "M15" else "Ying"
+CL = sys.argv[1]; d = pd.read_csv(f"same_physics_{CL}.csv"); ref = "DSEP4" if CL == "M15" else "Ying"; wl = "DSEP4" if CL == "M15DY" else "W"
 bad = np.zeros(len(d), bool)
 for a in d.age.unique():
     s = d.age == a

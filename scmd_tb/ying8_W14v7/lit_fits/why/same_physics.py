@@ -26,7 +26,12 @@ CFG = {"M15": dict(w=f"{S}/emul_W14/gc_v7/iso_m15w1000/{{run}}/isos/isochrones_e
                    bc=f"{E}/inputs/bc/bc_mist_acs_wfc_fehm200.npz", ref="ying", h5=f"{E}/zenodo/M55/M55_MC_iso.h5"),
        **{c: dict(w=f"{S}/emul_W14/gc_v7/iso_{c.lower()}w1000/{{run}}/isos/isochrones_example.txt",
                   bc=f"{E}/inputs/bc/bc_mist_acs_wfc_fehm{t}.npz", ref="ying", h5=f"{E}/zenodo/{c}/{c}_MC_iso.h5")
-          for c, t in (("NGC4147", "175"), ("NGC5466", "200"), ("NGC5053", "225"))}}[CL]
+          for c, t in (("NGC4147", "175"), ("NGC5466", "200"), ("NGC5053", "225"))},
+       # M15 triangle: W vs Ying (M15Y) and DSEP4 vs Ying (M15DY; the "W" side is then DSEP4), same feature code
+       "M15Y": dict(w=f"{S}/emul_W14/gc_v7/iso_m15w1000/{{run}}/isos/isochrones_example.txt",
+                    bc=f"{S}/scmd_tb/m15_grid_d4/inputs/bc_mist_acs_wfc_fehm225.npz", ref="ying", h5=f"{S}/M15/zenodo_ying2025/M15_MC_iso.h5"),
+       "M15DY": dict(w=f"{S}/M15/iso_dsep4mc/{{run}}/isos/isochrones_example.txt", wkind="dsep4",
+                     bc=f"{S}/scmd_tb/m15_grid_d4/inputs/bc_mist_acs_wfc_fehm225.npz", ref="ying", h5=f"{S}/M15/zenodo_ying2025/M15_MC_iso.h5")}[CL]
 BC = BCTable(CFG["bc"])
 
 def w_block(path, age):
@@ -97,7 +102,12 @@ if CFG["ref"] == "dsep4":
         min(LIM[r] for r in runs), np.median([LIM[r] for r in runs]), max(LIM[r] for r in runs), sum(LIM[r] >= 16.0 for r in runs)))
 else:
     h5 = h5py.File(CFG["h5"], "r")
-    wr = sorted(int(os.path.basename(p)) for p in glob.glob(os.path.dirname(os.path.dirname(os.path.dirname(CFG["w"]))) + "/*"))
+    wr = sorted(int(os.path.basename(p)) for p in glob.glob(os.path.dirname(os.path.dirname(os.path.dirname(CFG["w"]))) + "/*")
+                if os.path.basename(p).isdigit())
+    if CFG.get("wkind") == "dsep4":
+        import json
+        wr = sorted(int(x) for x in open(f"{S}/scmd_tb/m15_final_mc_refined/runs.txt").read().split())
+        LIM.update({int(k): v for k, v in json.load(open(f"{S}/scmd_tb/m15_final_mc/m15_age_limits_d4mc.json")).items()})
     runs = [r for r in wr if str(r) in h5 and h5[f"{r}/var/block0_values"][0, 20] >= 1.0]
     print(f"{CL}: {len(wr)} W runs, {len(runs)} also in Zenodo with cocoef >= 1")
 runs = runs[:: max(1, len(runs) // NR)][:NR]
@@ -107,7 +117,9 @@ for r in runs:
         if LIM and a > LIM.get(r, 99) + 1e-6:
             continue
         try:
-            fw = feats(*mags(w_block(CFG["w"].format(run=r), a)))
+            if CFG.get("wkind") == "dsep4" and a > LIM.get(r, 99) + 1e-6:
+                continue
+            fw = feats(*mags((d_block if CFG.get("wkind") == "dsep4" else w_block)(CFG["w"].format(run=r), a)))
             if CFG["ref"] == "dsep4":
                 fr = feats(*mags(d_block(CFG["d"].format(run=r), a)))
             else:

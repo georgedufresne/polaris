@@ -116,8 +116,8 @@ res["outside_box_rows_prod_rule_age_shift"] = B7["variants"]["prod"]["age_mean"]
 json.dump(setup, open(f"{U}/setup.json", "w"))
 # 9 no cell passes anywhere: every variant is None, the script still writes its outputs
 B9 = run(base.assign(ks_statistic=m0 + 10 * s0), runs, "nonepass")
-res["no_cell_passes_all_none"] = (all(v is None for k, v in B9["variants"].items() if k != "prior_shift")
-                                  and B9["primary"] is None)      # the shifted null admits the best cell by construction
+res["no_cell_passes_all_none"] = (all(v is None for k, v in B9["variants"].items() if k not in ("prior_shift", "prior_dgauss"))
+                                  and B9["primary"] is None)      # shifted null / dgauss admit the best cell by construction
 res["no_cell_passes_prior_shift_rows"] = None if B9["variants"]["prior_shift"] is None else B9["variants"]["prior_shift"]["rows"]
 res["no_cell_passes_outputs"] = sorted(os.listdir(f"{U}/out_nonepass"))
 # 8 the strict rule re-implemented with a canonical tie-break = posterior.weigh

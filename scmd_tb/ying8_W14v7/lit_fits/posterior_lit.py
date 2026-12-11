@@ -2,6 +2,11 @@
 """Literature-prior posteriors of one refined sCMD fit (lit_fits statistics; STATS.md sect. 2 defines the estimator).
 
     posterior_lit.py REFINED_DIR FIT [--var VAR_TEMPLATE] [--out OUT_DIR] [--boot B] [--no-plots]
+                     [--centre-shift A,B] [--drop-runs RUN[,RUN...]]
+
+--centre-shift A,B   (tests, STATCHECK R4) move the literature prior's centre by A sd(mu0) in implied mu0 and B sd(E68) in
+                     E68 for every literature variant (prior, box, ladder bracket, ...); the production rule is unchanged.
+--drop-runs RUNS     (tests, STATCHECK R4) remove these runs' rows before anything else (e.g. the mock's truth run).
 
 FIT: a refit of lit_fits/make_lit_setups.py FITS (NGC4147_W, NGC4147_yingiso, NGC5053_W, NGC5466_W, M30_W, M55_W, M55A_W,
 M30_yingiso, M55_yingiso) or a production fit (NGC6362_W, 47Tuc_DSEP4, 47Tuc_W, M15_DSEP4, M15_W, M15_yingiso; the
@@ -18,16 +23,27 @@ weight = Scott KDE of the null at the KS, (mu, E) profiled per (run, age)):
   box          flat literature box: implied mu0 = mu - 2.68 E within mu0 +- 3 sd and E within E68 +- 3 sd (E >= 0)
   prior        PRIMARY: weight = null KDE(KS) x N(mu - 2.68 E; mu0, sd_mu0) x N(E; E68, sd_E68) (E >= 0), KS <= m0 + 3 s0,
                best cell per (run, age) by that product (S1_scripts/preview.py's prior variant)
-  prior_noL / prior_all   prior centred on m_noL / m_all (the Lengen ladder bracket; a common systematic)
+  prior_noL / prior_all   prior centred on m_noL / m_all (the Lengen ladder bracket; a common systematic), with the
+               CONDITIONAL sd sd_c = sqrt(sd_mu0^2 - ((m_all - m_noL)/2)^2): the adopted sd_mu0 already contains half the
+               ladder split in quadrature (lit_boxes/BOXES.md:45), so the bracket must not count it again (STATCHECK R7)
   prior_k2 / prior_k4     cut at m0 + 2 s0 / m0 + 4 s0
   prior_eq     equal weights inside the cut (kernel = 1), x prior
   prior_shift  null shifted so its mean is the best KS (cut = best + 3 s0, kernel shifted)
+  prior_dgauss likelihood-like alternative: weight = exp(-(KS - KS_min)^2 / (2 (s0/sqrt2)^2)) x prior, no null cut
+               (audit F16's "sd/sqrt2" rule; KS_min = the fit's best KS; cells beyond KS_min + 5 sd/sqrt2 ignored)
   prior_prodcell  production cell (lowest KS) per (run, age), then x prior (cell-choice check)
+  prior_sum    (mu, E) marginalised over the SCORED cells (sum of f(KS) x prior per (run, age)) instead of profiled (max)
+  prior_sd08   prior with sd(mu0) x 0.8 (prior-width sensitivity)
   prior_allruns   (only if runs outside runs.txt are in the table) the prior variant without the runs.txt filter
 For every variant: age mean/sd/median/p16/p84/mode (production histogram bins), rows, runs, n_eff over runs (Kish),
-Monte Carlo sd of the mean and of the sd from a bootstrap over runs (all runs of the fit, with replacement), weight in the
-top 1 Gyr of the grid and at each run's age ceiling, on each grid edge (and whether the edge truncates the prior), the
-weighted implied mu0 and E68 against the prior. Plus the per-age KS profile (best and median over runs).
+Monte Carlo sd of the mean and of the sd from a bootstrap over runs (all runs of the fit, with replacement; the multinomial
+counts are drawn ONCE per run universe and shared by every variant, so variants are paired and "mc_sd_diff_vs_prior" is
+the MC sd of (variant mean - prior mean) on the same resamples), weight in the top 1 Gyr of the grid and at each run's age
+ceiling (top kept age = min(limit - age step, grid top)), on each grid edge (and whether the edge truncates the variant's
+own prior), the weighted implied mu0 and E68 against the prior. Plus: the per-age KS profile (best and median over
+runs); the primary's rule half-range (prior/k2/k4/eq/shift) as an explicit uncertainty component; a tolerance curve
+(k = 2, 2.5, 3, 3.5, 4); the minimiser-frontier diagnostic of the primary (STATCHECK R8a: share of passing (run, age)
+whose product-max cell has an unscored in-grid lattice neighbour with a higher prior); per-run age gaps below the limit.
 Outputs (OUT_DIR): summary.json, summary.csv, posterior_summary_<variant>.csv (all parameters, production format),
 hist_age.csv (all variants), ks_profile.csv, posterior.png, ks_profile.png."""
 import argparse
@@ -164,6 +180,33 @@ class Kernel:
         return np.interp(np.asarray(ks, float) - shift, self.x, self.y, left=0.0, right=0.0)
 
 
+def prior_at(pr, centre=None, sd_mu0=None):
+    """The prior dict with another implied-mu0 centre and/or sd (mu606 marginal kept consistent: mu606 = mu0 + R E68,
+    sd(mu606) = hypot(sd_mu0, R sd_E68), as boxes_core.json builds them)."""
+    q = dict(pr)
+    if centre is not None:
+        q["mu0"] = float(centre)
+    if sd_mu0 is not None:
+        q["mu0_sd"] = float(sd_mu0)
+    q["mu606"] = q["mu0"] + R * q["E68"]
+    q["mu606_sd"] = float(np.hypot(q["mu0_sd"], R * q["E68_sd"]))
+    return q
+
+
+def shifted_prior(pr, a, b):
+    """--centre-shift: centre moved by a sd(mu0) in implied mu0 and b sd(E68) in E68 (ladder ends and flat box move along)."""
+    q = dict(pr)
+    dmu, de = a * pr["mu0_sd"], b * pr["E68_sd"]
+    q.update(mu0=pr["mu0"] + dmu, E68=pr["E68"] + de, m_noL=pr["m_noL"] + dmu, m_all=pr["m_all"] + dmu,
+             box_mu0=[x + dmu for x in pr["box_mu0"]], box_E68=[max(0.0, x + de) for x in pr["box_E68"]])
+    return prior_at(q)
+
+
+def ladder_sd(pr):
+    """Conditional-on-ladder sd of mu0 (STATCHECK R7): the adopted sd minus half the m_all - m_noL split in quadrature."""
+    return float(np.sqrt(max(pr["mu0_sd"] ** 2 - ((pr["m_all"] - pr["m_noL"]) / 2) ** 2, 1e-12)))
+
+
 def gprior(mu, e, pr, centre=None):
     """N(mu - R E; centre, sd_mu0) x N(E; E68, sd_E68), zero for E < 0 (truncation at E68 = 0)."""
     c = pr["mu0"] if centre is None else centre
@@ -193,7 +236,8 @@ def variant(rows, kern, m0, s0, pr, k=CUT_K, mode="prior", centre=None, shift=0.
     """Weighted (run, age) table of one variant, with P_KS_normalized (production column name)."""
     d = rows if mask is None else rows[mask]
     cut = m0 + shift + k * s0
-    d = d[d.ks_statistic <= cut]
+    if mode != "dgauss":
+        d = d[d.ks_statistic <= cut]
     if d.empty:
         return d.assign(P_KS_normalized=[])
     dens = kern(d.ks_statistic.values, shift)
@@ -206,19 +250,55 @@ def variant(rows, kern, m0, s0, pr, k=CUT_K, mode="prior", centre=None, shift=0.
     elif mode == "eq":
         w = select(d, (dens > -1) * gprior(d.distance_modulus.values, d.extinction_ebv.values, pr, centre))
         w = w.assign(_w=w._s)
+    elif mode == "dgauss":                                # likelihood-like: Gaussian in KS - KS_min, sd s0/sqrt2 (F16)
+        sig = s0 / np.sqrt(2.0)
+        d = d[d.ks_statistic <= shift + 5 * sig] if shift else d
+        w = select(d, np.exp(-0.5 * ((d.ks_statistic.values - shift) / sig) ** 2)
+                   * gprior(d.distance_modulus.values, d.extinction_ebv.values, pr, centre))
+        w = w.assign(_w=w._s)
     elif mode == "prodcell":
         w = select(d, dens, best_by="ks")
         w = w.assign(_w=w._s * gprior(w.distance_modulus.values, w.extinction_ebv.values, pr, centre))
         w = w[w._w > 0]
+    elif mode == "sum":                                   # (mu, E) summed over the scored passing cells (O3)
+        sc = dens * gprior(d.distance_modulus.values, d.extinction_ebv.values, pr, centre)
+        # one term per CELL (duplicate rows of a cell, e.g. from a refinement merge, count once: the highest score),
+        # summed in a canonical order so row order cannot change the result
+        u = d.assign(_t=sc, _m=np.round(d.distance_modulus.values, 4), _e=np.round(d.extinction_ebv.values, 5))
+        u = u.sort_values(["simulation_id", "age_gyr", "_m", "_e", "_t"], ascending=[True, True, True, True, False],
+                          kind="mergesort").drop_duplicates(["simulation_id", "age_gyr", "_m", "_e"], keep="first")
+        tot_ra = u.groupby(["simulation_id", "age_gyr"], sort=True)._t.sum()
+        w = select(d, sc)                                 # the product-max cell represents (mu, E) of the pair
+        w = w.assign(_w=tot_ra.reindex(pd.MultiIndex.from_arrays([w.simulation_id, w.age_gyr])).values)
     tot = w._w.sum()
     return w.assign(P_KS_normalized=w._w / tot if tot > 0 else np.nan).drop(columns=["_s", "_w"])
 
 
 # ----------------------------------------------------------------------------------------------- summaries
-def describe(w, runs_all, mc, bins, lim, grid, pr, rng, nboot, tmax):
-    """Statistics + diagnostics of one weighted table."""
+class BootCounts:
+    """Multinomial bootstrap counts over runs, drawn ONCE per run universe from a fresh rng(BOOT_SEED) and shared by
+    every variant on that universe (STATCHECK R2): variants are paired, and no MC number depends on the variant list."""
+
+    def __init__(self, nboot):
+        self.nboot, self.cache = nboot, {}
+
+    def __call__(self, universe):
+        key = tuple(int(x) for x in universe)
+        if key not in self.cache:
+            n = len(key)
+            self.cache[key] = np.random.default_rng(BOOT_SEED).multinomial(n, np.full(n, 1.0 / n),
+                                                                           size=self.nboot).astype(float)
+        return self.cache[key]
+
+
+def age_step(setup):
+    return float(np.round(np.min(np.diff(sorted(setup["ages"]))), 3))
+
+
+def describe(w, runs_all, mc, bins, lim, grid, pr, counts, tmax, step):
+    """Statistics + diagnostics of one weighted table. Returns (stats, posteriors, bootstrap means per resample)."""
     if w is None or w.empty or not np.isfinite(w.P_KS_normalized).all():
-        return None, None
+        return None, None, None
     post = P.posteriors(w, mc, bins)
     st = post["age"][2]
     p = w.P_KS_normalized.values
@@ -230,10 +310,12 @@ def describe(w, runs_all, mc, bins, lim, grid, pr, rng, nboot, tmax):
     Ar = pd.Series(p * a, index=w.simulation_id.values).groupby(level=0).sum().reindex(idx, fill_value=0.0).values
     A2 = pd.Series(p * a * a, index=w.simulation_id.values).groupby(level=0).sum().reindex(idx, fill_value=0.0).values
     n = len(idx)
-    cnt = rng.multinomial(n, np.full(n, 1.0 / n), size=nboot).astype(float)
+    cnt = counts(runs_all)
     sw = cnt @ Wr
     ok = sw > 0
-    bm = (cnt @ Ar)[ok] / sw[ok]
+    bm_all = np.full(len(sw), np.nan)
+    bm_all[ok] = (cnt @ Ar)[ok] / sw[ok]
+    bm = bm_all[ok]
     bs = np.sqrt(np.maximum((cnt @ A2)[ok] / sw[ok] - bm ** 2, 0))
     n_eff = Wr.sum() ** 2 / np.sum(Wr ** 2)
     (gm0, gm1), (ge0, ge1) = grid
@@ -247,7 +329,8 @@ def describe(w, runs_all, mc, bins, lim, grid, pr, rng, nboot, tmax):
               "E_top": norm.sf((ge1 - pr["E68"]) / pr["E68_sd"])}
     ew = {k: float(p[v].sum()) for k, v in edge.items()}
     trunc = float(sum(ew[k] for k in ew if beyond[k] > 0.01))
-    ceil = a >= w.simulation_id.map(lim).values - 0.1 - 1e-6
+    # top kept age of each run = min(limit - age step, grid top) (STATCHECK R1: 0.2-Gyr grids, limits above the grid)
+    ceil = a >= np.minimum(w.simulation_id.map(lim).values - step, tmax) - 1e-6
     top1 = a > tmax - 1.0 + 1e-6
     m_mu0, m_e = float(np.sum(p * m0v)), float(np.sum(p * e))
     out = dict(age_mean=float(st["mean"]), age_sd=float(st["std"]), age_median=float(st["median"]),
@@ -264,7 +347,78 @@ def describe(w, runs_all, mc, bins, lim, grid, pr, rng, nboot, tmax):
                z_mu0=float((m_mu0 - pr["mu0"]) / pr["mu0_sd"]), z_E=float((m_e - pr["E68"]) / pr["E68_sd"]),
                min_ks=float(w.ks_statistic.min()))
     out["flag"] = ("*" if trunc >= 0.02 else "") + ("‡" if out["age_ceiling"] >= 0.05 else "")   # S1/BOXES flags
-    return out, post
+    out["prior_centre_mu0"], out["prior_sd_mu0"] = float(pr["mu0"]), float(pr["mu0_sd"])
+    return out, post, bm_all
+
+
+def frontier(w, scored_rows, pr, grid, steps, flags=False):
+    """STATCHECK R8a: for each weighted (run, age) of a prior variant, does its chosen (product-max) cell have an UNSCORED
+    in-grid lattice neighbour (mu +- dm step, E +- dE step) with a higher prior? (statcheck/frontier.py, vectorised.)
+    Such pairs stop where the KS-only descent stopped, before the f(KS) x prior compromise cell."""
+    (gm0, gm1), (ge0, ge1) = grid
+    dm, de = steps
+    if w is None or w.empty:
+        return None
+    im = lambda x: np.round((np.asarray(x) - gm0) / dm).astype(np.int64)
+    ie = lambda x: np.round((np.asarray(x) - ge0) / de).astype(np.int64)
+    it = lambda x: np.round(np.asarray(x) * 100).astype(np.int64)
+    nm, ne = int(round((gm1 - gm0) / dm)), int(round((ge1 - ge0) / de))
+    key = lambda r, t, m, e: ((np.asarray(r, np.int64) * 10000 + t) * 100000 + m) * 100000 + e
+    scored = set(key(scored_rows.simulation_id.values, it(scored_rows.age_gyr.values), im(scored_rows.distance_modulus.values),
+                     ie(scored_rows.extinction_ebv.values)).tolist())
+    r, t = w.simulation_id.values, it(w.age_gyr.values)
+    m, e = im(w.distance_modulus.values), ie(w.extinction_ebv.values)
+    p0 = gprior(w.distance_modulus.values, w.extinction_ebv.values, pr)
+    gain = np.ones(len(w))
+    for a in (-1, 0, 1):
+        for c in (-1, 0, 1):
+            if a == 0 and c == 0:
+                continue
+            mm, ee = m + a, e + c
+            ok = (mm >= 0) & (mm <= nm) & (ee >= 0) & (ee <= ne)
+            uns = np.array([k not in scored for k in key(r, t, mm, ee).tolist()]) & ok
+            g = np.where(p0 > 0, gprior(gm0 + mm * dm, ge0 + ee * de, pr) / np.where(p0 > 0, p0, 1.0), 1.0)
+            gain = np.where(uns & (g > gain), g, gain)
+    fr = gain > 1.0 + 1e-12
+    if flags:                                             # per-pair flags (statfix/ascent uses them)
+        return fr, gain
+    p = w.P_KS_normalized.values
+    a_ = w.age_gyr.values
+    out = dict(pairs=int(len(w)), frontier_pairs=int(fr.sum()), frontier_fraction=float(fr.mean()),
+               frontier_weight=float(p[fr].sum()), steps=[float(dm), float(de)])
+    if fr.any():
+        out.update(gain_p50=float(np.percentile(gain[fr], 50)), gain_p90=float(np.percentile(gain[fr], 90)),
+                   gain_max=float(gain[fr].max()), age_frontier=float(np.sum(p[fr] * a_[fr]) / p[fr].sum()))
+    if (~fr).any():
+        out["age_rest"] = float(np.sum(p[~fr] * a_[~fr]) / p[~fr].sum())
+    # one-step bound (INFERRED, not a rescoring): the mean if every frontier pair's weight rose by its neighbour's prior gain
+    # with an unchanged KS (an upper bound on one lattice step; R8b measures the real effect)
+    p1 = np.where(fr, p * gain, p)
+    out["age_mean_one_step_bound"] = float(np.sum(p1 * a_) / p1.sum())
+    out["age_mean"] = float(np.sum(p * a_))
+    return out
+
+
+def tolerance_curve(rows, kern, m0, s0, pr, runs_u, counts, ks=(2.0, 2.5, 3.0, 3.5, 4.0)):
+    """STATCHECK O7: the primary vs the cut k (direct weighted mean/sd, n_eff, MC on the shared run resamples)."""
+    res = {}
+    cnt = counts(runs_u)
+    idx = pd.Index(runs_u)
+    for k in ks:
+        w = variant(rows, kern, m0, s0, pr, k=k, mode="prior")
+        if w.empty:
+            res[f"{k:g}"] = None
+            continue
+        p, a = w.P_KS_normalized.values, w.age_gyr.values
+        Wr = pd.Series(p, index=w.simulation_id.values).groupby(level=0).sum().reindex(idx, fill_value=0.0).values
+        Ar = pd.Series(p * a, index=w.simulation_id.values).groupby(level=0).sum().reindex(idx, fill_value=0.0).values
+        sw = cnt @ Wr
+        ok = sw > 0
+        m = float(np.sum(p * a))
+        res[f"{k:g}"] = dict(age_mean=m, age_sd=float(np.sqrt(np.sum(p * (a - m) ** 2))),
+                             n_eff=float(Wr.sum() ** 2 / np.sum(Wr ** 2)), runs=int((Wr > 0).sum()),
+                             mc_sd_mean=float(((cnt @ Ar)[ok] / sw[ok]).std()), rows=int(len(w)))
+    return res
 
 
 def ks_profile(rows, m0, s0):
@@ -287,7 +441,7 @@ def plots(out, fit, hists, res, prof, m0, s0, prior):
     import matplotlib.pyplot as plt
     plt.rcParams.update({"font.size": 10, "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED,
                          "ytick.color": MUTED, "axes.spines.top": False, "axes.spines.right": False})
-    fig, ax = plt.subplots(figsize=(8.2, 4.2))
+    fig, ax = plt.subplots(figsize=(8.2, 4.8))
     show = [("prod", "production rule" if res.get("oldbox") is None else "strict, whole new grid", "#9c9c9c", "-"),
             ("oldbox", "strict, old box", MUTED, ":"), ("box", "flat literature box", C2, "-"),
             ("prior", "literature prior (primary)", C1, "-")]
@@ -296,33 +450,31 @@ def plots(out, fit, hists, res, prof, m0, s0, prior):
             c, h = hists[key]
             ax.step(c, h, where="mid", color=col, lw=2.0 if key == "prior" else 1.4, ls=ls,
                     label=f"{lab}: {res[key]['age_mean']:.2f} ± {res[key]['age_sd']:.2f}")
-    for key, col in (("prior_noL", C1), ("prior_all", C1)):
-        if res.get(key):
-            ax.axvline(res[key]["age_mean"], color=col, lw=0.9, ls="--")
     if res.get("prior_noL") and res.get("prior_all"):
-        ax.text(0.99, 0.62, f"dashed: ladder bracket m_noL {res['prior_noL']['age_mean']:.2f} .. "
-                f"m_all {res['prior_all']['age_mean']:.2f}", transform=ax.transAxes, ha="right", fontsize=8.5, color=MUTED)
+        for key in ("prior_noL", "prior_all"):
+            ax.axvline(res[key]["age_mean"], color=C1, lw=0.9, ls="--")
+        ax.plot([], [], color=C1, lw=0.9, ls="--", label=f"prior mean with centre m_noL / m_all: "
+                f"{res['prior_noL']['age_mean']:.2f} / {res['prior_all']['age_mean']:.2f}")
     ax.set_xlabel("age (Gyr)")
     ax.set_ylabel("posterior probability per age node")
     ax.set_title(f"{fit}: age posteriors (prior mu0 {prior['mu0']:.3f} ± {prior['mu0_sd']:.3f}, "
                  f"E68 {prior['E68']:.4f} ± {prior['E68_sd']:.4f})", fontsize=10, color=INK, loc="left")
-    ax.legend(frameon=False, fontsize=8.5, loc="upper left")
-    fig.tight_layout()
+    fig.legend(frameon=False, fontsize=8.5, loc="lower center", ncol=2)
+    fig.tight_layout(rect=(0, 0.13, 1, 1))
     fig.savefig(f"{out}/posterior.png", dpi=140)
     plt.close(fig)
     fig, ax = plt.subplots(figsize=(8.2, 4.0))
     ax.plot(prof.age_gyr, prof.best_z, color=C1, lw=2, label="best over runs")
     ax.plot(prof.age_gyr, prof.median_z, color=C2, lw=2, label="median over runs")
     for k, ls in ((2, ":"), (3, "-"), (4, ":")):
-        ax.axhline(k, color=MUTED, lw=1 if k == 3 else 0.8, ls=ls)
-        ax.text(prof.age_gyr.max(), k, f" cut k = {k}", va="center", fontsize=8, color=MUTED)
+        ax.axhline(k, color=MUTED, lw=1 if k == 3 else 0.8, ls=ls, label="cut k = 3 (k = 2, 4 dotted)" if k == 3 else None)
     ax.axhline(0, color=RULE, lw=0.8)
-    top = float(np.nanpercentile(prof.median_z, 90)) if len(prof) else 10
-    ax.set_ylim(min(-1.5, float(prof.best_z.min()) - 0.5), max(6, min(top + 1, 40)))
+    lo = min(-1.5, float(prof.best_z.min()) - 0.5)
+    ax.set_ylim(lo, max(8.0, min(float(prof.best_z.max()) + 2, 15.0)))
     ax.set_xlabel("age (Gyr)")
     ax.set_ylabel("(min KS of a (run, age) - null mean) / null sd")
     ax.set_title(f"{fit}: per-age KS profile (null mean {m0:.5f}, sd {s0:.5f})", fontsize=10, color=INK, loc="left")
-    ax.legend(frameon=False, fontsize=8.5)
+    ax.legend(frameon=False, fontsize=8.5, loc="upper right")
     fig.tight_layout()
     fig.savefig(f"{out}/ks_profile.png", dpi=140)
     plt.close(fig)
@@ -338,6 +490,8 @@ def main(argv=None):
     ap.add_argument("--boot", type=int, default=2000, help="bootstrap replicates over runs")
     ap.add_argument("--no-plots", action="store_true")
     ap.add_argument("--rows", help=argparse.SUPPRESS)              # tests: a CSV of rows instead of the fit's table
+    ap.add_argument("--centre-shift", help="A,B: prior centre moved by A sd(mu0) and B sd(E68) (tests; STATCHECK R4)")
+    ap.add_argument("--drop-runs", help="RUN[,RUN...]: runs removed before anything else (tests; STATCHECK R4)")
     a = ap.parse_args(argv)
     t0 = time.time()
     G = os.path.abspath(a.refined_dir.rstrip("/"))
@@ -349,12 +503,19 @@ def main(argv=None):
     os.makedirs(out, exist_ok=True)
     setup = json.load(open(f"{G}/setup.json"))
     pr = prior_of(spec["cluster"])
+    shift_ab = None
+    if a.centre_shift:
+        shift_ab = [float(x) for x in a.centre_shift.split(",")]
+        pr = shifted_prior(pr, *shift_ab)
+    drop = sorted(int(x) for x in a.drop_runs.split(",")) if a.drop_runs else []
     lim_file = spec["prod_lim"] if is_prod else f"{G}/age_limits.json"
     if not os.path.exists(lim_file):
         lim_file = os.environ.get("TUC_AGE_LIMITS", lim_file)
     lim = {int(k): v for k, v in json.load(open(lim_file)).items()}
     var = a.var or spec["var"]
     raw = pd.read_csv(a.rows or f"{G}/combined_2d_ks_results.csv", usecols=COLS)
+    if drop:
+        raw = raw[~raw.simulation_id.isin(drop)]
     n_raw = len(raw)
     rows = raw[raw.age_gyr < raw.simulation_id.map(lim) - 1e-6]            # NaN limit (run unknown) -> dropped
     boot = pd.read_csv(f"{G}/bootstrap_2d_ks_results.csv")["ks_statistic"].values
@@ -362,14 +523,16 @@ def main(argv=None):
     kern = Kernel(boot)
     mc = P.read_mc_inputs(var, sorted(rows.simulation_id.unique()))
     bins = bins_of(spec, setup, mc)
-    rng = np.random.default_rng(BOOT_SEED)
+    counts = BootCounts(a.boot)
     tmax = float(max(setup["ages"]))
+    step = age_step(setup)
     res, hists, tables = {}, {}, {}
     info = dict(fit=a.fit, cluster=spec["cluster"], model=spec["model"], refined_dir=G, out_dir=out,
                 production_dir=spec.get("prod_dir"), is_production_dir=bool(is_prod), var=var, age_limits=lim_file,
                 null=dict(n=int(len(boot)), mean=m0, sd=s0, cut3=m0 + 3 * s0,
                           cell=json.load(open(f"{G}/bootstrap/cell.json")) if os.path.exists(f"{G}/bootstrap/cell.json") else None),
-                prior=pr, R=R, rows_in_table=int(n_raw), rows_below_age_limits=int(len(rows)))
+                prior=pr, R=R, rows_in_table=int(n_raw), rows_below_age_limits=int(len(rows)),
+                centre_shift_sd=shift_ab, dropped_runs=drop, age_step=step, grid_top_age=tmax)
 
     # (a) production rule, exactly as production (file row order, posterior.weigh)
     pv = spec.get("prod_variant", "posterior_strict") if is_prod else "posterior_strict"
@@ -384,7 +547,8 @@ def main(argv=None):
     grid = (nodes(dm_grid), nodes(ebv_grid))
     runs_file = f"{G}/runs.txt"
     runs_all = sorted(rows.simulation_id.unique())
-    st, post = describe(wprod, runs_all, mc, bins, lim, grid, pr, rng, a.boot, tmax)
+    st, post, bms = describe(wprod, runs_all, mc, bins, lim, grid, pr, counts, tmax, step)
+    boot_means = {"prod": (tuple(runs_all), bms)}
     res["prod"] = st
     if post:
         tables["prod"] = P.summary_table(post, wprod)
@@ -428,25 +592,69 @@ def main(argv=None):
     (ob0, ob1), (oe0, oe1) = spec["old_box"]
     in_old = ((lrows.distance_modulus >= ob0 - 1e-6) & (lrows.distance_modulus <= ob1 + 1e-6)
               & (lrows.extinction_ebv >= oe0 - 1e-6) & (lrows.extinction_ebv <= oe1 + 1e-6))
+    sd_c = ladder_sd(pr)
+    pr_noL, pr_all = prior_at(pr, pr["m_noL"], sd_c), prior_at(pr, pr["m_all"], sd_c)
+    info["ladder"] = dict(m_noL=pr["m_noL"], m_all=pr["m_all"], half_split=abs(pr["m_all"] - pr["m_noL"]) / 2,
+                          sd_mu0_adopted=pr["mu0_sd"], sd_mu0_conditional=sd_c)
+    pr_sd08 = prior_at(pr, sd_mu0=0.8 * pr["mu0_sd"])
     V = {"box": dict(mode="flat", mask=in_box.values),
          "prior": dict(mode="prior"),
-         "prior_noL": dict(mode="prior", centre=pr["m_noL"]), "prior_all": dict(mode="prior", centre=pr["m_all"]),
+         "prior_noL": dict(mode="prior", pr=pr_noL), "prior_all": dict(mode="prior", pr=pr_all),
          "prior_k2": dict(mode="prior", k=2.0), "prior_k4": dict(mode="prior", k=4.0),
          "prior_eq": dict(mode="eq"), "prior_shift": dict(mode="prior", shift=best - m0),
-         "prior_prodcell": dict(mode="prodcell")}
+         "prior_dgauss": dict(mode="dgauss", shift=best),
+         "prior_prodcell": dict(mode="prodcell"),
+         "prior_sum": dict(mode="sum"), "prior_sd08": dict(mode="prior", pr=pr_sd08)}
     if not is_prod:
         V = {"oldbox": dict(mode="flat", mask=in_old.values), **V}
+    wtab = {}
     for name, kw in V.items():
-        w = variant(lrows, kern, m0, s0, pr, **kw)
-        st, post = describe(w, runs_l, mc, bins, lim, grid, pr, rng, a.boot, tmax)
+        kw = dict(kw)
+        pv_ = kw.pop("pr", pr)
+        w = variant(lrows, kern, m0, s0, pv_, **kw)
+        st, post, bms = describe(w, runs_l, mc, bins, lim, grid, pv_, counts, tmax, step)
         res[name] = st
+        boot_means[name] = (tuple(runs_l), bms)
+        wtab[name] = w
         if post:
             tables[name] = P.summary_table(post, w)
             hists[name] = post["age"][:2]
     if extra_runs:
         w = variant(lrows_all, kern, m0, s0, pr, mode="prior")
-        st, post = describe(w, sorted(lrows_all.simulation_id.unique()), mc, bins, lim, grid, pr, rng, a.boot, tmax)
+        ru = sorted(lrows_all.simulation_id.unique())
+        st, post, bms = describe(w, ru, mc, bins, lim, grid, pr, counts, tmax, step)
         res["prior_allruns"] = st
+        boot_means["prior_allruns"] = (tuple(ru), bms)
+    # paired MC errors of the variant differences (STATCHECK R2): same resamples of the same run universe
+    if res.get("prior") is not None:
+        up, bp = boot_means["prior"]
+        for name, (u, bv) in boot_means.items():
+            if res.get(name) is None or name == "prior":
+                continue
+            if u == up and bv is not None:
+                d = bv - bp
+                d = d[np.isfinite(d)]
+                res[name]["diff_vs_prior"] = res[name]["age_mean"] - res["prior"]["age_mean"]
+                res[name]["mc_sd_diff_vs_prior"] = float(d.std()) if len(d) > 1 else None
+            else:
+                res[name]["diff_vs_prior"] = res[name]["age_mean"] - res["prior"]["age_mean"]
+                res[name]["mc_sd_diff_vs_prior"] = None                # different run universe: not paired
+    # minimiser frontier of the prior-family variants (STATCHECK R8a)
+    steps = (float(dm_grid[2]), float(ebv_grid[2]))
+    info["frontier"] = {nm: frontier(wtab.get(nm), lrows, pv_, grid, steps)
+                        for nm, pv_ in (("prior", pr), ("prior_noL", pr_noL), ("prior_all", pr_all))}
+    info["tolerance_curve"] = tolerance_curve(lrows, kern, m0, s0, pr, runs_l, counts)
+    # per-run age coverage below the limit (STATCHECK O4: model-side gaps, a few 0.1 % of pairs)
+    ages_grid = np.round(np.array(sorted(setup["ages"])), 3)
+    have = lrows.groupby("simulation_id").age_gyr.apply(lambda x: set(np.round(x.values, 3)))
+    gaps = {}
+    for r in runs_l:
+        miss = [float(t) for t in ages_grid if t < lim.get(int(r), -np.inf) - 1e-6 and t not in have.get(r, set())]
+        if miss:
+            gaps[int(r)] = miss
+    info["age_gaps"] = dict(runs=len(gaps), pairs=int(sum(len(v) for v in gaps.values())),
+                            pairs_expected=int(sum(int(np.sum(ages_grid < lim.get(int(r), -np.inf) - 1e-6)) for r in runs_l)),
+                            by_run={str(k): v for k, v in list(gaps.items())[:2000]})
     # check: the strict rule re-implemented here (canonical tie-break) = posterior.weigh on the same rows
     if True:
         mine = variant(prow, kern, m0, s0, pr, mode="flat")
@@ -461,11 +669,25 @@ def main(argv=None):
     if pri:
         tot = float(np.hypot(pri["age_sd"], pri["mc_sd_mean"]))
         lad = [res[k]["age_mean"] for k in ("prior_noL", "prior", "prior_all") if res.get(k)]
+        # rule half-range (STATCHECK R6): an estimator systematic (the ABC tolerance/kernel), quoted with the number
+        RULE = ("prior", "prior_k2", "prior_k4", "prior_eq", "prior_shift")
+        rv = {k: res[k]["age_mean"] for k in RULE if res.get(k)}
+        rule_none = [k for k in RULE if not res.get(k)]
+        rh = (max(rv.values()) - min(rv.values())) / 2
+        fr = info["frontier"].get("prior") or {}
         info["primary"] = dict(variant="prior", age=pri["age_mean"], sd=pri["age_sd"], mc_sd_mean=pri["mc_sd_mean"],
-                               total_sd=tot, ladder_min=min(lad), ladder_max=max(lad),
+                               total_sd=tot, rule_min=min(rv.values()), rule_max=max(rv.values()), rule_half_range=rh,
+                               rule_variants=rv, rule_variants_without_cells=rule_none,
+                               total_sd_with_rule=float(np.sqrt(tot ** 2 + rh ** 2)),
+                               ladder_min=min(lad), ladder_max=max(lad),
                                ladder_half_range=(max(lad) - min(lad)) / 2, flag=pri["flag"], n_eff=pri["n_eff"],
+                               frontier_fraction=fr.get("frontier_fraction"), frontier_weight=fr.get("frontier_weight"),
+                               not_in_total="CRN-seed term (audit F07: removing it moves ages 0..+0.9 Gyr older), minimiser "
+                                            "frontier truncation (frontier block), ladder (separate common systematic)",
                                text=f"{pri['age_mean']:.2f} ± {pri['age_sd']:.2f} (posterior sd) ± {pri['mc_sd_mean']:.2f} "
-                                    f"(MC, runs) [ladder {min(lad):.2f}..{max(lad):.2f}]{pri['flag']}")
+                                    f"(MC, runs) ± {rh:.2f} (rule, half-range {min(rv.values()):.2f}..{max(rv.values()):.2f}"
+                                    + (f"; no cell: {', '.join(rule_none)}" if rule_none else "")
+                                    + f") [ladder {min(lad):.2f}..{max(lad):.2f}]{pri['flag']}")
     else:
         info["primary"] = None
     info["variants"] = res
@@ -490,11 +712,24 @@ def main(argv=None):
     print(f"{a.fit} ({G}): null {m0:.5f} +- {s0:.5f}; best KS {best:.5f} (z {info['best_z']:+.2f}); rows {len(lrows)} "
           f"used ({info['rows_outside_grid']} outside grid, runs not in runs.txt: {len(extra_runs)})")
     print(f"  production rule reproduces {rep['file']}: {rep.get('reproduces')} (max |diff| {rep.get('max_abs_diff')})")
+    if shift_ab or drop:
+        print(f"  TEST OPTIONS: prior centre shift (sd units) {shift_ab}; dropped runs {drop}")
+    if info["age_gaps"]["pairs"]:
+        print(f"  WARNING: {info['age_gaps']['runs']} runs lack {info['age_gaps']['pairs']} of "
+              f"{info['age_gaps']['pairs_expected']} (run, age) pairs below their age limit (no row at all)")
+    fr = info["frontier"].get("prior")
+    if fr:
+        print(f"  frontier (prior): {fr['frontier_pairs']}/{fr['pairs']} pairs ({fr['frontier_fraction']:.3f}), weight "
+              f"{fr['frontier_weight']:.3f}; age frontier {fr.get('age_frontier', float('nan')):.2f} vs rest "
+              f"{fr.get('age_rest', float('nan')):.2f}; one-step bound {fr['age_mean_one_step_bound']:.3f} vs {fr['age_mean']:.3f}")
+    print("  tolerance curve: " + "; ".join(f"k {k}: " + (f"{v['age_mean']:.2f} (n_eff {v['n_eff']:.0f}, MC {v['mc_sd_mean']:.2f})"
+                                                       if v else "none") for k, v in info["tolerance_curve"].items()))
     for k, v in res.items():
         if v is None:
             print(f"  {k:15s} no cell passes")
             continue
-        print(f"  {k:15s} {v['age_mean']:6.2f} +- {v['age_sd']:4.2f} (MC {v['mc_sd_mean']:.2f}; median {v['age_median']:.2f}, "
+        dd = f" d {v['diff_vs_prior']:+.3f} (paired MC {v['mc_sd_diff_vs_prior']:.3f})" if v.get("mc_sd_diff_vs_prior") is not None else ""
+        print(f"  {k:15s} {v['age_mean']:6.2f} +- {v['age_sd']:4.2f} (MC {v['mc_sd_mean']:.2f}{dd}; median {v['age_median']:.2f}, "
               f"16-84 {v['age_p16']:.2f}-{v['age_p84']:.2f}) rows {v['rows']:5d} runs {v['runs']:4d}/{v['runs_total']} "
               f"n_eff {v['n_eff']:6.1f} top1Gyr {v['top1gyr']:.3f} ceil {v['age_ceiling']:.3f} trunc {v['truncating']:.3f} "
               f"mu0 {v['mu0_mean']:.3f} (z {v['z_mu0']:+.1f}) E {v['E_mean']:.4f} (z {v['z_E']:+.1f}) {v['flag']}")

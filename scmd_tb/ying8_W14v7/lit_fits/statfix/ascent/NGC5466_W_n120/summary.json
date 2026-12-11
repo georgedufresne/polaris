@@ -1,0 +1,28 @@
+{
+ "fit": "NGC5466_W",
+ "G": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC5466_refined",
+ "n_front_done": 120,
+ "n_ctrl_done": 30,
+ "primary": 11.933715846438712,
+ "frontier_weight": 0.25747855639973594,
+ "mean_front": 11.465418663009158,
+ "mean_ctrl": 12.096103726000635,
+ "g_front": {
+  "mean": 1.1269865792177103,
+  "median": 1.0,
+  "max": 3.468937817383005,
+  "share_moved": 0.36666666666666664
+ },
+ "g_ctrl": {
+  "mean": 1.0,
+  "share_moved": 0.0
+ },
+ "corrected_front_only": 11.90415060665482,
+ "corrected_front_only_sd": 0.014336840071160508,
+ "corrected_with_ctrl": 11.90415060665482,
+ "corrected_with_ctrl_sd": 0.015271288157941367,
+ "shift_front_only": -0.02956523978389214,
+ "shift_with_ctrl": -0.02956523978389214,
+ "new_cells_scored": 566,
+ "seconds_total": 363.64994502067566
+}

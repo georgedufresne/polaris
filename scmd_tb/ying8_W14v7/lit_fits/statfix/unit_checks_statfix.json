@@ -1,0 +1,47 @@
+{
+ "R1_age_step": 0.2,
+ "R1_runs_with_limit_16.2": 200,
+ "R1_ceiling_new": 0.003773779242276982,
+ "R1_ceiling_independent": 0.003773779242276982,
+ "R1_ceiling_old_rule": 0.0,
+ "R1_ok": true,
+ "base_prior": 14.451897877053595,
+ "R2_counts_reproducible": true,
+ "R2_counts_cached_same_object": true,
+ "R2_paired_sd_k4_indep": 0.04358089097334191,
+ "R2_paired_sd_k4_code": 0.04358089097334191,
+ "R2_mc_prior_indep": 0.21686083912038984,
+ "R2_mc_prior_code": 0.21686083912038984,
+ "R2_ok": true,
+ "R4_shift00_max_diff": 0.0,
+ "R4_prior_centre_mu0_plus1": 0.07485233473078878,
+ "R4_prior_sd_mu0": 0.07485233473078828,
+ "R4_age_plus1_minus1": [
+  13.380008249436454,
+  15.595804647305535
+ ],
+ "R4_drop_zero_weight_runs_prior_diff": 0.0,
+ "R4_drop_zero_weight_runs_runs_total": [
+  150,
+  145
+ ],
+ "R4_ok": true,
+ "R7_sd_c_expected": 0.06970419347629754,
+ "R7_sd_c_code": 0.06970419347629754,
+ "R7_prior_noL_sd_used": 0.06970419347629754,
+ "R7_prior_noL_centre": [
+  16.31907746833355,
+  16.31907746833355
+ ],
+ "R7_ok": true,
+ "R8a_full_lattice_frontier_pairs": 0,
+ "R8a_full_lattice_pairs": 9,
+ "R8a_holes_frontier_pairs": 9,
+ "R8a_holes_pairs": 9,
+ "R8a_holes_removed_cells": 25,
+ "R8a_ok": true,
+ "O3_prior_sum_dup_diff": 0.0,
+ "O3_all_variants_dup_max_diff": 0.0,
+ "O3_ok": true,
+ "ALL_PASS": true
+}
