@@ -28,7 +28,7 @@ for a in ages:
         ks = np.percentile(np.abs(oc - f(obs)), 95)
         out.append(dict(key=key, age=a, run=int(c.run), mu=c.mu, E=c.E, ks_grid=c.ks, ks_kxn=ks))
         print(out[-1], f"{time.time()-t0:.0f}s", flush=True)
-o = pd.DataFrame(out); o.to_csv(f"topruns_{key}.csv", index=False)
+o = pd.DataFrame(out); o.to_csv(f"topruns_{key}_{sys.argv[3]}.csv", index=False)
 s = o.groupby("age").agg(grid_min=("ks_grid", "min"), kxn_min=("ks_kxn", "min"), kxn_median=("ks_kxn", "median"), n=("run", "size"))
 s["kxn_min_minus_best"] = s.kxn_min - s.kxn_min.min(); s["in_null_sd"] = s.kxn_min_minus_best / nsd
 print(f"null sd {nsd:.4f}"); print(s.round(4)); print(f"total {time.time()-t0:.0f}s")
