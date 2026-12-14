@@ -148,3 +148,131 @@ downloads fail here (SSL certificate errors), so it was not used.
   polynomial, the same sign and size as found here (coefficient errors +-0.06 in slope, so this alone is ~1 sigma).
   Empirical slopes over all matched stars here (`s3` stars, linear fit): M30 0.737, M55 0.702, NGC 4147 0.769.
 
+## 4. Calibrators of the V-I - Teff relation (Teff not from isochrones) [V numbers; I interpretation]
+Code `work/s4_calibrators.py` (-> `s4_calibrators.txt/.csv`), `work/s4b_points.py` (-> `s4b_points.txt/.csv`),
+`work/gaia_bench.py`, `work/gaia_vs_stetson.py` (Gaia DR3 archive TAP; CDS/VizieR/SIMBAD refused automated access
+here, so star tables that exist only at CDS - C10 Table 8, GHB09 and RM05 star lists - could not be used).
+Relations transcribed from the papers: C10 V-I (1001.3142.txt:1029, eq. 3 at :982; sigma 59 K, zero point 15-20 K);
+GHB09 dwarf V-I (0901.3034.txt:1075; sigma 52 K; GHB09 has no giant V-I); RM05 dwarf/giant V-I (astro-ph_0503110.txt:246,
+272, Table 4-5 polynomials :324-326, :398-401, Table 8 intrinsic colours :691-735). Benchmarks: CHARA interferometric
+Teff of Karovicova et al. 2020 Table 7 (2006.05411.txt:539-552) and 2018 (1801.03274.txt:51-53).
+
+**(a) Where the model RGB actually is.** Ying's M15 isochrones (runs 10000/10010/10027, alpha_MLT 1.18/1.60/1.83,
+12-14 Gyr; `s4_calibrators.csv`): TO 6311-6617 K, log g 4.07-4.15; RGB at M606 = 2.5: 5019-5499 K, log g 3.14-3.34
+(the RGB Teff spans 480 K across the Monte Carlo mixing lengths). **No metal-poor giant V-I calibration covers
+this point:** RM05's giant V-I fits are valid only for V-I >= 0.870 ([Fe/H] -2 bin) / >= 0.812 (-3 bin), i.e.
+Teff <~ 5000-5100 K (astro-ph_0503110.txt:398-401); all 9 isochrone points fall outside (flag `RMg_R25_ok` False).
+
+**(b) Residuals where calibrations are valid** (calibrator V-I minus model V-I at the calibrator's Teff, log g, [Fe/H];
+`s4b_points.txt`):
+
+| calibrator | Teff, log g, [Fe/H] | V-I | - MIST | - V&C | - MARCS |
+|---|---|---|---|---|---|
+| C10 dwarfs | 6250, 4.1, -2.3 | 0.593 | +0.003 | +0.006 | -0.000 |
+| C10 dwarfs | 6500, 4.1, -2.3 | 0.547 | +0.014 | +0.017 | +0.012 |
+| GHB09 dwarfs | 6250 / 6500, 4.1, -2.3 | 0.596 / 0.553 | +0.006 / +0.020 | +0.010 / +0.023 | +0.003 / +0.018 |
+| RM05 Tab. 8 dwarfs | 6000 / 6250, 4.1, -2.0 | 0.619 / 0.571 | -0.027 / -0.017 | -0.025 / -0.015 | -0.031 / -0.020 |
+| RM05 Tab. 8 giants | 4750, 2.0, -2.0 | 0.987 | -0.029 | -0.025 | -0.043 |
+| RM05 Tab. 8 giants | 4750 / 5000, 2.0 / 2.5, -3.0 | 1.006 / 0.877 | -0.017 / -0.041 | -0.009 / -0.031 | -0.032 / -0.054 |
+| HD 140283 subgiant (CHARA 5792 +- 55; C10 photoelectric V-I) | 5792, 3.65, -2.29 | 0.683 | -0.009 +- 0.016 | -0.001 | -0.015 |
+| HD 122563 giant (CHARA 4635 +- 34; Gaia GSPC V-I) | 4635, 1.40, -2.75 | 1.107 | +0.003 +- 0.024 | +0.016 | -0.012 |
+| HD 2665 giant (4883 +- 95; Gaia GSPC; E(B-V) 0.049) | 4883, 2.21, -2.10 | 0.930 | -0.032 +- 0.045 | -0.024 | -0.046 |
+| HD 175305 / HD 6755 giants (+-118 / 131 K) | ~4870, 2.5-2.7, -1.5/-1.7 | 0.914 / 0.895 | -0.048 / -0.055 (+-0.045) | -0.050 / -0.054 | -0.064 / -0.070 |
+| HD 221170 giant (4248 +- 128) | 4248, 1.25, -2.40 | 1.185 | -0.146 +- 0.085 | -0.135 | -0.158 |
+
+  (benchmark errors: Teff error x dV-I/dTeff (MIST) + 0.01 photometry + 1.25 x E(B-V) error.)
+- **Gaia GSPC check [V]:** for metal-poor GC giants, Gaia DR3 synthetic V-I (GSPC flag = 1) minus Stetson V-I =
+  +0.000..+0.013 (M30 N=76, M15 N=442, NGC 4147 N=10; `gaia_vs_stetson.py 1 NGC4147 M30 M15`), so GSPC V-I is good to
+  ~0.01 for such stars. **But all bright CHARA benchmarks have GSPC flag 0** (`dl/viz/gaia_bench.csv`, flags = 0),
+  and for HD 84937 GSPC V-I = 0.583 vs C10 photoelectric 0.547 (0.036 redder): the benchmark-giant V-I values are not
+  reliable to better than ~0.03, so the benchmark-giant residuals are indicative only. (HD 140283 and HD 103095 were
+  not found in the cone: proper motions 1.1-4"/yr.)
+- **Reading:**
+  1. **V&C and MIST cannot be told apart by these calibrators in V-I.** V&C - MIST in V-I is -0.004 (TO) and -0.009 (RGB
+     5000 K) (Sect. 2); the RGB-TO V-I difference V&C - MIST at the isochrone points is 0.287 - 0.292 = -0.005
+     (`s4_calibrators.txt`), i.e. -0.004 in ACS - an order of magnitude below the calibrator scatter (dwarf relations
+     disagree among themselves by 0.02-0.03 at 6000-6500 K: C10/GHB09 vs RM05, the known ~100 K difference between IRFM
+     implementations, 1001.3142.txt:383-392).
+  2. **At the turnoff all three models agree with C10/GHB09 within -0.005..+0.02** (models slightly bluer at 6500 K).
+  3. **For metal-poor giants at 4750-5000 K, RM05's IRFM relation is 0.02-0.04 bluer than all models** (MIST -0.017 to
+     -0.041; V&C -0.009 to -0.031; MARCS -0.032 to -0.054); the CHARA giants (unreliable V-I, see above) scatter around
+     the same sense (HD 122563 +0.003, HD 2665 -0.032, two [Fe/H] -1.5/-1.7 giants -0.05). Paired with RM05's own dwarfs
+     (same IRFM implementation; -0.017..-0.027 at 6000-6250 K) the giant-minus-dwarf residual is -0.007 +- ~0.015 in V-I
+     (~ -0.005 +- 0.011 in ACS); paired with C10/GHB09 dwarfs it is -0.03..-0.05 in V-I. So the calibrators allow the
+     true RGB to be anywhere from ~0 to ~0.035 (ACS) bluer relative to the TO than MIST's colour-Teff relation gives,
+     **at giants of 4750-5000 K; the fit-relevant lower RGB (5000-5500 K, log g ~3.2) is not covered** - the nearest
+     calibrator there, the subgiant HD 140283 (5792 K, log g 3.65, interferometric), agrees with MIST (-0.009 +- 0.016)
+     and V&C (-0.001).
+  4. This giant-scale question is common to V&C, MIST and MARCS (their V-I relations agree to <~0.01 for giants); it is
+     not evidence for V&C over MIST.
+
+## 5. Verdict (answers to questions 1-3)
+**Isochrone-level bookkeeping [V]** (`s4_calibrators.txt`, 9 points = 3 M15 runs x 12/13/14 Gyr, [Fe/H] -2.3): RGB(M606
+2.5) - TO in F606W-F814W = MIST 0.2266, MARCS 0.2273, **V&C+Sirianni 0.2058 (-0.021 vs MIST, = T3's -0.021..-0.023)**.
+In V-I the same points give MIST 0.292, V&C 0.287: V&C's own colour-Teff relation accounts for -0.005 (V-I) ~ -0.004
+(ACS); **the other -0.017 is the Sirianni V,I -> ACS step.** At [Fe/H] -1.0: ACS RGB-TO MIST 0.2247, V&C+S 0.2096
+(-0.015), V-I identical (0.292 vs 0.292) - all of it the Sirianni step.
+
+1. **Tables (Q1).** MIST and MARCS (CV14) agree to <= 0.006 mag in F606W-F814W at TO and giant gravities, at both
+   [Fe/H] -2.3 and -1.0. V&C+Sirianni is the outlier (TO +0.004, RGB -0.020 at -2.3), and its giant-vs-TO offset comes
+   mostly from the Sirianni synthetic V,I -> ACS polynomial (gravity- and metallicity-blind, from the near-solar BPGS
+   atlas), not from V&C's V-I. PHOENIX (Dartmouth tables) is 0.035-0.05 redder everywhere (not what Ying used).
+   V&C 2003 at [Fe/H] <~ -2 is the unmodified 1978-1989 Bell-Gustafsson MARCS colours at TO and lower-RGB temperatures
+   (vc03.txt:163-189): the "tuned to GC giant branches" circularity is indirect - GC CMDs (M92, M68 with Victoria
+   isochrones) were used to choose that set over others, not to correct it.
+2. **Calibrators (Q2).** (a) Teff-free, decisive for the transformation: the same stars in ACS (Treasury catalogues we
+   fit) and in Stetson's ground-based V,I show the Sirianni step makes metal-poor giants **0.017 +- 0.003 (stat) too blue
+   relative to turnoff stars** (M30 +0.014 +- 0.007, M55 +0.006 +- 0.007, NGC 4147 +0.021 +- 0.003; robust to blending
+   cuts), whereas MIST's own synthetic V-I -> ACS mapping is right to +0.002 +- 0.003 (MARCS +0.009 +- 0.003). Sirianni's
+   own observed NGC 2419 coefficients point the same way (+0.014, ~1 sigma). (b) Teff calibrators (IRFM relations C10,
+   GHB09, RM05; CHARA benchmarks HD 140283, HD 122563, HD 2665, ...): at the TO all models match C10/GHB09 within
+   -0.005..+0.02 in V-I; the subgiant HD 140283 matches MIST/V&C within 0.01; for metal-poor giants at 4750-5000 K, RM05
+   is 0.02-0.04 bluer than all models (V&C included), but the giant-minus-dwarf residual depends on which IRFM
+   implementation supplies the dwarfs (-0.007 to -0.05 in V-I), and no calibration covers the fit-relevant lower RGB
+   (5000-5500 K, log g ~3.2). Bright CHARA benchmarks have unreliable (flag 0) Gaia synthetic V-I.
+3. **What the calibrators imply for RGB - TO, and resolvability (Q3).**
+   - The V,I -> ACS part (the bulk of the V&C-MIST difference) **is resolved**: -0.017 of V&C+Sirianni's -0.021 is an
+     error of the Sirianni step at 0.017 +- 0.003 (6 sigma statistical; systematic from a Stetson colour term over
+     V-I 0.55-0.90 estimated <~0.003 [I]). Correcting it, V&C's colour-Teff relation with an empirically valid V,I -> ACS
+     mapping gives RGB - TO = MIST - 0.004 +- 0.003 at [Fe/H] -2.3 and = MIST at -1.0 [I: a + measured b].
+   - The colour-Teff part (V&C vs MIST, -0.004 ACS) **is not resolvable** with these calibrators: their RGB - TO V-I
+     difference relative to the models is uncertain by ~+-0.015-0.02 (ACS ~+-0.011-0.015), and is common to V&C, MIST and
+     MARCS. Best calibrator estimate of the true RGB(4750-5000 K giants) - TO relative to MIST: -0.005 +- 0.011 (ACS;
+     RM05 giants + RM05 dwarfs, one IRFM implementation), range 0 to -0.035 over implementation pairings [I].
+   - **So the specific 0.021-0.023 mag MIST - V&C RGB-TO difference is resolvable, and it goes against V&C+Sirianni:**
+     ~80% of it (0.017 +- 0.003) is a demonstrable transformation artefact; the remainder (~0.004) is below detection.
+     The calibrators leave open (at the ~+-0.015 level) whether *all* models put metal-poor giants too red, which would
+     act in V&C's direction but would apply equally to MIST/MARCS-based fits and is not measured at the lower RGB.
+
+**Bottom line / recommendation [I, with caveats].** The independent check does **not** support fitting the globular
+clusters with Ying's V&C + Sirianni colours as they stand: their bluer giant branch (relative to the turnoff) is mostly
+produced by applying a solar-metallicity, gravity-blind synthetic V,I -> ACS polynomial to metal-poor giants and
+turnoff stars, and the observed ACS-vs-ground colours of metal-poor cluster stars contradict that polynomial at 0.017 +-
+0.003 while agreeing with MIST's (and nearly with MARCS's) synthetic mapping. MIST and the modern MARCS (CV14; the
+VandenBerg group's own successor to V&C for ACS) agree to <= 0.006. If V&C colours are wanted, the V,I -> ACS step should
+be replaced (MIST/MARCS gravity-dependent mapping, or an empirical one from Sect. 3); that table would sit within ~0.004
+of MIST in RGB - TO, so the V&C choice would no longer move the M30/M55 ages much [I: T9 measures the full V&C+Sirianni
+change; at VandenBerg et al. 2013's ~0.01 mag/Gyr RGB-colour age sensitivity, 0.017 mag is ~1.5-2 Gyr of RGB-TO age,
+`dl/papers/1308.2257.txt:1186-1190`, model-dependent]. This conflicts with the 2026-12-14 decision; the user should
+decide with this evidence.
+
+**Caveats.** (i) Sect. 3 rests on 126 TO + 39 RGB stars in three clusters (NGC 4147 dominates; M30/M55 only 7 and 3
+RGB stars); M92 (631 Hempel matches) and the other ACS-GCS clusters would sharpen it but were not downloadable here
+(MAST/UF SSL failures). (ii) Stetson's system is Landolt/Cousins; MIST's V-I is synthetic Bessell - zero points cancel in
+RGB - TO, a colour term would not (estimated <= 0.003). (iii) The MIST/MARCS mappings used one Teff-log g path (Ying's M15
+13 Gyr isochrone) for all clusters. (iv) Calibrator Teff scales: IRFM implementations differ by ~100 K
+(1001.3142.txt:383-392); CHARA giants at [Fe/H] < -1.5 are few and their V-I here is from flagged Gaia GSPC photometry.
+(v) Only V-I-based tests; V&C has no K band, so the tighter V-K IRFM relations (GHB09 sigma 18-23 K) could test only
+MIST/MARCS. (vi) Not done: refit with a "V&C V-I + MIST mapping" table (would need Slurm; the table can be built with
+`work/bclib.py` + `work/vcvi`).
+
+## 6. Files and commands [V]
+- New (all in `lit_fits/bcval/`): `BCVAL.md`; `work/{bclib.py, vcvi_main.f, vcvi.f, vcvi, vc_feh*.txt, t_validate.py,
+  s1_tables.py, s3_acs_vs_stetson.py, s3b_blend.py, s4_calibrators.py, s4b_points.py, gaia_bench.py, gaia_vs_stetson.py,
+  arxq.py}`; outputs `s1_tables.{txt,csv}`, `s3_acs_vs_stetson{,_stars}.csv`, `s3b_blend_stars.csv`,
+  `s4_calibrators.{txt,csv}`, `s4b_points.{txt,csv}`; downloads `dl/{papers,cv14,cv14x,stetson,viz}` (untrusted; all
+  Python that read them run with `-I`; the downloaded CV14 Fortran was not compiled or run).
+- Nothing outside `lit_fits/bcval/` was written; no Slurm; every step < 5 min on the login node; no git commits (CONTEXT
+  rule; `push_code.sh` therefore not run - the new scripts in `bcval/work/` need backing up when the driver next syncs).
+
+END OF REPORT
