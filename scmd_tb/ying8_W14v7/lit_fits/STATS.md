@@ -659,6 +659,36 @@ What the mocks can and cannot show:
 - Cost (INFERRED from the production timing): a production unit (124 cells x 13 ages) takes ~400 s, so a refit unit
   (640 cells) takes ~2000 s. One mock = 150 runs x 7 units ~ 580 CPU-h, ~2.2 h on 272 CPUs, plus refinement and bootstrap.
 
+### 4.6 Second mock set (`lit_fits/mock2/`; user request 2026-12-14 after A and B came back BIASED; report `mock2/MOCK2.md`)
+Design (decided before any of these mocks ran; same machinery as 4.1: `mock/code_mock` with the mock_obs switch, mock =
+one draw of the pipeline's own generator with every model input from the real data, n_target = real fit-star count):
+- **The truth model and the fit model may differ.** The catalogue is drawn with the TRUTH model's setup (iso, format,
+  ages), the fit runs the FIT model's refit setup with obs = the mock (`mock2/make_mocks2.py`). Truth runs by the 4.1 rule,
+  made explicit in `mock2/select_truths.py` (best 10 % at the truth age, age limit, standardised physics distance <= 0.6,
+  Ying sets cocoef >= 1, set number in the fit's run list; first-mock truths excluded) -> `mock2/selection.json`.
+- Known answer (W truth, NGC4147_W fit, prior NGC4147_W): **WC** set 10619 at 11.0 Gyr and **WD** 10161 at 14.5 Gyr, at
+  the prior centre (16.35, 0.022) (are A/B's +0.4..+0.7 Gyr biases age-dependent?); **WE / WF** 10619 at 12.5 Gyr, E 0.022,
+  mu606 16.28 / 16.43 = implied mu0 -0.94 / +1.06 prior sd (the prior's pull when the truth is NOT at the prior centre, in
+  the sCMD itself rather than by shifting the prior, 4.3 R4).
+- Cross-model (no pass/fail; the offset fit-model age - truth age is a MODEL-FAMILY offset): **YN** Ying's isochrone
+  (set 10035, 12.4 Gyr) at NGC 4147's prior centre fitted with W; **YM** Ying's (21315, 12.4) at M30's centre (14.73, 0.048)
+  fitted with W (M30_W refit setup built with make_lit_setups.py's logic in `mock2/M30_W_setup`); **WM** W (20649,
+  16.4 Gyr) at M30's centre fitted with Ying's isochrones (M30_yingiso setup; his grid stops at 16.0, so WM's offset is
+  <= -0.4 Gyr by construction). They ask whether the W-vs-Ying age differences of the real fits (NGC 4147, M30) are what
+  the two model families do to the same cluster.
+- 150 runs per mock (one fixed sample per fit setup, seed 20261214, truth set numbers included), seeds 31000011-17
+  (distinct from crn_seed 20261025, bootstrap streams 0-9999 / 1e6+i / 2e6+i, check seeds 9e6+i, A/B 31000001/2).
+- Checks before READY (`mock2/check_mock2.py` -> `mock2/tests/<X>/`): fit- and truth-setup contexts have obs = mock and
+  the real fit's ridge, zp map, radial stars, n_trace, n_target, windows (all True x7); truth-cell KS under the truth model
+  within a 170-200-realisation production-style null at the truth cell (percentiles 3.0-88.5, all consistent);
+  cross-model previews of the fit model's KS at 3-6 ages; a reduced worker unit for WM (dsep fit on M30) re-scores
+  exactly. All truth cells fit the REAL data badly (KS 0.10-0.38, as A/B 0.22/0.23): the real KS-best cells are 1.5-2 sd
+  from the prior centre, so these mocks test the estimator, not the real clusters' distance tension.
+- Evaluation: `lit_fits/mock2_check.py MOCK_REFINED_DIR` (prior_fit and fit_var from truth.json): every variant's age
+  error with MC and paired MC sd, posterior implied mu0 and E vs the truth; known-answer mocks get the 4.3 verdict from
+  mock_check.py itself; `mock2/variant_decision2.json` combines the known-answer mocks (correlated: shared runs, CRN).
+- Status 2026-12-14: all 7 READY, `mock2/ALL_READY.json`; the driver runs them (`mocks2()`, ~5000-6000 CPU-h INFERRED).
+
 ## 5. Results so far (literature prior on the existing production grids; `results.md`, `results_table.png`, `results.csv`)
 
 Rows marked "production grid" are FINAL: NGC 6362, 47 Tuc and M15 are not refitted, because their prior previews are not

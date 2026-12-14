@@ -37,3 +37,15 @@ It runs two strands:
   var files); `CONTEXT.md` is the agents' brief.
 
 **Stop:** `touch driver/STOP`, kill the PIDs in `driver/driver.pid` and its children, then `scancel -u f007058 -n <l* job names>`.
+
+**2026-12-14 additions.** (a) Real DSEP4 Monte Carlo builds (`../d4mc/`) and their refits (`fits/<CL>_D4`). (b) The second
+mock set (`mock2/`, MOCK2 agent). (c) Ying-iso refits of NGC 5053/5466. (d) The hypothesis tests (`hypo/`):
+- the HYPO1 agent runs the login-node tests T2/T3/T7 and writes Slurm job specs for T1/T5/T6/T8 in `hypo/jobs/`;
+- the driver runs those specs with `hypo_jobs` (`driver/hypo_helper.py`) at every queue checkpoint;
+- test 4 is DSEP4 tracks of 5 M30 sets with Ying's build differences (`d4var`);
+- the HYPO2 agent analyses everything into `hypo/HYPOTHESES.md`.
+
+**CPU daemon.** The driver's built-in `throttle_daemon` deadlocks when two campaign arrays on one account are pending.
+It was stopped on 2026-12-14 and replaced by the standalone `driver/throttle_daemon.sh` + `driver/throttle_plan.py`,
+which hand out a submission-order budget under the caps. Before restarting `run_campaign.sh`, remove its
+`throttle_daemon &` start, or the two daemons will fight.

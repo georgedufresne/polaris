@@ -77,3 +77,80 @@ the real data's KS-best cells lie away from the literature-prior centre (e.g. YN
 (16.48, 0.007), selection.json; WM's set 20649 best real cell at (14.60, 0.010)), so a mock at the prior centre is a
 cluster unlike the real one in distance/reddening. This is the specified design, noted, not a defect.
 
+### 3.2 Null chunks
+The first attempt (7 processes x 100 realisations in parallel) was killed (exit 137, login-node limit; INFERRED memory,
+~450 MB per process). Rerun with `mock2/run_nulls.sh`: chunks of 50, 3 at a time, OMP threads 1 (results in 3.4 below).
+
+### 3.3 `lit_fits/mock2_check.py` tested on stand-ins (VERIFIED)
+Stand-ins in `mock2/tests/standin_{ka,cm}_refined` link mock A's finished refined tables (mock/A_refined, read-only).
+- known-answer path (`tests/standin_ka.log`; truth = mock A's): runs mock_check.py's own main() (its mock/variant_decision.json
+  update switched off) and reproduces mock A exactly: VERDICT BIASED, primary 12.68 +- 1.14, error +0.6775 (=
+  mock/variant_decision.json 0.6775005), prior_dgauss +0.15 (paired d -0.527, MC 0.044), C3 prod dmu0 -0.028 / dE +0.0100,
+  prior pull -0.77 Gyr per sd(mu0); 3 min 42 s on the login node (with the nulls running).
+- cross-model path (`tests/standin_cm.log`; fake truth 12.4 "Ying"): prints offsets (primary +0.28, MC 0.088; dgauss -0.25;
+  prod +0.45), fit quality, the truth set's best KS per age, writes mock2_check.json; 39 s.
+- `mock2/variant_decision2.json` (combination over mock2/*_refined known-answer mocks) is written by the driver's runs.
+
+### 3.4 Truth-cell KS vs a small null at the truth cell, under the TRUTH model (VERIFIED; `tests/<NAME>/null_check.json`)
+Null = `bootstrap.realisations(truth-model context, run, age, mu, E, ids, resample_ast=True, fresh_reference=True)`
+(the production null). Real-fit nulls for reference: the truth model's and the fit model's real refined fits.
+
+| mock | n null | null mean | null sd | truth-cell KS | z | percentile | consistent (0.5-99.5) | truth model's real null | fit model's real null |
+|---|---|---|---|---|---|---|---|---|---|
+| WC | 170 | 0.01613 | 0.00577 | 0.02096 | +0.84 | 79.4 | True | 0.01538+-0.00535 | 0.01538+-0.00535 |
+| WD | 200 | 0.01584 | 0.00526 | 0.01235 | -0.66 | 28.5 | True | 0.01538+-0.00535 | 0.01538+-0.00535 |
+| WE | 200 | 0.01616 | 0.00533 | 0.01805 | +0.35 | 69.5 | True | 0.01538+-0.00535 | 0.01538+-0.00535 |
+| WF | 200 | 0.01607 | 0.00547 | 0.02316 | +1.30 | 88.5 | True | 0.01538+-0.00535 | 0.01538+-0.00535 |
+| YN | 200 | 0.01618 | 0.00568 | 0.01179 | -0.77 | 22.0 | True | 0.01545+-0.00533 | 0.01538+-0.00535 |
+| YM | 200 | 0.01151 | 0.00399 | 0.01252 | +0.25 | 66.0 | True | 0.01116+-0.00386 | 0.01124+-0.00384 |
+| WM | 200 | 0.01113 | 0.00380 | 0.00591 | -1.38 | 3.0 | True | 0.01124+-0.00384 | 0.01116+-0.00386 |
+
+(WC: 170 realisations, ids 0-19 and 50-199; the others 0-199.) All 7 consistent. The small nulls agree with the real fits'
+nulls to <= 5 % in mean (null isochrone-independent, as F67). WM's CRN draw is low (3rd percentile), its 20 other seeds
+average 0.00948 (z -0.43): a lucky draw of the CRN stream, not a defect (INFERRED).
+
+### 3.5 Cross-model previews (VERIFIED numbers; `tests/<NAME>/preview_*.json`, `preview*.log`)
+FIT model, truth set number only, CRN draw (as the grid scores), coarse (mu, E) box truth +-0.08 x +-0.016 (steps 0.02 x
+0.008); best KS per age (z vs the mock's small null). A preview, not a fit: one set, coarse box, several minima sit on the
+box edge (YN 11.6/12.0/14.0, YM 12.0/14.0/14.6, WM 14.4/14.8 at mu or E edges), so the true per-age minima can be lower.
+- YN (W fit, null 0.0162 +- 0.0057): 11.6 0.0393 (16.43, 0.038); 12.0 0.0118 (16.43, 0.030); 12.4 0.0242 (16.39, 0.022);
+  12.8 0.0185 (16.33, 0.022); 13.4 0.0129 (16.27, 0.014); 14.0 0.0296 (16.27, 0.006). W fits this Ying mock at z < 0 at
+  12.0 and 13.4 with the age-distance degeneracy visible (older -> shorter mu); the CRN KS is noisy age to age.
+- YM (W fit, null 0.0115 +- 0.0040): 12.0 0.0284; 12.4 0.0322; 12.8 0.0275; 13.4 0.0262 (14.69, 0.040); 14.0 0.0243
+  (14.65, 0.032); 14.6 0.0801. Set 21315 under W does not reach the null (z >= +3.2) in this box; other runs/cells may.
+- WM (Ying fit, null 0.0111 +- 0.0038): 14.4 0.0255; 14.8 0.0425; 15.2 0.0243; 15.6 0.0433; 16.0 0.0196 (14.69, 0.048;
+  z +2.2). His grid stops at 16.0, below the truth 16.4.
+
+### 3.6 Reduced worker unit, WM (VERIFIED; `tests/WM/unit_check.json`)
+The most different code path (M30, dsep-format fit isochrones, mock_obs): set 20649, ages 15.6/15.8/16.0, dm 14.70-14.76,
+the WM setup otherwise. worker / refine / collect / merge exit codes 0/0/0/0; units/20649/20649_15.6-16.0.{ks,js}.csv and
+refine/units/... written; 67 merged rows; 4 rows re-scored directly agree to <= 4e-17 (recompute_ok True); obs is the mock
+(True); best 0.01939 at 16.0 Gyr (14.70, 0.048). Worker 64 s, total 124 s. (The NGC 4147 W path was unit-tested for mock A,
+STATS.md 4.2; the M30 W path differs from it only by inputs.)
+
+### 3.7 Cost (INFERRED from STATS.md 4.4's timing: ~580 CPU-h per 150-run NGC 4147 W mock)
+WC/WD/WE/WF/YN ~580 CPU-h each; YM (M30 W: 1034 cells per (run, age) vs 640, 2x the stars) ~2-3x that; WM (Ying, 41 ages
+instead of 91, M30) ~1-1.5x. Order of 5000-6000 CPU-h in all, i.e. ~20 h on 272 CPUs.
+
+## 4. READY (VERIFIED)
+Final per-mock verification (all required files; truth.json keys name, kind, cluster, truth_model, fit_model, truth_run,
+truth_age, mu, E, implied_mu0, prior_fit, fit_var, seed, runs; code links -> mock/code_mock for <X> and <X>_refined;
+setup obs = mock, mock_obs true; 150 distinct runs incl. the truth set; age limits for exactly those runs; context and null
+checks passed): OK x7. `READY` written in WC, WD, WE, WF, YN, YM, WM; `mock2/ALL_READY.json` = {"ok": true, "mocks":
+["WC","WD","WE","WF","YN","YM","WM"], ...}. STATS.md sect. 4.6 inserted before sect. 5 (nothing else changed; pre-edit copy
+`mock2/tests/STATS.md.before_4.6`).
+
+Files written (all inside lit_fits): mock2/{select_truths.py, selection.json, make_mocks2.py, make_mocks2.log,
+check_mock2.py, run_nulls.sh, M30_W_setup/, <X>/, <X>_refined/code, tests/}, lit_fits/mock2_check.py, STATS.md (4.6).
+Nothing in mock/, fits/, production dirs or code was edited; no Slurm jobs. The driver needs nothing new: mocks2() reads
+cluster / prior_fit / fit_var from truth.json and runs mock2_check.py.
+
+Open points / caveats:
+- The truth-run rule's "standardised distance" reading is mine (INFERRED); WC and WE/WF share set 10619 (the rule's pick at
+  11.0 and 12.5), so those three mocks are correlated beyond the shared run sample and CRN seed.
+- WM cannot recover 16.4 by construction (Ying grid top 16.0): read its offset as an upper bound on the family offset.
+- All truth cells sit at the prior centre (or +-1 sd) where the real data fit badly; the cross-model offsets are what the
+  families do to a cluster at the literature distance, not a reproduction of the real fits' (mu, E).
+Backup: no git commit / push_code.sh run by this agent (CONTEXT.md: "No git commits (the driver backs up code)").
+
+END OF REPORT
