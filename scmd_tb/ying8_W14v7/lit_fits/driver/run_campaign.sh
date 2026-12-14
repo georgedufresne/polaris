@@ -252,16 +252,25 @@ prep_m55a() {   # W isochrones of the alpha-corrected M55 sets, completeness che
     [ -s $L/fits/M55A_W.age_limits.json ] || { log "M55A: age limits FAILED"; return 1; }
 }
 
+varof() {   # FIT -> var-file template for the statistics / posterior (empty = the cluster default)
+    case $1 in
+        M55A_*) echo "$GC/m55a_1000/var/varfeh-190.{run}" ;;
+        M15_D4VC) echo "/dartfs-hpc/scratch/f007058/M15/dsep4/var/varfeh-227.{run}" ;;
+        47Tuc_*) echo "/dartfs-hpc/scratch/f007058/scmd_tb/tuc_d4v2_build/var/varfeh-077.{run}" ;;
+        *) echo "" ;;
+    esac
+}
 refit() {   # FIT
     local f=$1 cl=${1%%_*}
     [ $cl = M55A ] && cl=M55
     case $f in
         M30_yingiso|M55_yingiso|NGC5053_yingiso|NGC5466_yingiso) prep_yingiso $cl || return 1 ;;
         *_D4) [ -s $L/fits/${f%_D4}_D4.runs ] && [ -s $L/fits/${f%_D4}_D4.age_limits.json ] || { log "$f: no validated DSEP4 runs"; return 1; } ;;
-        M55A_W) prep_m55a || return 1 ;;
+        M55A_W|M55A_WVC) prep_m55a || return 1 ;;
+        *_D4VC) [ "${f%_D4VC}" = M15 ] || [ "${f%_D4VC}" = 47Tuc ] || { [ -s $L/fits/${f%VC}.runs ] && [ -s $L/fits/${f%VC}.age_limits.json ]; } || { log "$f: no validated DSEP4 runs"; return 1; } ;;
     esac
     $PY $L/make_lit_setups.py $f >> $D/driver.log 2>&1 || { log "$f: setup FAILED"; return 1; }
-    case $f in M55A_W|M55A_D4) fit_dir $L/fits/$f $cl $f "$GC/m55a_1000/var/varfeh-190.{run}" ;; *) fit_dir $L/fits/$f $cl $f ;; esac
+    fit_dir $L/fits/$f $cl $f "$(varof $f)"
 }
 mocks() {   # statistics injection-recovery mocks prepared by the STAT agent (lit_fits/mock/<name>/READY)
     local m
@@ -428,11 +437,12 @@ agents() {
     pool "STATCHECK|$L/STATCHECK.md|-|high"
     pool "STATFIX|$L/STATS_FINAL.json|ok|high"
     pool "MOCK2|$L/mock2/ALL_READY.json|ok|high" "HYPO1|$H/PREP_DONE.json|ok|high"
+    pool "BCVAL|$L/bcval/BCVAL.md|-|high"
     # refits that finished before the statistics were final
     for v in $L/fits/*_refined; do
         [ -s $v/posterior_strict/posterior_summary.csv ] || continue
         f=$(basename $v _refined)
-        case $f in M55A_W|M55A_D4) post_lit $v $f "$GC/m55a_1000/var/varfeh-190.{run}" ;; *) post_lit $v $f ;; esac
+        post_lit $v $f "$(varof $f)"
     done
     [ -s $L/STATS_FINAL.json ] && $PY $L/collect_results.py >> $D/logs/collect_results.log 2>&1
     pool "WRITE1|$L/writeup/v1_done.json|pdf|high"
@@ -441,8 +451,8 @@ agents() {
 
 # ------------------------------------------------------------------ main
 log "=== campaign start (pid $$)"
-throttle_daemon &
-DAEMON=$!
+# CPU daemon: the standalone throttle_daemon.sh + throttle_plan.py (the built-in throttle_daemon function deadlocks)
+pgrep -f "bash throttle_daemon.sh" > /dev/null || (cd $D && setsid nohup krenew -K 30 -- bash throttle_daemon.sh > throttle_daemon.out 2>&1 < /dev/null &)
 agents &
 AGENTS=$!
 until [ -e $E/lit_boxes/DRIVER_DONE ]; do sleep 120; done     # final boxes (after the critic's fixes) before any setup
@@ -450,8 +460,9 @@ log "lit_boxes finished: building refits"
 refit NGC4147_W || log "NGC4147_W FAILED"
 until [ -e $L/STATS_FINAL.json ] || ! kill -0 $AGENTS 2>/dev/null; do sleep 300; done   # mocks are prepared by STAT/STATFIX
 mocks
-for step in d4var NGC4147_yingiso M30_yingiso M55_yingiso NGC5053_W d4:M30 d4:M55A mocks2 hypo2 M30_D4 M55A_D4 M30_W M55A_W \
-            NGC5053_yingiso NGC5466_yingiso d4:NGC4147 d4:NGC5466 NGC4147_D4 NGC5466_D4 NGC5466_W mocks2; do
+for step in d4var NGC4147_yingiso M30_yingiso M55_yingiso NGC5053_W M30_WVC M55A_WVC d4:M30 hypo2 d4:M55A \
+            NGC4147_WVC NGC5053_WVC NGC5466_WVC NGC6362_WVC mocks2 M30_D4VC M55A_D4VC NGC5053_yingiso NGC5466_yingiso \
+            d4:NGC4147 d4:NGC5466 NGC4147_D4VC NGC5466_D4VC M15_WVC 47Tuc_WVC M15_D4VC 47Tuc_D4VC mocks2; do
     hypo_jobs                                   # checkpoint: READY hypothesis-test stages run first
     case $step in
         d4var) d4var ;;
@@ -465,11 +476,10 @@ log "=== refits finished"
 wait $AGENTS
 for v in $L/fits/*_refined; do
     f=$(basename $v _refined)
-    case $f in M55A_W|M55A_D4) post_lit $v $f "$GC/m55a_1000/var/varfeh-190.{run}" ;; *) post_lit $v $f ;; esac
+    post_lit $v $f "$(varof $f)"
 done
 (cd $D && pool "WRITE2|$L/writeup/final_done.json|pdf|high")
 push "ying8_W14v7 lit_fits: literature-prior refits, final LaTeX summary"
 touch $D/STOP
-kill $DAEMON 2>/dev/null
 date '+%F %T' > $L/DRIVER_DONE
 log "=== ALL DONE: $L/writeup/summary.pdf"

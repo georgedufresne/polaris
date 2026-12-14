@@ -160,6 +160,15 @@ def prior_of(cluster):
                 mu606=c["mu606"], mu606_sd=c["mu606_sd"], box_mu0=list(c["box_mu0"]), box_E68=list(c["box_E68"]))
 
 
+# 2026-12-14: V&C colour refits (VandenBerg & Clem 2003 + Sirianni 2005; make_lit_setups.py *_WVC / *_D4VC): same spec
+# as the MIST base fit, with the colour transformation in the model label
+for _b, _n in (("NGC4147_W", "NGC4147_WVC"), ("NGC5053_W", "NGC5053_WVC"), ("NGC5466_W", "NGC5466_WVC"),
+               ("NGC6362_W", "NGC6362_WVC"), ("M30_W", "M30_WVC"), ("M55A_W", "M55A_WVC"), ("M30_D4", "M30_D4VC"),
+               ("M55A_D4", "M55A_D4VC"), ("NGC4147_D4", "NGC4147_D4VC"), ("NGC5466_D4", "NGC5466_D4VC"),
+               ("M15_W", "M15_WVC"), ("M15_DSEP4", "M15_D4VC"), ("47Tuc_W", "47Tuc_WVC"), ("47Tuc_DSEP4", "47Tuc_D4VC")):
+    SPEC[_n] = dict(SPEC[_b], model=SPEC[_b]["model"] + ", V&C colours")
+
+
 def bins_of(spec, setup, mc):
     """Histogram bins exactly as the fit's production statistics script built them."""
     bins = P.BINS["47tuc"]()

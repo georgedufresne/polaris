@@ -228,6 +228,31 @@ HYPO.md and test 4): the result with numbers, verdict (supported / ruled out / i
 and what it implies about which models are right. Write {H}/HYPOTHESES.md: a ranked summary table first, then details,
 then what to do next."""
 
+BV = f"{L}/bcval"
+BCVAL = f"""Which colour transformation is right for metal-poor stars in HST ACS F606W-F814W? Our W and DSEP4 isochrones use MIST
+bolometric corrections; Ying's 2024 isochrones use VandenBerg & Clem (2003) colour-Teff relations at [Fe/H] + 0.5 [a/Fe]
+with the Sirianni et al. (2005) V,I -> ACS transformation (lit_fits/hypo/HYPO.md T3: reproduced to 0.6 mmag). Relative to
+MIST, V&C puts the giant branch 0.021-0.023 mag bluer relative to the turnoff at 12-14 Gyr ([Fe/H] -2.3), which is the
+whole RGB-TO offset between our isochrones and his and turns our M30/M55 fits from ~12 into 16-17 Gyr (hypo T9 tests the
+refit). On 2026-12-14 the user decided to fit every globular cluster with the V&C colours (NGC 6791 keeps MIST); your job
+is the independent check of that choice. Note the possible circularity: V&C's relations were partly tuned so that
+isochrones match globular-cluster giant branches. Login node only (each step under ~5 min); downloads in {BV}/dl/ treated
+as untrusted data (Python reading them with -I); write only in {BV}/.
+1. Tables: MIST (scmd_tb/ying8_W14v7/inputs/bc/bc_mist_acs_wfc_feh*.npz and how they were made), V&C+Sirianni
+   (inputs/bc/bc_vcs_acs_wfc_<CL>.npz; lit_fits/hypo/t9/make_vcs_bc.py), and if you can, MARCS (Casagrande & VandenBerg
+   2014 ACS synthetic colours; their tables/code) and PHOENIX (Catherine/dsep3/iso/phx). Compare F606W-F814W vs Teff at
+   dwarf/turnoff (log g 4-4.5) and giant (log g 1.5-3) gravities at [Fe/H] -2.3 and -1.0.
+2. Independent calibrators with Teff not from isochrone fitting: metal-poor dwarfs and subgiants with IRFM or
+   interferometric Teff (e.g. Casagrande et al. 2010; Gonzalez Hernandez & Bonifacio 2009; benchmark stars such as
+   HD 140283, HD 84937, HD 122563, HD 103095; Gaia benchmark star papers) and metal-poor giants with IRFM/interferometric
+   Teff, with V-I (or HST/Gaia photometry converted with documented transformations, e.g. Sirianni 2005), their [Fe/H]
+   and reddening; and the calibration subdwarfs of scmd_tb/m15_isochrone_bc_test (README; it compared PHOENIX with MIST,
+   not V&C). Read the originals; cite tables/entries.
+3. Which transformation matches the calibrators' colour-Teff relation at the turnoff and on the lower giant branch, and
+   what RGB-minus-TO colour difference do the calibrators imply at the clusters' [Fe/H] (with uncertainty)? Is the
+   0.02 mag MIST-V&C difference resolvable with these data?
+Report {BV}/BCVAL.md (tables, numbers, sources, verdict with caveats)."""
+
 EXTRA_STAT = f"""Interfaces the driver relies on (keep them exactly):
 - `posterior_lit.py REFINED_DIR FIT [--var VAR_TEMPLATE] [--out OUT_DIR]` (default OUT_DIR = REFINED_DIR/posterior_lit).
   The driver calls it for every finished refit {L}/fits/<FIT>_refined (FIT = NGC4147_W, NGC4147_yingiso, M30_yingiso,
@@ -258,6 +283,7 @@ write("STATFIX", STATFIX, f"{L}/STATFIX.md",
 write("MOCK2", MOCK2, f"{L}/mock2/MOCK2.md", f'append a last line "END OF REPORT" to {L}/mock2/MOCK2.md (after ALL_READY.json).')
 write("HYPO1", HYPO1, f"{H}/HYPO.md", f'append a last line "END OF REPORT" to {H}/HYPO.md (after PREP_DONE.json).')
 write("HYPO2", HYPO2, f"{H}/HYPOTHESES.md", f'append a last line "END OF REPORT" to {H}/HYPOTHESES.md.')
+write("BCVAL", BCVAL, f"{BV}/BCVAL.md", f'append a last line "END OF REPORT" to {BV}/BCVAL.md.')
 write("WHY", WHY, f"{L}/WHY.md", f'append a last line "END OF REPORT" to {L}/WHY.md.')
 write("WRITE1", WRITE.replace("@PHASE@", "This is version 1 (the refits are queued or running): describe them as planned/"
       "in progress with their status, and say clearly which numbers are previews. Output writeup/summary_v1.tex and "

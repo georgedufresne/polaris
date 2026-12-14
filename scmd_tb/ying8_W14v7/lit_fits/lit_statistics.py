@@ -21,7 +21,7 @@ sys.path.insert(0, "/dartfs-hpc/scratch/f007058/scmd_tb/m15_grid_d4/code")
 from isochronetoolbox.scmd import posterior as P          # noqa: E402
 
 G, CL = sys.argv[1].rstrip("/"), sys.argv[2]
-KEY = {"M30": ("m30", "-231"), "M55": ("m55", "-190"), "NGC4147": ("ngc4147", "-182"), "NGC5053": ("ngc5053", "-225"),
+KEY = {"M15": ("m15", "-227"), "47Tuc": ("47tuc", "-077"), "M30": ("m30", "-231"), "M55": ("m55", "-190"), "NGC4147": ("ngc4147", "-182"), "NGC5053": ("ngc5053", "-225"),
        "NGC5466": ("ngc5466", "-200"), "NGC6362": ("ngc6362", "-108")}[CL]
 VAR = f"/dartfs-hpc/scratch/f007058/emul_W14/gc_v7/{KEY[0]}_1000/var/varfeh{KEY[1]}.{{run}}"
 VAR = os.environ.get("LIT_VAR", VAR)   # lit_fits: M55A reads the alpha-corrected sets (m55a_1000)

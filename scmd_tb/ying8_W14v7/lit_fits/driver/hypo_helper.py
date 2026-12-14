@@ -16,8 +16,15 @@ def state(n):
         "ready" if os.path.exists(f"{d}/READY") and os.path.exists(f"{d}/job.json") else "wait"
 
 
+PRIORITY = ["t9", "t1", "t8", "t5", "t6"]      # 2026-12-14: T9 (W in Ying's V&C colours) decides M30/M55; run it first
+
+
+def rank(n):
+    return (next((i for i, t in enumerate(PRIORITY) if f"_{t}_" in n), len(PRIORITY)), n)
+
+
 if cmd == "next":
-    for n in sorted(os.listdir(J)) if os.path.isdir(J) else []:
+    for n in sorted(os.listdir(J), key=rank) if os.path.isdir(J) else []:
         if state(n) != "ready":
             continue
         try:

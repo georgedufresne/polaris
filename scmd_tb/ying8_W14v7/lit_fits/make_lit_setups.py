@@ -43,6 +43,25 @@ FITS = {
                           "iso_format": "mist"}, f"{L}/fits/{c}_D4.runs", f"{L}/fits/{c}_D4.age_limits.json")
        for c, b in (("M30", "M30"), ("M55A", "M55"), ("NGC4147", "NGC4147"), ("NGC5466", "NGC5466"))},
 }
+# 2026-12-14 (user): every globular-cluster fit in Ying's colour transformation (VandenBerg & Clem 2003 + Sirianni 2005 ACS;
+# hypo/HYPO.md T3/T9), NGC 6791 stays MIST. *_WVC / *_D4VC = the W / DSEP4 refits with ONE change, bc -> the cluster's
+# V&C table (inputs/bc/bc_vcs_acs_wfc_<CL>.npz, at the mean [Fe/H] and [alpha/Fe] of its var sets).
+VC = f"{E}/inputs/bc/bc_vcs_acs_wfc_{{}}.npz"
+for _f in ("NGC4147_W", "NGC5053_W", "NGC5466_W", "M30_W", "M55A_W", "M30_D4", "M55A_D4", "NGC4147_D4", "NGC5466_D4"):
+    _cl, _prod, _over, _runs, _lim = FITS[_f]
+    FITS[_f.replace("_W", "_WVC") if _f.endswith("_W") else _f + "VC"] = (_cl, _prod, dict(_over, bc=VC.format(_f.split("_")[0])), _runs, _lim)
+FITS["NGC6362_WVC"] = ("NGC6362", "NGC6362", {"bc": VC.format("NGC6362")}, None, None)
+_S = "/dartfs-hpc/scratch/f007058/scmd_tb"
+FITS.update({   # M15 and 47 Tuc: production dirs outside ying8 (absolute base dirs; full run lists before refinement drops)
+    "M15_WVC": ("M15", f"{_S}/m15_final_W14v7_1000", {"bc": VC.format("M15")}, f"{_S}/m15_final_W14v7_1000/runs_all.txt",
+                f"{_S}/m15_final_W14v7_1000/m15_age_limits.json"),
+    "M15_D4VC": ("M15", f"{_S}/m15_final_mc", {"bc": VC.format("M15")}, f"{_S}/m15_final_mc/runs.txt",
+                 f"{_S}/m15_final_mc/m15_age_limits_d4mc.json"),
+    "47Tuc_WVC": ("47Tuc", f"{_S}/tuc_final_W14v7", {"bc": VC.format("47Tuc")}, f"{_S}/tuc_final_W14v7/runs.txt",
+                  f"{_S}/tuc_final_W14v7/tuc_age_limits_W14v7.json"),
+    "47Tuc_D4VC": ("47Tuc", f"{_S}/tuc_final_mc", {"bc": VC.format("47Tuc")}, f"{_S}/tuc_final_mc/runs.txt",
+                   f"{_S}/tuc_final_mc/tuc_age_limits_d4mc.json"),
+})
 
 
 def nodes(lo, hi, step):
@@ -65,7 +84,8 @@ def grids(cl, old):
 def main():
     for fit in sys.argv[1:]:
         cl, prod, over, runs, lim = FITS[fit]
-        old = json.load(open(f"{E}/fits/{prod}/setup.json"))
+        base = prod if prod.startswith("/") else f"{E}/fits/{prod}"
+        old = json.load(open(f"{base}/setup.json"))
         dm, ebv, ref, o_dm, o_e = grids(cl, old)
         s = dict(old, **over, name=fit.split("_")[0], dm_grid=dm, ebv_grid=ebv)
         O = f"{L}/fits/{fit}"
@@ -80,8 +100,8 @@ def main():
         json.dump({"ebv_grid": ref}, open(f"{O}/refine/setup_override.json", "w"))
         if not os.path.lexists(f"{O}/code"):
             os.symlink(CODE, f"{O}/code")
-        src_runs = runs or f"{E}/fits/{prod}/runs_all.txt"
-        src_lim = lim or f"{E}/fits/{prod}/age_limits.json"
+        src_runs = runs or f"{base}/runs_all.txt"
+        src_lim = lim or f"{base}/age_limits.json"
         if not os.path.exists(f"{O}/runs.txt"):
             open(f"{O}/runs.txt", "w").write(open(src_runs).read())
         if not os.path.exists(f"{O}/age_limits.json"):

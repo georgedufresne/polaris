@@ -1,5 +1,14 @@
 # WHY.md: why the W fits of M30, M55 and M15 fail (W failure vs DSEP-type morphology)
 
+**ERRATUM (2026-12-14, main session, from hypo/HYPO.md T3):** Ying's 2024 Monte Carlo isochrones do NOT carry PHOENIX
+BCs. They carry VandenBerg & Clem (2003) colour-Teff relations + the Sirianni et al. (2005) V,I -> ACS transformation
+(his iso2.f 'GCTreasury' option; a table from his own subroutines reproduces his F606W and F606W-F814W to <= 0.6 mmag).
+With the colour transformation held fixed, his tracks and ours agree to ~2 mmag in RGB-TO colour and his isochrone
+code matches pyeep to ~1 mmag. So the 0.020-0.028 RGB-relative-to-TO offset below (sections 2b, 2c, Conclusion) is the
+colour transformation (MIST vs V&C+Sirianni), not 'our model generation'; W through his transformation matches his RGB
+to 0-3 mmag. The 'PHOENIX vs MIST, wrong direction' ruling-out does not apply. The decisive test is hypo T9.
+
+
 Started 2026-12-11. Login node only, no Slurm, writes only in lit_fits/ (work files in lit_fits/why/).
 Tags: **[V]** = verified (computed/read here, path:line given); **[I]** = inferred.
 
