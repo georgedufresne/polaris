@@ -56,3 +56,19 @@ def feats(mass, m606, col):
         out[f"rgb{M}"] = np.interp(M, rm[oo], rc[oo]) if rm.min() < M else np.nan
         out[f"rgb{M}_rel"] = out[f"rgb{M}"] - c[i]
     return out
+
+
+def theo_blocks(path):
+    """iso2-format isochrone file (Ying's feh227.<run>, t3/out/iso2.<run>) -> {age_Myr: array(mass, logL, logTeff, logg,
+    F606W, F606W-F814W)}"""
+    out, lines, i = {}, open(path).read().split("\n"), 0
+    while i < len(lines):
+        if lines[i].startswith("#NPTS"):
+            h = lines[i + 1].lstrip("#").split()
+            n, age = int(h[0]), float(h[3].rstrip("."))
+            out[round(age)] = np.array([[float(p[1]), float(p[4]), float(p[3]), float(p[2]), float(p[-2]), float(p[-1])]
+                                        for p in (r.split() for r in lines[i + 3:i + 3 + n])])
+            i += 3 + n
+        else:
+            i += 1
+    return out

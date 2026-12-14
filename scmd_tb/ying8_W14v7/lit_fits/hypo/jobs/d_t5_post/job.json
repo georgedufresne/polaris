@@ -1,0 +1,16 @@
+{
+ "sbatch": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/hypo/code/hypo_task.sbatch",
+ "ntasks": 4,
+ "time": "01:00:00",
+ "mem": "3G",
+ "export": {
+  "TEST": "T5",
+  "STAGE": "post",
+  "NT": "4"
+ },
+ "after": [
+  "c_t5_boot",
+  "a_prod_post"
+ ],
+ "check": "/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python /dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/hypo/code/hypo_rescore.py check T5 post && /dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python /dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/hypo/code/hypo_summary.py T5 > /dev/null"
+}

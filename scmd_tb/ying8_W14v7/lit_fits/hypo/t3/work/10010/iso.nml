@@ -1,0 +1,14 @@
+ $DATA
+  LPHXCOL = .TRUE.
+  LVCSCOL = .FALSE.
+  REFZ = 0.01889D0
+  REFX = 0.7183D0
+  LAUTOEEP = .TRUE.
+  NTRK = 23
+  Numage = 5
+  isoage(1)  = 12000
+  isoage(2)  = 13000
+  isoage(3)  = 14000
+  isoage(4)  = 15000
+  isoage(5)  = 16000
+ $END

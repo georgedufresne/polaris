@@ -1,0 +1,13 @@
+{
+ "sbatch": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/hypo/code/hypo_task.sbatch",
+ "ntasks": 60,
+ "time": "06:00:00",
+ "mem": "3G",
+ "export": {
+  "TEST": "T6",
+  "STAGE": "desc",
+  "NT": "60"
+ },
+ "after": [],
+ "check": "/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python /dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/hypo/code/hypo_rescore.py check T6 desc"
+}

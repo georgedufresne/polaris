@@ -1,0 +1,40 @@
+{
+ "ok": true,
+ "jobs": [
+  "a_prod_post",
+  "b_t1_desc",
+  "b_t5_desc",
+  "b_t6_desc",
+  "b_t8_desc",
+  "b_t9_desc",
+  "c_t1_boot",
+  "c_t5_boot",
+  "c_t6_boot",
+  "c_t8_boot",
+  "c_t9_boot",
+  "d_t1_post",
+  "d_t5_post",
+  "d_t6_post",
+  "d_t8_post",
+  "d_t9_post"
+ ],
+ "written": "2026-12-14",
+ "report": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/hypo/HYPO.md",
+ "login_node_tests": {
+  "T2": "t2/sens_*.txt, t2/montec_M55.txt",
+  "T3": "t3/compare.txt, t3/colour_id.txt, t3/vcs_check.txt",
+  "T7": "t7/t7_*.txt, t7/res_*hiMLT.log",
+  "T5_check": "t5/bc_effect.txt",
+  "T6_check": "t6/nonmembers.txt",
+  "T9_check": "t9/validate_vcs.txt, t9/w_vs_ying.txt"
+ },
+ "summaries_after_slurm": {
+  "T1": "runs/T1/SUMMARY.md",
+  "T5": "runs/T5/SUMMARY.md",
+  "T6": "runs/T6/SUMMARY.md",
+  "T8": "runs/T8/SUMMARY.md",
+  "T9": "runs/T9/SUMMARY.md"
+ },
+ "added_test": "T9 (W fits in Ying's VandenBerg & Clem + Sirianni colour transformation), see HYPO.md T3/T9",
+ "cpu_h_estimate": 840
+}

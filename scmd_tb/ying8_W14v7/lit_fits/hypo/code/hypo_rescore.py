@@ -12,7 +12,8 @@
 
 TEST: T1 (2D-KS window restricted to F606W >= sgb_v - 0.4: MS + turnoff + subgiant), T5 (MIST BCs at the run's alpha-
 enhanced [M/H] instead of the cluster's [Fe/H] node), T6 (M55: HUGS proper-motion non-members removed from the observed
-fit stars), T8 (independent per-filter artificial-star errors, the frozen code's ast_errors="independent" = MakeTestCMD).
+fit stars), T8 (independent per-filter artificial-star errors, the frozen code's ast_errors="independent" = MakeTestCMD),
+T9 (W isochrones through Ying's published colour transformation, VandenBerg & Clem + Sirianni, instead of MIST BCs).
 Frozen code (m15_final_W14v7_1000/code) is imported read-only; every change lives in this file.
 """
 import glob
@@ -69,12 +70,14 @@ TESTS = {
     "T5": ["M30_W", "M55_W", "NGC4147_W", "NGC5466_W"],
     "T6": ["M55_W", "M55_Y"],
     "T8": ["M30_W", "M55_W", "NGC4147_W", "NGC5466_W", "M30_Y", "M55_Y", "NGC4147_Y"],
+    "T9": ["M30_W", "M55_W", "NGC4147_W", "NGC5466_W"],
 }
 ALL_FITS = sorted({f for v in TESTS.values() for f in v})
 T1_DV = 0.4                                         # T1: KS window bright edge = sgb_v - T1_DV (HYPO.md T1)
 T5_DIR = f"{H}/t5/bc"                               # T5: per-[M/H] MIST tables (t5/make_bc_mh.py)
 T6_MATCH = f"{H}/t6/m55_hugs_match.csv"             # T6: t6/match_hugs.py
 T6_CUT = 50.0                                       # T6: non-member = HUGS membership probability < 50 % (measured)
+T9_DIR = f"{H}/t9/bc"                               # T9: V&C + Sirianni tables (Ying's published colours; t9/make_vcs_bc.py)
 
 
 def log(m):
@@ -90,6 +93,8 @@ def modified_setup(test, fit, base):
         s["ks_window"] = [[c0, c1], [round(s["sgb_v"] - T1_DV, 4), m1]]
     elif test == "T8":
         s["ast_errors"] = "independent"
+    elif test == "T9" and fit == "M55_W":
+        s["ebv_grid"] = [0.06, s["ebv_grid"][1], s["ebv_grid"][2]]   # stated extra change (HYPO.md T9): floor 0.08 -> 0.06
     return s
 
 
@@ -105,6 +110,14 @@ def read_var(path):
         if len(p) == 2:
             v[p[1].strip()] = float(p[0])
     return v
+
+
+def t9_table(fit, run):
+    v = read_var(FITS[fit]["var"].format(run=run))
+    p = f"{T9_DIR}/bc_vcs_feh{round(v['FeH'], 2):+.2f}_afe{round(v['alphafe'], 2):+.2f}.npz"
+    if not os.path.exists(p):
+        raise FileNotFoundError(f"T9 table {p} missing (t9/make_vcs_bc.py runs ...)")
+    return p
 
 
 def t5_table(fit, run):
@@ -147,8 +160,8 @@ class TestContext:
         self._bc_run = None
 
     def model(self, run, age):
-        if self.test == "T5" and self._bc_run != run:
-            self.ctx.bc = BCTable(t5_table(self.fit, run))
+        if self.test in ("T5", "T9") and self._bc_run != run:
+            self.ctx.bc = BCTable((t5_table if self.test == "T5" else t9_table)(self.fit, run))
             self._bc_run = run
         return self.ctx.model(run, age)
 
@@ -244,6 +257,9 @@ def describe_change(test, base):
         return f"BC table {os.path.basename(base['bc'])} -> per-run MIST table at [M/H] = [Fe/H] + log10(0.638 f + 0.362)"
     if test == "T6":
         return f"observed fit stars: HUGS membership < {T6_CUT} % removed ({T6_MATCH}); n_target = remaining count"
+    if test == "T9":
+        return (f"BC table {os.path.basename(base['bc'])} -> per-run VandenBerg & Clem (2003) + Sirianni (2005) ACS table "
+                f"at the run's [Fe/H], [a/Fe] (Ying's published colour transformation, iso2.f LVCSCOL; t9/)")
     if test == "T8":
         return f"ast_errors {base['ast_errors']} -> independent (per-filter MakeTestCMD bins, frozen option)"
     return ""
@@ -373,8 +389,9 @@ def merged(test, fit):
         raise SystemExit(f"{test} {fit}: {len(miss)} units missing, e.g. {miss[:5]}")
     df = pd.concat([pd.read_csv(f"{D}/units/{r}.csv") for r in runs], ignore_index=True)
     df = df.drop_duplicates(subset=["simulation_id", "age_gyr", "distance_modulus", "extinction_ebv"])
-    df.to_csv(p + ".tmp", index=False)
-    os.replace(p + ".tmp", p)
+    tmp = f"{p}.tmp{os.getpid()}"
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, p)
     return df
 
 
@@ -431,7 +448,7 @@ def post(test, task):
 # ------------------------------------------------------------------------------------------------ bookkeeping
 def ntasks(test, stage):
     if stage == "desc":
-        return {"T1": 300, "T5": 160, "T6": 60, "T8": 300}[test]
+        return {"T1": 300, "T5": 160, "T6": 60, "T8": 300, "T9": 160}[test]
     if stage == "boot":
         return len(TESTS[test]) * BOOT_PARTS
     if stage == "post":
