@@ -1,0 +1,191 @@
+{
+ "mocks": [
+  "A",
+  "B"
+ ],
+ "verdicts": [
+  "BIASED",
+  "BIASED"
+ ],
+ "primary_errors": [
+  0.6775005373185294,
+  0.4417345428936379
+ ],
+ "variants": {
+  "box": {
+   "errors": [
+    1.133335197879486,
+    0.11261980112713488
+   ],
+   "better_in": [
+    false,
+    true
+   ],
+   "better_in_all": false,
+   "rule_alternative": false
+  },
+  "oldbox": {
+   "errors": [
+    1.109864773679785,
+    0.6852335216313552
+   ],
+   "better_in": [
+    false,
+    false
+   ],
+   "better_in_all": false,
+   "rule_alternative": false
+  },
+  "prior": {
+   "errors": [
+    0.6775005373185294,
+    0.4417345428936379
+   ],
+   "better_in": [
+    null,
+    null
+   ],
+   "better_in_all": false,
+   "rule_alternative": false
+  },
+  "prior_all": {
+   "errors": [
+    0.9286075221802772,
+    0.7231211929037329
+   ],
+   "better_in": [
+    false,
+    false
+   ],
+   "better_in_all": false,
+   "rule_alternative": false
+  },
+  "prior_dgauss": {
+   "errors": [
+    0.1508859470839461,
+    0.09995126567009649
+   ],
+   "better_in": [
+    true,
+    true
+   ],
+   "better_in_all": true,
+   "rule_alternative": true
+  },
+  "prior_eq": {
+   "errors": [
+    0.9656795239509659,
+    0.6213850923308772
+   ],
+   "better_in": [
+    false,
+    false
+   ],
+   "better_in_all": false,
+   "rule_alternative": true
+  },
+  "prior_k2": {
+   "errors": [
+    0.674158626523548,
+    0.44017243906728076
+   ],
+   "better_in": [
+    true,
+    true
+   ],
+   "better_in_all": true,
+   "rule_alternative": true
+  },
+  "prior_k4": {
+   "errors": [
+    0.6775896650354873,
+    0.441822742901234
+   ],
+   "better_in": [
+    false,
+    false
+   ],
+   "better_in_all": false,
+   "rule_alternative": true
+  },
+  "prior_noL": {
+   "errors": [
+    0.35892444395081036,
+    0.14965696023797115
+   ],
+   "better_in": [
+    true,
+    true
+   ],
+   "better_in_all": true,
+   "rule_alternative": false
+  },
+  "prior_prodcell": {
+   "errors": [
+    0.6661153096655497,
+    0.46576711826012485
+   ],
+   "better_in": [
+    false,
+    false
+   ],
+   "better_in_all": false,
+   "rule_alternative": true
+  },
+  "prior_sd08": {
+   "errors": [
+    0.5487008802061997,
+    0.42400214781438805
+   ],
+   "better_in": [
+    true,
+    false
+   ],
+   "better_in_all": false,
+   "rule_alternative": false
+  },
+  "prior_shift": {
+   "errors": [
+    0.46832115408488484,
+    0.30467288654750746
+   ],
+   "better_in": [
+    true,
+    true
+   ],
+   "better_in_all": true,
+   "rule_alternative": true
+  },
+  "prior_sum": {
+   "errors": [
+    0.5872361298379616,
+    0.3946909421570144
+   ],
+   "better_in": [
+    true,
+    true
+   ],
+   "better_in_all": true,
+   "rule_alternative": true
+  },
+  "prod": {
+   "errors": [
+    0.8461489639537678,
+    -0.3682352146935379
+   ],
+   "better_in": [
+    null,
+    false
+   ],
+   "better_in_all": false,
+   "rule_alternative": false
+  }
+ },
+ "note": "A and B share 148 of 150 runs and the CRN seed: correlated, not independent confirmations. 'candidates' = rule alternatives better than the primary by > 2 paired MC sd in every mock: a candidate for the primary (a decision for the user), not automatic. The mocks have no model misfit: they do not decide the cut k (STATS.md 3.5, 4.3).",
+ "candidates": [
+  "prior_dgauss",
+  "prior_k2",
+  "prior_shift",
+  "prior_sum"
+ ]
+}

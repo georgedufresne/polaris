@@ -34,6 +34,14 @@ FITS = {
                                    "ages": YING_AGES}, f"{L}/fits/M30_yingiso.runs", f"{E}/iso_ying/M30/age_limits_ying.json"),
     "M55_yingiso": ("M55", "M55", {"iso": f"{E}/iso_ying/M55/{{run}}/ying_cmd.{{run}}", "iso_format": "dsep",
                                    "ages": YING_AGES}, f"{L}/fits/M55_yingiso.runs", f"{E}/iso_ying/M55/age_limits_ying.json"),
+    # 2026-12-14: one-change pairs for the remaining two clusters with usable Zenodo isochrones (NGC 6362's are defective)
+    **{f"{c}_yingiso": (c, c, {"iso": f"{E}/iso_ying/{c}/{{run}}/ying_cmd.{{run}}", "iso_format": "dsep", "ages": YING_AGES},
+                        f"{L}/fits/{c}_yingiso.runs", f"{E}/iso_ying/{c}/age_limits_ying.json") for c in ("NGC5053", "NGC5466")},
+    # 2026-12-14: real DSEP4 (Monte Carlo on) isochrones of the same 1000 W var sets (ying8_W14v7/d4mc, built by the
+    # campaign into /dartfs-hpc/scratch/f007058/ying8_d4mc/<CL>/iso): the W-vs-DSEP4 one-change pairs. Same ages (8-17 Gyr).
+    **{f"{c}_D4": (b, b, {"iso": f"/dartfs-hpc/scratch/f007058/ying8_d4mc/{c}/iso/{{run}}/isos/isochrones_example.txt",
+                          "iso_format": "mist"}, f"{L}/fits/{c}_D4.runs", f"{L}/fits/{c}_D4.age_limits.json")
+       for c, b in (("M30", "M30"), ("M55A", "M55"), ("NGC4147", "NGC4147"), ("NGC5466", "NGC5466"))},
 }
 
 

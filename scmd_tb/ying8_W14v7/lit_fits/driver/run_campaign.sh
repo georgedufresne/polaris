@@ -11,6 +11,11 @@
 #     Grid and refinement workers are resubmitted until nothing is left (the 23 h worker limit).
 # Then posterior_lit.py / collect_results.py for everything, WRITE2 (final PDF), polaris push, DRIVER_DONE.
 # Progress: driver.log here. Stop: touch STOP (daemon) and kill the driver; scancel -u f007058 -n <job names l*>.
+# 2026-12-14 queue change (user): DSEP4 Monte Carlo builds of M30, M55 (corrected alpha), NGC 4147, NGC 5466 (d4build,
+# ../../d4mc) and their sCMD refits (*_D4), the second mock set (mock2, MOCK2 agent), Ying-iso refits of NGC 5053/5466;
+# M55_W (old alpha) dropped. Hypothesis tests (user: "do all those tests as long as they're tests"): HYPO1 agent sets
+# them up (login-node tests + Slurm job specs in ../hypo/jobs, run by hypo_jobs at every queue checkpoint), test 4 =
+# DSEP4 tracks of 5 M30 sets with Ying's build differences (d4var), HYPO2 agent analyses -> ../hypo/HYPOTHESES.md.
 set -u
 L=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits
 D=$L/driver
@@ -18,6 +23,8 @@ E=$(dirname $L)
 B=/dartfs-hpc/scratch/f007058/scmd_tb
 K=$B/ks_refine
 GC=/dartfs-hpc/scratch/f007058/emul_W14/gc_v7
+D4=$E/d4mc                                    # DSEP4 Monte Carlo build scripts
+DB=/dartfs-hpc/scratch/f007058/ying8_d4mc     # DSEP4 tracks / isochrones / logs per cluster
 PY=/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python
 CLI=$E/audit/driver/claude
 RHOME=/dartfs-hpc/rc/home/8/f007058          # the CLI credentials, ssh keys and ~/notes live in the real home
@@ -136,8 +143,8 @@ workers() {   # JOBNAME KIND(grid|refine): submit physics 240 + free 32 (held; c
     log "  $kind jobs $j1 $j2"
 }
 
-fit_dir() {   # O CLUSTER FITNAME [VAR_TEMPLATE] : one fit, restartable (finished stages are skipped)
-    O=$1; local cl=$2 f=$3 var=${4:-} V=${1}_refined J round
+fit_dir() {   # O CLUSTER FITNAME [VAR_TEMPLATE] [PRIOR_FIT] : one fit, restartable (finished stages are skipped)
+    O=$1; local cl=$2 f=$3 var=${4:-} pfit=${5:-} V=${1}_refined J round
     J=l$(echo $f | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9' | cut -c1-9)
     export TUC_AGE_LIMITS=$O/age_limits.json
     mkdir -p $O/logs $O/refine/logs $O/refine/claims
@@ -200,11 +207,11 @@ PYEOF
     log "$f: $(grep -m1 -A0 'strict' $V/statistics.txt | head -1)"
     awk -F, '$1=="age" {printf "strict age %.2f +- %.2f (runs %s)\n", $2, $7, $9}' $V/posterior_strict/posterior_summary.csv >> $D/driver.log
     fi
-    post_lit $V $f "$var"
+    post_lit $V $f "$var" "$pfit"
 }
-post_lit() {   # V FIT [VAR]: literature-prior posterior and the results table, once the statistics are final
+post_lit() {   # V FIT [VAR] [PRIOR_FIT]: literature-prior posterior and the results table, once the statistics are final
     [ -s $L/STATS_FINAL.json ] && [ -s $L/posterior_lit.py ] || return 0
-    local pf=$2; case $pf in mock_*) pf=NGC4147_W ;; esac          # mocks use NGC 4147's literature prior
+    local pf=${4:-$2}; case $pf in mock_*) pf=NGC4147_W ;; esac    # first mocks: NGC 4147's prior; mock2: truth.json prior_fit
     $PY $L/posterior_lit.py $1 $pf ${3:+--var $3} >> $D/logs/posterior_lit.log 2>&1 && log "$2: posterior_lit done" \
         || log "$2: posterior_lit FAILED (see logs/posterior_lit.log)"
     $PY $L/collect_results.py >> $D/logs/collect_results.log 2>&1 || log "collect_results FAILED"
@@ -249,11 +256,12 @@ refit() {   # FIT
     local f=$1 cl=${1%%_*}
     [ $cl = M55A ] && cl=M55
     case $f in
-        M30_yingiso|M55_yingiso) prep_yingiso $cl || return 1 ;;
+        M30_yingiso|M55_yingiso|NGC5053_yingiso|NGC5466_yingiso) prep_yingiso $cl || return 1 ;;
+        *_D4) [ -s $L/fits/${f%_D4}_D4.runs ] && [ -s $L/fits/${f%_D4}_D4.age_limits.json ] || { log "$f: no validated DSEP4 runs"; return 1; } ;;
         M55A_W) prep_m55a || return 1 ;;
     esac
     $PY $L/make_lit_setups.py $f >> $D/driver.log 2>&1 || { log "$f: setup FAILED"; return 1; }
-    if [ $f = M55A_W ]; then fit_dir $L/fits/$f $cl $f "$GC/m55a_1000/var/varfeh-190.{run}"; else fit_dir $L/fits/$f $cl $f; fi
+    case $f in M55A_W|M55A_D4) fit_dir $L/fits/$f $cl $f "$GC/m55a_1000/var/varfeh-190.{run}" ;; *) fit_dir $L/fits/$f $cl $f ;; esac
 }
 mocks() {   # statistics injection-recovery mocks prepared by the STAT agent (lit_fits/mock/<name>/READY)
     local m
@@ -264,6 +272,100 @@ mocks() {   # statistics injection-recovery mocks prepared by the STAT agent (li
         fit_dir $m NGC4147 mock_$(basename $m) || continue
         [ -s $L/mock_check.py ] && $PY $L/mock_check.py ${m}_refined >> $D/driver.log 2>&1
     done
+}
+
+d4build() {   # CL: DSEP4 Monte Carlo tracks + isochrones of the cluster's 1000 W var sets (../../d4mc), validated, age limits
+    local cl=$1 key feh vd
+    case $cl in
+        M30) key=m30; feh=-2.31; vd=$GC/m30_1000/var ;;
+        M55A) key=m55a; feh=-1.90; vd=$GC/m55a_1000/var ;;
+        NGC4147) key=ngc4147; feh=-1.82; vd=$GC/ngc4147_1000/var ;;
+        NGC5466) key=ngc5466; feh=-2.00; vd=$GC/ngc5466_1000/var ;;
+        *) log "d4build: unknown cluster $cl"; return 1 ;;
+    esac
+    local C=$DB/$cl RL=$GC/runs_${key}w1000.txt round todo n np nf j1 j2
+    [ -s $L/fits/${cl}_D4.runs ] && [ -s $L/fits/${cl}_D4.age_limits.json ] && { log "$cl D4: built already"; return 0; }
+    mkdir -p $C/tracks $C/iso $C/logs/mass $C/work
+    local exp="ALL,CL=$cl,FEH=$feh,VARDIR=$vd,T=$C/tracks,O=$C/iso,LOGS=$C/logs,WORK=$C/work"
+    log "################ $cl DSEP4 Monte Carlo build ($C; var $vd)"
+    for round in 1 2; do
+        todo=$C/todo_$round.txt
+        for r in $(cat $RL); do [ -s $C/iso/$r/isos/isochrones_example.txt ] || echo $r; done > $todo
+        [ -s $todo ] || break
+        n=$(wc -l < $todo); nf=$(( n / 10 )); np=$(( n - nf ))
+        if ! jobs_named ld4$cl; then
+            j1=$(submit physics $np 1 --job-name=ld4$cl --output=$C/logs/%A_%a.out --export=$exp,RUNLIST=$todo,OFFSET=0 $D4/run_d4mc.batch)
+            j2=""; [ $nf -gt 0 ] && j2=$(submit free $nf 1 --job-name=ld4$cl --output=$C/logs/%A_%a.out --export=$exp,RUNLIST=$todo,OFFSET=$np $D4/run_d4mc.batch)
+            log "  $cl D4 round $round: $n runs, jobs $j1 $j2"
+        fi
+        if [ ! -e $C/VALIDATED ]; then    # the first finished runs must show Monte Carlo on, their var files, 39 masses, 91 ages
+            until [ "$(ls $C/iso/*/isos/isochrones_example.txt 2>/dev/null | wc -l)" -ge 8 ] || ! jobs_named ld4$cl; do sleep 300; done
+            if $PY $D4/d4check.py $C $vd $feh --min 5 >> $D/driver.log 2>&1; then
+                touch $C/VALIDATED; log "  $cl D4: first runs validated (Monte Carlo line, var files, 39 masses, 91 ages)"
+            else
+                log "  $cl D4: VALIDATION FAILED on the first runs; cancelling this build (see the d4check lines above)"
+                scancel -n ld4$cl -u f007058; return 1
+            fi
+        fi
+        while jobs_named ld4$cl; do sleep 300; done
+        log "  $cl D4 round $round finished: $(ls $C/iso/*/isos/isochrones_example.txt 2>/dev/null | wc -l) runs with isochrones"
+    done
+    run_small ld4chk$cl "$PY $D4/d4check.py $C $vd $feh --min 50 --write-runs $L/fits/${cl}_D4.runs > $C/d4check_final.txt 2>&1"
+    log "  $cl D4 final check: $(head -1 $C/d4check_final.txt 2>/dev/null)"
+    [ -s $L/fits/${cl}_D4.runs ] || { log "  $cl D4: no passing runs"; return 1; }
+    run_small ld4lim$cl "$PY $GC/age_limits_W.py '$C/iso/{run}/isos/isochrones_example.txt' $L/fits/${cl}_D4.runs $L/fits/${cl}_D4.age_limits.json 17.0 8.0"
+    [ -s $L/fits/${cl}_D4.age_limits.json ] || { log "  $cl D4: age limits FAILED"; return 1; }
+    log "  $cl D4: $(wc -l < $L/fits/${cl}_D4.runs) validated runs, age limits written"
+}
+mocks2() {   # second mock set (MOCK2 agent, lit_fits/mock2/<name>/READY): run every READY mock (finished ones are skipped)
+    local m t cl pf fv
+    for m in $L/mock2/*/READY; do
+        [ -e "$m" ] || continue
+        m=$(dirname $m); t=$m/truth.json
+        cl=$($PY -c "import json; print(json.load(open('$t'))['cluster'])")
+        pf=$($PY -c "import json; print(json.load(open('$t'))['prior_fit'])")
+        fv=$($PY -c "import json; print(json.load(open('$t')).get('fit_var', ''))")
+        fit_dir $m $cl mock2_$(basename $m) "$fv" "$pf" || continue
+        [ -s $L/mock2_check.py ] && $PY $L/mock2_check.py ${m}_refined >> $D/driver.log 2>&1
+    done
+}
+
+H=$L/hypo
+d4var() {   # test 4: DSEP4 Monte Carlo tracks of 5 M30 sets with Ying's build differences; submitted once, not waited for
+    local v exp extra
+    for v in alex15 mz alex15mz; do
+        local C=$DB/M30_t4$v
+        [ -e $C/SUBMITTED ] && continue
+        mkdir -p $C/tracks $C/iso $C/logs/mass $C/work
+        extra=""; case $v in *mz) extra=",GETZ=$D4/gs98getz_martin" ;; esac
+        exp="ALL,CL=M30_t4$v,FEH=-2.31,VARDIR=$GC/m30_1000_t4$v/var,T=$C/tracks,O=$C/iso,LOGS=$C/logs,WORK=$C/work,RUNLIST=$D4/test4_runs_m30.txt,OFFSET=0$extra"
+        j=$(submit physics 5 1 --job-name=ld4v$v --output=$C/logs/%A_%a.out --export=$exp $D4/run_d4mc.batch) && touch $C/SUBMITTED
+        log "test 4: M30 DSEP4 variant $v submitted ($j; 5 sets)"
+    done
+}
+hypo_jobs() {   # run every READY hypothesis-test stage (lit_fits/hypo/jobs/<name>) whose "after" stages are DONE; blocking
+    local n SB NT TM MEM EXP CHK np nf j1 j2
+    while n=$($PY $D/hypo_helper.py next $H/jobs) && [ -n "$n" ]; do
+        local Hj=$H/jobs/$n
+        if ! eval "$($PY $D/hypo_helper.py field $H/jobs $n)"; then log "hypo $n: bad job.json -> FAILED"; touch $Hj/FAILED; continue; fi
+        mkdir -p $Hj/logs
+        nf=$(( NT / 10 )); np=$(( NT - nf ))
+        if ! jobs_named lh_$n; then
+            j1=$(submit physics $np 1 --job-name=lh_$n --time=$TM --mem=$MEM --output=$Hj/logs/%A_%a.out --export=ALL,$EXP,TASK_OFFSET=0 $SB)
+            j2=""; [ $nf -gt 0 ] && j2=$(submit free $nf 1 --job-name=lh_$n --time=$TM --mem=$MEM --output=$Hj/logs/%A_%a.out --export=ALL,$EXP,TASK_OFFSET=$np $SB)
+            log "hypo $n: $NT tasks, jobs $j1 $j2"
+        fi
+        while jobs_named lh_$n; do sleep 120; done
+        if (cd $Hj && bash -c "$CHK") >> $Hj/check.log 2>&1; then touch $Hj/DONE; log "hypo $n: DONE"
+        else touch $Hj/FAILED; log "hypo $n: check failed -> FAILED (see $Hj/check.log)"; fi
+    done
+}
+hypo2() {   # the analysis agent, once the test stages, test 4 and the M30 DSEP4 build are done
+    local t=0
+    until [ -s $H/PREP_DONE.json ] || [ $t -ge 144 ]; do sleep 300; t=$((t + 1)); done
+    hypo_jobs
+    while jobs_named ld4valex15 || jobs_named ld4vmz || jobs_named ld4valex15mz; do sleep 300; done
+    (pool "HYPO2|$H/HYPOTHESES.md|-|high")
 }
 
 # ------------------------------------------------------------------ agents (as ../../lit_boxes/driver/run_lit.sh)
@@ -325,11 +427,12 @@ agents() {
     pool "STAT|$L/STATS.md|-|xhigh" "WHY|$L/WHY.md|-|high"
     pool "STATCHECK|$L/STATCHECK.md|-|high"
     pool "STATFIX|$L/STATS_FINAL.json|ok|high"
+    pool "MOCK2|$L/mock2/ALL_READY.json|ok|high" "HYPO1|$H/PREP_DONE.json|ok|high"
     # refits that finished before the statistics were final
     for v in $L/fits/*_refined; do
         [ -s $v/posterior_strict/posterior_summary.csv ] || continue
         f=$(basename $v _refined)
-        if [ $f = M55A_W ]; then post_lit $v $f "$GC/m55a_1000/var/varfeh-190.{run}"; else post_lit $v $f; fi
+        case $f in M55A_W|M55A_D4) post_lit $v $f "$GC/m55a_1000/var/varfeh-190.{run}" ;; *) post_lit $v $f ;; esac
     done
     [ -s $L/STATS_FINAL.json ] && $PY $L/collect_results.py >> $D/logs/collect_results.log 2>&1
     pool "WRITE1|$L/writeup/v1_done.json|pdf|high"
@@ -347,14 +450,22 @@ log "lit_boxes finished: building refits"
 refit NGC4147_W || log "NGC4147_W FAILED"
 until [ -e $L/STATS_FINAL.json ] || ! kill -0 $AGENTS 2>/dev/null; do sleep 300; done   # mocks are prepared by STAT/STATFIX
 mocks
-for f in NGC4147_yingiso M30_yingiso M55_yingiso NGC5053_W NGC5466_W M55A_W M30_W M55_W; do
-    refit $f || log "$f FAILED"
+for step in d4var NGC4147_yingiso M30_yingiso M55_yingiso NGC5053_W d4:M30 d4:M55A mocks2 hypo2 M30_D4 M55A_D4 M30_W M55A_W \
+            NGC5053_yingiso NGC5466_yingiso d4:NGC4147 d4:NGC5466 NGC4147_D4 NGC5466_D4 NGC5466_W mocks2; do
+    hypo_jobs                                   # checkpoint: READY hypothesis-test stages run first
+    case $step in
+        d4var) d4var ;;
+        hypo2) hypo2 ;;
+        d4:*) d4build ${step#d4:} || log "$step FAILED" ;;
+        mocks2) t=0; until [ -e $L/mock2/ALL_READY.json ] || [ $t -ge 72 ]; do sleep 300; t=$((t + 1)); done; mocks2 ;;
+        *) refit $step || log "$step FAILED" ;;
+    esac
 done
 log "=== refits finished"
 wait $AGENTS
 for v in $L/fits/*_refined; do
     f=$(basename $v _refined)
-    if [ $f = M55A_W ]; then post_lit $v $f "$GC/m55a_1000/var/varfeh-190.{run}"; else post_lit $v $f; fi
+    case $f in M55A_W|M55A_D4) post_lit $v $f "$GC/m55a_1000/var/varfeh-190.{run}" ;; *) post_lit $v $f ;; esac
 done
 (cd $D && pool "WRITE2|$L/writeup/final_done.json|pdf|high")
 push "ying8_W14v7 lit_fits: literature-prior refits, final LaTeX summary"

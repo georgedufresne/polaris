@@ -117,6 +117,117 @@ sources above; mark preliminary ones. Work in {L}/writeup/; compile with `pdflat
 if used); fix every LaTeX error and any undefined reference; check the PDF with `pdftotext` and look at 2-3 pages
 rendered to PNG (`pdftoppm -r 60 -f N -l N -png`) for layout problems."""
 
+MOCK2 = f"""You build the second set of injection-recovery mocks (the user asked for it on 2026-12-14 after the first two
+mocks, {L}/mock/A and B, both came back BIASED: the literature-prior primary read +0.68 and +0.44 Gyr old with W as the
+true model, while the likelihood-like kernel prior_dgauss read +0.15 / +0.10; see {L}/driver/driver.log lines with
+"mock A"/"mock B", {L}/mock/*_refined/mock_check.json, mock/variant_decision.json, STATS.md sect. 4). Reuse the machinery
+of {L}/mock/make_mocks.py, mock/check_mock.py and mock/code_mock (the frozen code + the mock_obs switch; read the
+make_mocks.py docstring and mock/A/README.md for how a mock enters like-for-like); copy and generalise them into
+{L}/mock2/ (never edit mock/ or the production code). Login node only; each step under ~5 minutes.
+Build these 7 mocks, each in {L}/mock2/<name>/ with setup.json, runs.txt (one run per line), age_limits.json,
+truth.json, mock_obs.csv, refine/setup_override.json, code -> ../../mock/code_mock (or a copy), README.md, and
+{L}/mock2/<name>_refined/code linked the same way; 150 fit runs per mock (the truth run's set number included; the
+other runs a fixed random sample); the real fit-star count; seeds distinct from crn_seed, the bootstrap streams and the
+first mocks (31000001/2):
+- WC, WD (known answer, NGC 4147, W truth at the literature-prior centre mu606/E68 of lit_boxes/BOXES.json): a typical
+  well-fitting W run (as make_mocks.py chose) at 11.0 Gyr (WC) and 14.5 Gyr (WD); fit = the NGC4147_W refit setup.
+- WE, WF (known answer, NGC 4147, W truth at 12.5 Gyr, E68 at the prior centre): implied mu0 = prior centre - 1 sd (WE,
+  shorter distance) and + 1 sd (WF), on the nearest refine-grid nodes; fit = the NGC4147_W refit setup. These test the
+  prior's pull when the truth is not at the prior centre.
+- YN (cross-model, NGC 4147): truth = Ying's own isochrone (scmd_tb/ying8_W14v7/iso_ying/NGC4147/<run>/ying_cmd.<run>,
+  iso_format dsep, his ages 8-16 in 0.2; a cocoef >= 1 set that fits well in the NGC4147_yingiso refit) at 12.4 Gyr,
+  at the prior centre; FIT with W (NGC4147_W refit setup; runs include the same set number). It measures what W reads
+  for a cluster that looks like Ying's model.
+- YM (cross-model, M30): truth = Ying's isochrone for a well-fitting cocoef >= 1 set of the M30_yingiso refit
+  ({L}/fits/M30_yingiso_refined) at 12.4 Gyr, at M30's prior centre; FIT with W using the M30_W refit setup (build it
+  with make_lit_setups.py's logic into the mock dir: production M30 W setup with the new grid; fits/M30_W does not
+  exist yet).
+- WM (reverse cross-model, M30): truth = a well-fitting W set of the production M30 W fit at 16.4 Gyr, at M30's prior
+  centre; FIT with Ying's isochrones (the M30_yingiso refit setup, his isochrones in iso_ying/M30).
+The mock catalogue is always drawn with the TRUTH model's own setup (iso, iso_format, ages) through the same generator
+and real-data model inputs; the fit uses the FIT model's setup with mock_obs. Verify before READY, per mock: the context
+of the fit setup has obs = the mock and the same ridge / zp map / radial stars / n_target as the real fit; the truth
+cell's KS under the truth model against the mock is consistent with a small null at the truth cell (100-200
+realisations); for the cross-model mocks also print the best fit-model KS at 3-4 ages near the truth (a preview).
+truth.json must carry: name, kind ("known-answer" | "cross-model"), cluster (NGC4147 | M30), truth_model, fit_model,
+truth_run, truth_age, mu, E, implied_mu0, prior_fit (the posterior_lit.py FIT whose literature prior applies:
+NGC4147_W, M30_W or M30_yingiso), fit_var (var template for posterior_lit --var), seed, runs.
+Write {L}/mock2_check.py MOCK_REFINED_DIR: reads truth.json and MOCK_REFINED_DIR/posterior_lit/summary.json, prints the
+primary and every variant's age error vs the truth (with paired MC), the posterior's implied mu0 and E vs the truth;
+for known-answer mocks applies the STATS.md sect. 4.3 criteria (reuse mock_check.py); for cross-model mocks reports the
+offset (fit-model age - truth age) as a model-family offset, not a pass/fail; writes MOCK_REFINED_DIR/mock2_check.json.
+Add a short section "4.6 Second mock set" to {L}/STATS.md describing the design (append; keep the rest).
+When all 7 are verified: write READY in each mock dir and {L}/mock2/ALL_READY.json ({{"ok": true, "mocks": [...]}}).
+The driver runs the READY mocks on Slurm (fit_dir, posterior_lit with prior_fit and fit_var, mock2_check.py)."""
+
+H = f"{L}/hypo"
+DB = "/dartfs-hpc/scratch/f007058/ying8_d4mc"
+HYPO1 = f"""You set up the hypothesis tests the user asked for on 2026-12-14 ("let's do all those tests as long as they're
+tests"): they must change nothing in production (fits, setups, frozen code, audit, lit_boxes); everything lives in {H}/.
+Context: why do our models (W and DSEP4) put the RGB ~0.025 mag redder relative to the turnoff than Ying's 2024
+isochrones, and ~0.05-0.08 mag too red for the M30/M55 data at 12 Gyr, so that our fits age to 16-17 Gyr while his
+isochrones in our pipeline fit at ~12.4 (lit_fits/WHY.md; lit_fits/results.md; M30_yingiso refit 12.36 +- 0.47)?
+Already ruled out (do not redo): W training domain, search breadth (lit_fits/search_test), distance/reddening box,
+binary fraction, mass function, metallicity convention and PHOENIX-vs-MIST BCs (wrong direction), KTTAU = 1 (our
+Ying-iso refits used only KTTAU 0/5 sets). Test 4 (DSEP4 tracks with Ying's build differences: alexcoef 1.5, Martin's
+getz Z, both; 5 M30 sets in scmd_tb/ying8_W14v7/d4mc/test4_runs_m30.txt; var dirs emul_W14/gc_v7/m30_1000_t4*/var;
+outputs {DB}/M30_t4<variant>) is run by the driver; the analysis agent HYPO2 compares it later. Your tests:
+T2 (login node). Do Ying's Monte Carlo inputs act as labelled? His build has a /montec/ common-block mismatch (memory
+  ying-dsep-code-bugs; audit A6/A8; emul_W14/catherine_dsep3_audit). Over his Zenodo isochrones (scmd_tb/ying8_W14v7/
+  zenodo/<CL>/<CL>_MC_iso.h5, var table per set; cocoef >= 1 sets) regress turnoff colour/F606W, SGB F606W, MS colour and
+  RGB-TO colour at fixed M606 (feature code: lit_fits/why/same_physics.py) on every input at fixed age; do the same for W
+  (and for real DSEP4 M15, M15/iso_dsep4mc with M15/dsep4/var) and compare the sensitivities. Which of his inputs do
+  nothing, act with the wrong sign or size, or act like another input?
+T3 (login node, small pieces). Isochrone construction: find Ying's tracks and his isochrone code on disk
+  (/dartfs-hpc/rc/lab/C/ChaboyerB/Catherine/..., read-only). For 2-3 sets build isochrones from his tracks with our pyeep
+  (scmd_tb/tuc_d4v2_build/pyeep, the logic of scmd_tb/ying8_W14v7/d4mc/build_d4_iso.sh) and/or run his isochrone code on
+  our DSEP4 tracks (M15/tracks_dsep4mc); compare SGB and RGB-TO colour with his Zenodo isochrones. If his tracks are not
+  on disk, say so and do the reverse direction only.
+T7 (login node). What do the turnoff/subgiant demand? In the W M30 and M55 fits (production fits/<CL>_refined and the
+  refits when present) and the Ying-iso refits, relate the passing cells' age to mixing length, [Fe/H], Y, [alpha/Fe],
+  diffusion and the implied distance; why do W's best 12 Gyr sets pick low mixing length and metal-rich physics (WHY.md
+  sect. 3)? Does a mixing length that makes the RGB match at 12 Gyr break the turnoff/SGB?
+Rescoring tests (Slurm, run by the driver from your job specs; you never submit jobs):
+T1 giant-branch exclusion: the same fits rescored with the 2D-KS window (and only that) restricted to below the giant
+  branch (MS + turnoff + subgiant; define the cut from each setup's sgb_v, e.g. F606W > sgb_v - 0.4, and justify).
+T5 bolometric corrections: W fits rescored with the MIST BC table at [M/H] (alpha-enhanced proxy, [M/H] = [Fe/H] + log10
+  (0.638 f + 0.362), f = 10^[alpha/Fe]) instead of the [Fe/H] node (see scmd_tb/ying8_W14v7/inputs/bc/ and how they were
+  made; build the needed tables).
+T6 M55 membership: HUGS proper-motion membership (Nardiello et al. 2018, MAST HLSP "hugs", NGC 6809) cross-matched to our
+  ACS photometry (inputs/M55/); rescore M55 (W and Ying-iso) with members-only observed stars, same ridge cut and
+  settings otherwise; report how many SGB/RGB/MS fit stars are non-members.
+T8 artificial-star errors: rescore with independent per-filter artificial-star errors (as Ying's MakeTestCMD) instead of
+  our single-star correlated draw (memory m15-ast-errors-correlated), via a code copy with one option (like
+  lit_fits/mock/code_mock), never editing the frozen code.
+Fits for T1/T5/T8: M30 W and M55 W (production scmd_tb/ying8_W14v7/fits/<CL>_refined), NGC 4147 W
+  (lit_fits/fits/NGC4147_W_refined), and for T1/T8 also the Ying-iso refits lit_fits/fits/{{M30,M55,NGC4147}}_yingiso_refined;
+  NGC 5466 W (production) as the control. You may subsample runs (e.g. 300 per fit, the same runs in every test and in
+  the production comparison) - say so. Method: replay cells exactly with the frozen code plus the one test change; for
+  each (run, age) start from the production best cell and descend locally (8 neighbours on the fit's grid nodes, E step
+  0.001, as scmd_tb/ks_refine/refine.py) under the modified setup, re-scoring the start cell; then a bootstrap null under
+  the modified setup at the new best cell (2000-5000 realisations); posterior = the production strict rule and
+  posterior_lit.py's literature prior on the rescored rows, against the production numbers on the same runs.
+Slurm interface: for each stage write {H}/jobs/<name>/job.json = {{"sbatch": "<path>", "ntasks": N, "time": "HH:MM:SS",
+  "mem": "2G", "export": {{"KEY": "value"}}, "after": ["<job names that must be DONE first>"], "check": "<shell command
+  that exits 0 when the outputs are complete>"}}, then an empty {H}/jobs/<name>/READY. The driver submits an array of N
+  one-CPU tasks split over the physics and free accounts with env TASK_OFFSET (task index = SLURM_ARRAY_TASK_ID +
+  TASK_OFFSET), waits, runs "check", and writes DONE or FAILED in that folder. Tasks must skip finished outputs (so a
+  resubmission completes a stage). Test every sbatch script on the login node on a one-cell slice before READY. Keep the
+  total under ~3000 CPU-h. Write {H}/HYPO.md as you go (per test: hypothesis, design, what each outcome would mean,
+  status, results of the login-node tests) and, when every login-node test is done and every job spec is READY,
+  {H}/PREP_DONE.json ({{"ok": true, "jobs": [...]}})."""
+
+HYPO2 = f"""Analyse the hypothesis tests set up in {H}/ (read {H}/HYPO.md first) now that their Slurm stages have run
+({H}/jobs/*/DONE or FAILED), plus test 4: DSEP4 tracks/isochrones of 5 M30 sets with Ying's build differences
+(alexcoef 1.5: {DB}/M30_t4alex15; Martin's getz Z: {DB}/M30_t4mz; both: {DB}/M30_t4alex15mz; baseline = the same sets in
+{DB}/M30, the real DSEP4 Monte Carlo build), against Ying's Zenodo isochrones and W for the same sets (feature code
+lit_fits/why/same_physics.py: turnoff, SGB, MS colour, RGB-TO colour at fixed M606). Check the test-4 runs with
+scmd_tb/ying8_W14v7/d4mc/d4check.py (Monte Carlo line, var echo, 39 masses, 91 ages) before using them. Also use the
+DSEP4-vs-W refits when present (lit_fits/fits/*_D4_refined vs *_W_refined; results.md). For each hypothesis (T1-T8 of
+HYPO.md and test 4): the result with numbers, verdict (supported / ruled out / inconclusive), its effect on the ages,
+and what it implies about which models are right. Write {H}/HYPOTHESES.md: a ranked summary table first, then details,
+then what to do next."""
+
 EXTRA_STAT = f"""Interfaces the driver relies on (keep them exactly):
 - `posterior_lit.py REFINED_DIR FIT [--var VAR_TEMPLATE] [--out OUT_DIR]` (default OUT_DIR = REFINED_DIR/posterior_lit).
   The driver calls it for every finished refit {L}/fits/<FIT>_refined (FIT = NGC4147_W, NGC4147_yingiso, M30_yingiso,
@@ -144,6 +255,9 @@ write("STATCHECK", STATCHECK, f"{L}/STATCHECK.md", f'append a last line "END OF 
 write("STATFIX", STATFIX, f"{L}/STATFIX.md",
       f'write {L}/STATS_FINAL.json ({{"ok": true, "posterior_lit": "...", "validated": "..."}}), then append a last line '
       f'"END OF REPORT" to {L}/STATFIX.md.')
+write("MOCK2", MOCK2, f"{L}/mock2/MOCK2.md", f'append a last line "END OF REPORT" to {L}/mock2/MOCK2.md (after ALL_READY.json).')
+write("HYPO1", HYPO1, f"{H}/HYPO.md", f'append a last line "END OF REPORT" to {H}/HYPO.md (after PREP_DONE.json).')
+write("HYPO2", HYPO2, f"{H}/HYPOTHESES.md", f'append a last line "END OF REPORT" to {H}/HYPOTHESES.md.')
 write("WHY", WHY, f"{L}/WHY.md", f'append a last line "END OF REPORT" to {L}/WHY.md.')
 write("WRITE1", WRITE.replace("@PHASE@", "This is version 1 (the refits are queued or running): describe them as planned/"
       "in progress with their status, and say clearly which numbers are previews. Output writeup/summary_v1.tex and "

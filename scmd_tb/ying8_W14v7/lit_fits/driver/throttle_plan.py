@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""CPU plan for the campaign's Slurm arrays (2026-12-14; replaces the per-array rule of run_campaign.sh's throttle_daemon,
+which deadlocked when two campaign arrays on one account were pending: each saw the other as "another job with pending
+tasks" and held itself forever).
+Rule, per account (caps: physics 240, free 32, counted over ALL of the user's jobs):
+  budget = cap - CPUs running in the user's NON-campaign jobs on that account;
+  if a non-campaign job of the user on that account has pending tasks, the campaign may not grow: budget = the CPUs the
+  campaign arrays are running now (each array keeps what it runs);
+  the budget is handed to the live campaign arrays in submission order (active.txt order): each gets
+  min(ntasks, max(running tasks, remaining budget / cpus_per_task)) and the remaining budget shrinks accordingly.
+Prints "JOBID ALLOWED RUNNING ACCOUNT" per live campaign array (ALLOWED 0 = keep held).
+    throttle_plan.py ACTIVE_FILE"""
+import subprocess
+import sys
+
+CAP = {"physics": 240, "free": 32}
+active = []
+for line in open(sys.argv[1]):
+    p = line.split()
+    if len(p) == 4:
+        active.append((p[0], p[1], int(p[2]), int(p[3])))
+camp = {j for j, *_ in active}
+out = subprocess.run(["squeue", "-u", "f007058", "-h", "-o", "%F %a %t %C"], capture_output=True, text=True).stdout
+run_cpu = {}                       # (jobid) -> running CPUs
+run_tasks = {}                     # (jobid) -> running tasks
+pend = set()                       # jobids with a pending record
+other_run = {a: 0 for a in CAP}
+other_pend = {a: False for a in CAP}
+for l in out.splitlines():
+    f = l.split()
+    if len(f) < 4:
+        continue
+    jid, acct, st, cpu = f[0], f[1], f[2], int(f[3])
+    if acct not in CAP:
+        continue
+    if jid in camp:
+        if st in ("R", "CG"):
+            run_cpu[jid] = run_cpu.get(jid, 0) + cpu
+            run_tasks[jid] = run_tasks.get(jid, 0) + 1
+        elif st == "PD":
+            pend.add(jid)
+    else:
+        if st in ("R", "CG"):
+            other_run[acct] += cpu
+        elif st == "PD":
+            other_pend[acct] = True
+live = [a for a in active if a[0] in run_tasks or a[0] in pend]
+budget = {}
+for acct in CAP:
+    if other_pend[acct]:
+        budget[acct] = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
+    else:
+        budget[acct] = max(0, CAP[acct] - other_run[acct])
+for jid, acct, cpt, ntask in live:
+    mr = run_tasks.get(jid, 0)
+    allowed = min(ntask, max(mr, budget[acct] // cpt))
+    budget[acct] = max(0, budget[acct] - allowed * cpt)
+    print(jid, allowed, mr, acct)

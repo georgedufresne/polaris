@@ -1,0 +1,194 @@
+{
+ "W4147_11.0": {
+  "key": "W4147",
+  "age": 11.0,
+  "run": 10619,
+  "table": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC4147_refined",
+  "best_ks": 0.0587547403749467,
+  "z": 8.111344330928157,
+  "null": [
+   0.015375482129958758,
+   0.0053479739578536885
+  ],
+  "top10_threshold_ks": 0.059796776581636416,
+  "top10_threshold_z": 8.306191242095226,
+  "n_runs_scored": 983,
+  "n_candidates_after_filters": 98,
+  "physics_distance": 0.5990963507624396,
+  "distance_limit": 0.6,
+  "age_limit": 17.1,
+  "best_cell": {
+   "mu": 16.5,
+   "E": 0.027
+  },
+  "physics": {
+   "FeH": -1.813934,
+   "Y": 0.24786,
+   "alphafe": 0.4,
+   "CMIXLA": 1.543423,
+   "cocoef": 1.091611
+  },
+  "in_fit_runs": true,
+  "rank_in_table": 93
+ },
+ "W4147_12.5": {
+  "key": "W4147",
+  "age": 12.5,
+  "run": 10619,
+  "table": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC4147_refined",
+  "best_ks": 0.0226628737999794,
+  "z": 1.3626453171707855,
+  "null": [
+   0.015375482129958758,
+   0.0053479739578536885
+  ],
+  "top10_threshold_ks": 0.0267052084320034,
+  "top10_threshold_z": 2.118508128747811,
+  "n_runs_scored": 983,
+  "n_candidates_after_filters": 97,
+  "physics_distance": 0.5990963507624396,
+  "distance_limit": 0.6,
+  "age_limit": 17.1,
+  "best_cell": {
+   "mu": 16.49,
+   "E": 0.009
+  },
+  "physics": {
+   "FeH": -1.813934,
+   "Y": 0.24786,
+   "alphafe": 0.4,
+   "CMIXLA": 1.543423,
+   "cocoef": 1.091611
+  },
+  "in_fit_runs": true,
+  "rank_in_table": 34
+ },
+ "W4147_14.5": {
+  "key": "W4147",
+  "age": 14.5,
+  "run": 10161,
+  "table": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/NGC4147_refined",
+  "best_ks": 0.027310857617753,
+  "z": 2.2317564711149576,
+  "null": [
+   0.015375482129958758,
+   0.0053479739578536885
+  ],
+  "top10_threshold_ks": 0.0305906594928846,
+  "top10_threshold_z": 2.8450357991332056,
+  "n_runs_scored": 981,
+  "n_candidates_after_filters": 97,
+  "physics_distance": 0.29874413829473545,
+  "distance_limit": 0.6,
+  "age_limit": 17.1,
+  "best_cell": {
+   "mu": 16.35,
+   "E": 0.001
+  },
+  "physics": {
+   "FeH": -1.833436,
+   "Y": 0.24792,
+   "alphafe": 0.4,
+   "CMIXLA": 1.885466,
+   "cocoef": 0.780555
+  },
+  "in_fit_runs": true,
+  "rank_in_table": 53
+ },
+ "YN_12.4": {
+  "key": "YN",
+  "age": 12.4,
+  "run": 10035,
+  "table": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/fits/NGC4147_yingiso_refined",
+  "best_ks": 0.0131189001147745,
+  "z": -0.43738271789772276,
+  "null": [
+   0.015452138186274101,
+   0.005334545641662055
+  ],
+  "top10_threshold_ks": 0.017528029488259142,
+  "top10_threshold_z": 0.38914116429572193,
+  "n_runs_scored": 969,
+  "n_candidates_after_filters": 96,
+  "physics_distance": 0.2800334669207786,
+  "distance_limit": 0.6,
+  "age_limit": 16.2,
+  "best_cell": {
+   "mu": 16.48,
+   "E": 0.007
+  },
+  "physics": {
+   "FeH": -1.806795,
+   "Y": 0.247589,
+   "alphafe": 0.4,
+   "CMIXLA": 1.695262,
+   "cocoef": 1.066033
+  },
+  "in_fit_runs": true,
+  "rank_in_table": 14
+ },
+ "YM_12.4": {
+  "key": "YM",
+  "age": 12.4,
+  "run": 21315,
+  "table": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/fits/M30_yingiso_refined",
+  "best_ks": 0.0173181866360903,
+  "z": 1.5924956701855155,
+  "null": [
+   0.011164443969152857,
+   0.003864213122928349
+  ],
+  "top10_threshold_ks": 0.021728543978357398,
+  "top10_threshold_z": 2.7338295464404756,
+  "n_runs_scored": 996,
+  "n_candidates_after_filters": 100,
+  "physics_distance": 0.27348913577855966,
+  "distance_limit": 0.6,
+  "age_limit": 16.2,
+  "best_cell": {
+   "mu": 14.84,
+   "E": 0.036
+  },
+  "physics": {
+   "FeH": -2.300802,
+   "Y": 0.247225,
+   "alphafe": 0.4,
+   "CMIXLA": 1.710333,
+   "cocoef": 1.453949
+  },
+  "in_fit_runs": true,
+  "rank_in_table": 10
+ },
+ "WM_16.4": {
+  "key": "WM",
+  "age": 16.4,
+  "run": 20649,
+  "table": "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/fits/M30_refined",
+  "best_ks": 0.0198501748908593,
+  "z": 2.2394218346504964,
+  "null": [
+   0.011239782041023797,
+   0.0038449177893182937
+  ],
+  "top10_threshold_ks": 0.023568361313217122,
+  "top10_threshold_z": 3.206461086487675,
+  "n_runs_scored": 983,
+  "n_candidates_after_filters": 98,
+  "physics_distance": 0.3616922290826171,
+  "distance_limit": 0.6,
+  "age_limit": 17.1,
+  "best_cell": {
+   "mu": 14.6,
+   "E": 0.01
+  },
+  "physics": {
+   "FeH": -2.320705,
+   "Y": 0.246835,
+   "alphafe": 0.4,
+   "CMIXLA": 1.874828,
+   "cocoef": 1.345166
+  },
+  "in_fit_runs": true,
+  "rank_in_table": 19
+ }
+}
