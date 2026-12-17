@@ -1,0 +1,9 @@
+{
+ "simulation_id": 20809,
+ "age_gyr": 12.0,
+ "distance_modulus": 13.95,
+ "extinction_ebv": 0.066,
+ "n": 5000,
+ "resample_ast": true,
+ "fresh_reference": true
+}

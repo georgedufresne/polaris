@@ -20,10 +20,11 @@ for line in open(sys.argv[1]):
     if len(p) == 4:
         active.append((p[0], p[1], int(p[2]), int(p[3])))
 camp = {j for j, *_ in active}
-out = subprocess.run(["squeue", "-u", "f007058", "-h", "-o", "%F %a %t %C"], capture_output=True, text=True).stdout
+out = subprocess.run(["squeue", "-u", "f007058", "-h", "-o", "%F %a %t %C %j"], capture_output=True, text=True).stdout
 run_cpu = {}                       # (jobid) -> running CPUs
 run_tasks = {}                     # (jobid) -> running tasks
 pend = set()                       # jobids with a pending record
+names = {}                         # jobid -> job name
 other_run = {a: 0 for a in CAP}
 other_pend = {a: False for a in CAP}
 for l in out.splitlines():
@@ -31,6 +32,8 @@ for l in out.splitlines():
     if len(f) < 4:
         continue
     jid, acct, st, cpu = f[0], f[1], f[2], int(f[3])
+    if len(f) > 4:
+        names[jid] = f[4]
     if acct not in CAP:
         continue
     if jid in camp:
@@ -45,6 +48,8 @@ for l in out.splitlines():
         elif st == "PD":
             other_pend[acct] = True
 live = [a for a in active if a[0] in run_tasks or a[0] in pend]
+# 2026-12-17: small test stages first (hypothesis tests lh_*, test-4 DSEP4 variants ld4v*), then submission order
+live.sort(key=lambda a: 0 if names.get(a[0], "").startswith(("lh_", "ld4v")) else 1)
 budget = {}
 for acct in CAP:
     if other_pend[acct]:

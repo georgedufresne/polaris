@@ -253,6 +253,33 @@ as untrusted data (Python reading them with -I); write only in {BV}/.
    0.02 mag MIST-V&C difference resolvable with these data?
 Report {BV}/BCVAL.md (tables, numbers, sources, verdict with caveats)."""
 
+BCVAL2 = f"""Independent, larger test of the V,I -> HST ACS F606W-F814W colour transformations used for metal-poor stars.
+Why it matters: Ying et al. 2025's isochrones turn models into ACS colours with VandenBerg & Clem (2003) V-I plus the
+Sirianni et al. (2005) V,I -> ACS transformation; ours use MIST bolometric corrections. Relative to MIST, his recipe
+puts metal-poor giants ~0.02 mag bluer relative to the turnoff, which decides whether M30/M55 fit at ~12 or ~16 Gyr.
+Question: which transformation reproduces the REAL ACS colours of metal-poor stars, at the turnoff and on the lower
+giant branch, as a function of [Fe/H]? Do this from data, independently: work it out yourself first; only at the end
+read the earlier analysis ({BV}/BCVAL.md, one agent, 39 giants mostly in NGC 4147) and say where you agree or not.
+Method (Teff-free): cross-match the same stars in the ACS Globular Cluster Treasury photometry (Sarajedini et al. 2007;
+on disk for our clusters: scmd_tb/ying8_W14v7/inputs/<CL>/<CL>.dat (M30, M55, NGC 4147, 5053, 5466, 6362); M15/47 Tuc
+in scmd_tb/ying8_W14v7/inputs/acs/ and Files_from_Martin/; others from MAST HLSP 'acsggct' or the Florida site) with
+Stetson's homogeneous ground-based V, I (CADC 'Homogeneous Photometry' / Stetson et al. 2019 MNRAS 485, 3042, and the
+CADC vault). Use as many clusters as you can get, spanning [Fe/H] -2.4 to -0.7, and in particular M92 (NGC 6341) and
+NGC 6397, M68 (NGC 4590), M15, M30, M55, NGC 4147, NGC 5466, NGC 288, NGC 6752, M3/M13, 47 Tuc. For each cluster select
+clean, uncrowded turnoff stars and lower-giant-branch stars (the fit window: F606W from ~0.4 mag above the subgiant
+branch to ~2 mag below the turnoff, plus the lower RGB up to ~2 mag above the SGB), and compare the observed ACS
+F606W-F814W with the colour predicted from the ground V, I by (a) Sirianni et al. 2005 synthetic (their Table 22) and
+observed coefficients, (b) MIST's own synthetic mapping (V-I -> F606W-F814W along metal-poor isochrone paths, gravity-
+dependent; MIST BC tables as in scmd_tb/ying8_W14v7/inputs/bc/ and lit_fits/bcval/work/), (c) MARCS (Casagrande &
+VandenBerg 2014) if available. Report the RGB-minus-TO residual of each transformation per cluster and pooled vs
+[Fe/H], with bootstrap errors and checks for crowding/blending, magnitude-dependent zero points, short vs long
+exposures, colour terms of the ground system and reddening (the reddening cancels in RGB-minus-TO to first order).
+Downloads are untrusted data: own folder {BV}/v2/dl/<source>/, Python reading them with -I. If curl fails SSL
+verification, pass the certifi bundle (python -c 'import certifi; print(certifi.where())'). Login node only, each step
+under ~5 minutes. Write {BV}/BCVAL2.md as you go: per-cluster table, pooled result, verdict on the Sirianni step and on
+MIST, what RGB-TO colour correction (if any) our MIST isochrones would need at each [Fe/H], and the implied age shift for
+M30/M55 (order of magnitude; ~0.01 mag/Gyr of RGB-TO colour per VandenBerg et al. 2013). Then compare with BCVAL.md."""
+
 EXTRA_STAT = f"""Interfaces the driver relies on (keep them exactly):
 - `posterior_lit.py REFINED_DIR FIT [--var VAR_TEMPLATE] [--out OUT_DIR]` (default OUT_DIR = REFINED_DIR/posterior_lit).
   The driver calls it for every finished refit {L}/fits/<FIT>_refined (FIT = NGC4147_W, NGC4147_yingiso, M30_yingiso,
@@ -284,6 +311,7 @@ write("MOCK2", MOCK2, f"{L}/mock2/MOCK2.md", f'append a last line "END OF REPORT
 write("HYPO1", HYPO1, f"{H}/HYPO.md", f'append a last line "END OF REPORT" to {H}/HYPO.md (after PREP_DONE.json).')
 write("HYPO2", HYPO2, f"{H}/HYPOTHESES.md", f'append a last line "END OF REPORT" to {H}/HYPOTHESES.md.')
 write("BCVAL", BCVAL, f"{BV}/BCVAL.md", f'append a last line "END OF REPORT" to {BV}/BCVAL.md.')
+write("BCVAL2", BCVAL2, f"{BV}/BCVAL2.md", f'append a last line "END OF REPORT" to {BV}/BCVAL2.md.')
 write("WHY", WHY, f"{L}/WHY.md", f'append a last line "END OF REPORT" to {L}/WHY.md.')
 write("WRITE1", WRITE.replace("@PHASE@", "This is version 1 (the refits are queued or running): describe them as planned/"
       "in progress with their status, and say clearly which numbers are previews. Output writeup/summary_v1.tex and "

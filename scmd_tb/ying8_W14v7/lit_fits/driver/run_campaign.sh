@@ -438,6 +438,7 @@ agents() {
     pool "STATFIX|$L/STATS_FINAL.json|ok|high"
     pool "MOCK2|$L/mock2/ALL_READY.json|ok|high" "HYPO1|$H/PREP_DONE.json|ok|high"
     pool "BCVAL|$L/bcval/BCVAL.md|-|high"
+    pool "BCVAL2|$L/bcval/BCVAL2.md|-|high"
     # refits that finished before the statistics were final
     for v in $L/fits/*_refined; do
         [ -s $v/posterior_strict/posterior_summary.csv ] || continue
@@ -460,9 +461,11 @@ log "lit_boxes finished: building refits"
 refit NGC4147_W || log "NGC4147_W FAILED"
 until [ -e $L/STATS_FINAL.json ] || ! kill -0 $AGENTS 2>/dev/null; do sleep 300; done   # mocks are prepared by STAT/STATFIX
 mocks
-for step in d4var NGC4147_yingiso M30_yingiso M55_yingiso NGC5053_W M30_WVC M55A_WVC d4:M30 hypo2 d4:M55A \
-            NGC4147_WVC NGC5053_WVC NGC5466_WVC NGC6362_WVC mocks2 M30_D4VC M55A_D4VC NGC5053_yingiso NGC5466_yingiso \
-            d4:NGC4147 d4:NGC5466 NGC4147_D4VC NGC5466_D4VC M15_WVC 47Tuc_WVC M15_D4VC 47Tuc_D4VC mocks2; do
+# 2026-12-17 (user): MIST is the standard again (BCVAL: the Sirianni V,I->ACS step makes metal-poor giants ~0.017 mag too
+# blue); Ying's V&C colours only as the reproduction check = hypo T9 + the M30_WVC refit (already half done).
+for step in d4var NGC4147_yingiso M30_yingiso M55_yingiso NGC5053_W M30_WVC M30_W M55A_W d4:M30 hypo2 d4:M55A \
+            NGC5466_W mocks2 M30_D4 M55A_D4 NGC5053_yingiso NGC5466_yingiso d4:NGC4147 d4:NGC5466 NGC4147_D4 NGC5466_D4 \
+            mocks2; do
     hypo_jobs                                   # checkpoint: READY hypothesis-test stages run first
     case $step in
         d4var) d4var ;;
