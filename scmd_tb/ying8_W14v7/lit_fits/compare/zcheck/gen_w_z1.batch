@@ -1,0 +1,19 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_wz1
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=04:00:00
+# W v1.4 (age head v7) M30 isochrones at Ying's Z: the production generator (emul_W14/gc_v7/gen_gc_iso.py, cluster
+# m30w1000, same var files, cond=zero, ages 8-17) with ONE change, --z-factor 1.0, so W's Z = Martin's gs98getz, the Z
+# Ying's runner used (Catherine/run/runmcying.sh:80, rundir Catherine/run). Production fed --z-factor 1.121 (our getz),
+# i.e. 12 % (0.05 dex) less Z than his tracks for the same set. Task k takes lines k+1, k+1+NT, ... of runs.txt.
+#   submitted held through the campaign throttle (lit_fits/driver/active.txt), NT=4
+Z=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/zcheck
+PY=/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python
+export OMP_NUM_THREADS=1
+K=$SLURM_ARRAY_TASK_ID
+RUNS=$(awk -v n=${NT:?} -v i=$K '(NR-1) % n == i' $Z/runs.txt | tr '\n' ' ')
+echo "task $K of $NT -> $RUNS  $(date '+%F %T')"
+$PY /dartfs-hpc/scratch/f007058/emul_W14/gc_v7/gen_gc_iso.py --cluster m30w1000 --z-factor 1.0 --outdir $Z/iso_w_z1 $RUNS
+echo "done $(date '+%F %T')"

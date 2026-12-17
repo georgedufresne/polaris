@@ -50,14 +50,14 @@ for l in out.splitlines():
 live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # 2026-12-17: small test stages first (hypothesis tests lh_*, test-4 DSEP4 variants ld4v*), then submission order
 live.sort(key=lambda a: 0 if names.get(a[0], "").startswith(("lh_", "ld4v")) else 1)
-budget = {}
+# 2026-12-17 fix: running tasks are never taken away, so count ALL campaign running CPUs first and share only the
+# remaining headroom (growth), small test stages first, then submission order. Total running <= cap by construction.
+growth = {}
 for acct in CAP:
-    if other_pend[acct]:
-        budget[acct] = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
-    else:
-        budget[acct] = max(0, CAP[acct] - other_run[acct])
+    camp_run = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
+    growth[acct] = 0 if other_pend[acct] else max(0, CAP[acct] - other_run[acct] - camp_run)
 for jid, acct, cpt, ntask in live:
     mr = run_tasks.get(jid, 0)
-    allowed = min(ntask, max(mr, budget[acct] // cpt))
-    budget[acct] = max(0, budget[acct] - allowed * cpt)
-    print(jid, allowed, mr, acct)
+    add = min(max(0, ntask - mr), growth[acct] // cpt) if jid in pend else 0
+    growth[acct] -= add * cpt
+    print(jid, mr + add, mr, acct)
