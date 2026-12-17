@@ -107,6 +107,9 @@ def run(ngc):
     # --- isolation (blend flux in a ground seeing disc from ACS neighbours, per band)
     sgm = FWHM / 2.355
     nb = ta.query_ball_point(np.c_[a.X, a.Y], r=3 * FWHM)
+    R1, R2 = 3.0, 6.0  # sky annulus (arcsec): unresolved light there is removed as sky by the ground photometry
+    nb2 = ta.query_ball_point(np.c_[a.X, a.Y], r=R2)
+    fVx = np.zeros(len(a)); fIx = np.zeros(len(a))
     fV = np.zeros(len(a)); fI = np.zeros(len(a)); nbright = np.zeros(len(a), int)
     fVu = np.zeros(len(a)); fIu = np.zeros(len(a))
     AV, AI, AX, AY = A.V.values, A.I.values, A.X.values, A.Y.values
@@ -123,6 +126,13 @@ def run(ngc):
         u = ~resolved[lst]
         fVu[q] = np.sum((w * 10 ** (-0.4 * (AV[lst] - a.V[q])))[okv & u])
         fIu[q] = np.sum((w * 10 ** (-0.4 * (AI[lst] - a.I[q])))[oki & u])
+        l2 = np.array([x for x in nb2[q] if x != st.ia[q]], int)
+        r2b = (AX[l2] - a.X[q]) ** 2 + (AY[l2] - a.Y[q]) ** 2
+        ann = (r2b >= R1 ** 2) & (r2b < R2 ** 2) & ~resolved[l2]
+        sky_area = np.pi * (R2 ** 2 - R1 ** 2); psf_vol = 2 * np.pi * sgm ** 2
+        bV = np.sum(10 ** (-0.4 * (AV[l2][ann & (AV[l2] < 40)] - a.V[q]))) / sky_area * psf_vol
+        bI = np.sum(10 ** (-0.4 * (AI[l2][ann & (AI[l2] < 40)] - a.I[q]))) / sky_area * psf_vol
+        fVx[q] = fVu[q] - bV; fIx[q] = fIu[q] - bI
     # footprint edge: distance to the nearest empty 4" cell (cells with no ACS star) in the ACS field
     cs = 4.0
     ix = np.floor((A.X - A.X.min()) / cs).astype(int); iy = np.floor((A.Y - A.Y.min()) / cs).astype(int)
@@ -154,7 +164,8 @@ def run(ngc):
         wV=a.wV, wI=a.wI, Nv=a.Nv, Ni=a.Ni, Vg=a.Vg, Ig=a.Ig,
         V=st.V, I=st.I, eV=st.eV, eI=st.eI, NV=st.NV, NI=st.NI, chi=st.chi, sharp=st.sharp, vary=st.vary,
         dmatch=st.dmatch, fV=fV, fI=fI, fVu=fVu, fIu=fIu,
-        dCa=-2.5 * np.log10(1 + fV) + 2.5 * np.log10(1 + fI), dCu=-2.5 * np.log10(1 + fVu) + 2.5 * np.log10(1 + fIu), nbright=nbright, dedge=dedge, logg=logg, region=reg, onseq=onseq,
+        dCa=-2.5 * np.log10(1 + fV) + 2.5 * np.log10(1 + fI), dCu=-2.5 * np.log10(1 + fVu) + 2.5 * np.log10(1 + fIu),
+        fVx=fVx, fIx=fIx, dCx=-2.5 * np.log10(1 + np.clip(fVx, -0.5, None)) + 2.5 * np.log10(1 + np.clip(fIx, -0.5, None)), nbright=nbright, dedge=dedge, logg=logg, region=reg, onseq=onseq,
         fidC=fid, VI=vi))
     out["p_sirsyn"] = tlib.pred_sirianni(vi, logg, feh, ebv, "syn")
     out["p_sirobs"] = tlib.pred_sirianni(vi, logg, feh, ebv, "obs")

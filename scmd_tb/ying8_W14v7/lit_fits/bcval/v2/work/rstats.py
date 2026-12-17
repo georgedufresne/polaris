@@ -11,7 +11,7 @@ import pandas as pd
 
 STARS = "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/bcval/v2/work/stars"
 TR = ["p_mist", "p_marcs", "p_sirsyn", "p_sirobs"]
-BASE = dict(eg=0.05, ng=3, sharp=0.5, chi=3.0, ea=0.02, q=0.05, oth=0.05, fu=0.03, dcu=0.005, fa=1e9, dca=1e9, edge=6.0,
+BASE = dict(eg=0.05, ng=3, sharp=0.5, chi=3.0, ea=0.02, q=0.05, oth=0.05, fu=1e9, dcu=1e9, fx=0.03, dcx=0.005, fa=1e9, dca=1e9, edge=6.0,
             dmatch=0.3, wflag=None, rmin=0.0, rmax=1e9, vary=None)
 
 
@@ -26,6 +26,7 @@ def select(d, **kw):
     k = ((d.eV < c["eg"]) & (d.eI < c["eg"]) & (d.NV >= c["ng"]) & (d.NI >= c["ng"]) & (d.sharp.abs() < c["sharp"])
          & (d.chi < c["chi"]) & (d.eV606 < c["ea"]) & (d.eI814 < c["ea"]) & (d.qV < c["q"]) & (d.qI < c["q"])
          & (d.othv < c["oth"]) & (d.othi < c["oth"]) & (d.fVu < c["fu"]) & (d.fIu < c["fu"]) & (d.dCu.abs() < c["dcu"])
+         & (d.fVx < c["fx"]) & (d.fIx < c["fx"]) & (d.dCx.abs() < c["dcx"])
          & (d.fV < c["fa"]) & (d.fI < c["fa"]) & (d.dCa.abs() < c["dca"]) & (d.dedge > c["edge"])
          & (d.dmatch < c["dmatch"]) & d.onseq & (d.R >= c["rmin"]) & (d.R < c["rmax"]))
     if c["vary"] is not None:
