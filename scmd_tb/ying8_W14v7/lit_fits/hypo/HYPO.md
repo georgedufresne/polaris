@@ -1,5 +1,32 @@
 # HYPO: hypothesis tests for the RGB-colour / age gap (M30, M55; W and DSEP4 vs Ying's isochrones)
 
+**ERRATUM 2 (2026-12-17, main session; `compare/zcheck/`, `compare/m30_yingbox_compare.txt`).**
+1. *Turnoff F606W and TO-SGB gap offsets against Ying's isochrones are mostly a measurement artefact.* His files give
+   F606W-F814W to 0.001 mag. On a flat turnoff the "bluest point" then lands on the faint end of a run of tied colours.
+   M30, 17 sets, 12 and 14 Gyr, V&C colours at each set's composition: rounding W to 0.001 mag in the same way changes
+   W - Ying from TO F606W -0.095 to -0.029, and the TO-SGB gap from -0.088 to -0.005. The "W gap 0.07-0.12 mag smaller"
+   of WHY.md 2b and of HYPO.md T3/T9 (column C, his files) is therefore not a real offset; the colour features are
+   unaffected.
+   Rounding-free measures (colour at fixed V on the MS and RGB, V at fixed colour on the SGB; `zcheck/same_isochrones.txt`)
+   give W - Ying, same set, same age, same (mu, E): MS -0.002, RGB -0.005 (set-to-set +-0.02), SGB V -0.034 (W brighter).
+2. *W is fed 0.05 dex less Z than Ying's tracks.* His runner uses Martin's gs98getz (`Catherine/run/runmcying.sh:32,80`),
+   while the ying8 W isochrones used `--z-factor 1.121` (our getz). For example, set 20201 has var [Fe/H] -2.236, but W
+   was fed -2.286.
+   On the 5 DSEP4 test sets (`zcheck/d4_vs_w_resid.txt`) the Z change moves the SGB by about +0.02 mag and colours by
+   <= 0.002. W - DSEP4 at Ying's Z is MS -0.002/-0.007, RGB 0.000, SGB -0.018/-0.014 (12/14 Gyr), the WHY 2a level.
+   DSEP4 with alexcoef 1.5 is 0.030 redder on the RGB than Ying's published isochrones. Without it, DSEP4 matches his RGB
+   to -0.006, so his published isochrones do not behave as if the alex.f hack was active.
+   W at Ying's Z: `zcheck/iso_w_z1` (17 sets), results appended by `zcheck/followup.batch`.
+3. *M30 in Ying's box (mu 14.6-14.9, E 0-0.10) on the 972 shared sets:* W in his colours gives 16.15 +- 0.87, at mu 14.62
+   (the box's lower edge). His isochrones give 12.43 +- 0.51 (he published 12.57 +- 0.54).
+   Per set, W's best age is +3.3 Gyr older (74 sets where both pass). For his best-fitting sets, W's own best is also
+   11.5-12 Gyr, but at mu 14.90 (the box's upper edge) and worse KS (z 2-3.4 against 1-1.8). W's weight goes to other
+   sets (alpha_MLT ~1.9) at 15-17 Gyr. 79 % of the W-VC posterior lies in the grid's top Gyr (16-17), so its mean is
+   truncated by the 17 Gyr ceiling.
+   **[I]** At the isochrone level the two models differ by a few hundredths of a mag. The 4 Gyr comes from which end of
+   M30's age-distance KS valley wins, not from a large shape offset.
+
+
 Started 2026-12-14 (agent HYPO-prep). Request: "let's do all those tests as long as they're tests". Nothing in
 production is changed; all files live in `lit_fits/hypo/`. Login-node tests: T2, T3, T7. Slurm job specs (run by the
 driver): T1, T5, T6, T8. Test 4 (DSEP4 with Ying's build differences) is run by the driver and compared by HYPO2.
