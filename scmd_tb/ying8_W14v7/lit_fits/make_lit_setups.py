@@ -51,6 +51,15 @@ for _f in ("NGC4147_W", "NGC5053_W", "NGC5466_W", "M30_W", "M55A_W", "M30_D4", "
     _cl, _prod, _over, _runs, _lim = FITS[_f]
     FITS[_f.replace("_W", "_WVC") if _f.endswith("_W") else _f + "VC"] = (_cl, _prod, dict(_over, bc=VC.format(_f.split("_")[0])), _runs, _lim)
 FITS["NGC6362_WVC"] = ("NGC6362", "NGC6362", {"bc": VC.format("NGC6362")}, None, None)
+# 2026-12-17 (user: "let's try those 3"): tests 2 and 3, each M30_WVC with ONE change of isochrones (compare/ymatch):
+# M30_WYM = W with Ying's Z and alexcoef frozen at 1.0; M30_D4F = DSEP4 Monte Carlo on, Ying's Z, alexcoef/opalcoef2/cocoef
+# 1.0, 52 masses (0.66-0.82 every 0.01). Runs and age limits written by driver/run_tests23.sh.
+_Y = f"{L}/compare/ymatch"
+BOX_ONLY = {"M30_WYM", "M30_D4F"}   # Ying's box (production M30 grid) instead of the literature grid: ~1/3 the cost
+FITS["M30_WYM"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_Y}/iso_wym/{{run}}/isos/isochrones_example.txt"},
+                   f"{L}/fits/M30_WYM.runs", f"{L}/fits/M30_WYM.age_limits.json")
+FITS["M30_D4F"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": "/dartfs-hpc/scratch/f007058/ying8_d4mc/M30_fine/iso/{run}/isos/isochrones_example.txt"},
+                   f"{L}/fits/M30_D4F.runs_ok", f"{L}/fits/M30_D4F.age_limits.json")
 _S = "/dartfs-hpc/scratch/f007058/scmd_tb"
 FITS.update({   # M15 and 47 Tuc: production dirs outside ying8 (absolute base dirs; full run lists before refinement drops)
     "M15_WVC": ("M15", f"{_S}/m15_final_W14v7_1000", {"bc": VC.format("M15")}, f"{_S}/m15_final_W14v7_1000/runs_all.txt",
@@ -87,6 +96,8 @@ def main():
         base = prod if prod.startswith("/") else f"{E}/fits/{prod}"
         old = json.load(open(f"{base}/setup.json"))
         dm, ebv, ref, o_dm, o_e = grids(cl, old)
+        if fit in BOX_ONLY:                      # tests 2/3: Ying's box only (the production M30 grid), E refined at 0.001
+            dm, ebv, ref = list(old["dm_grid"]), list(old["ebv_grid"]), [old["ebv_grid"][0], round(old["ebv_grid"][1] - 0.002, 4), 0.001]
         s = dict(old, **over, name=fit.split("_")[0], dm_grid=dm, ebv_grid=ebv)
         O = f"{L}/fits/{fit}"
         os.makedirs(f"{O}/refine", exist_ok=True)

@@ -1,0 +1,10 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_trk
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=06:00:00
+# trackfix.py, one set per task (trackfix8.runs): pyeep vs track-rebuilt main sequence, 12-17 Gyr
+Y=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/ymatch
+R=$(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" $Y/trackfix8.runs)
+cd $Y && /dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python trackfix.py $R

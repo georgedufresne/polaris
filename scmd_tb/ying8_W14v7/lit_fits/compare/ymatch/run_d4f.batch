@@ -1,0 +1,54 @@
+#!/bin/bash
+#SBATCH --mem-per-cpu=1G
+#SBATCH --time=24:00:00
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+#SBATCH --nodes=1
+# lit_fits/compare/ymatch (2026-12-17, test 3 "fine-mass real tracks"): run_d4mc.batch with ONE change, the mass list: the 39
+# production masses plus 0.66-0.82 Msun every 0.01 (52 masses). Original header:
+# ying8_W14v7/d4mc (2026-12-14): DSEP4 with Monte Carlo ON for one var set of a ying8 cluster per array task, then its
+# isochrones. Copy of M15/dsep4/run_m15_dsep4mc.batch (the validated M15 Monte Carlo rerun): same 39 masses, same
+# helium-flash / mass-dependent-seed retry rule, same environment (M15/dsep4/env, NML=env/nml_mc with LMonteCarlo=.TRUE.
+# in all six [alpha/Fe] namelists). Only the cluster settings come from the environment:
+#   CL (label), FEH (var-file tag, e.g. -2.31), VARDIR, RUNLIST (one run per line), OFFSET (task i takes line i+OFFSET+1),
+#   T (track dir), O (isochrone dir), LOGS, WORK.
+# Masses that already have a non-empty track are skipped, so a task can be resubmitted.
+set -u
+R=$(sed -n "$((SLURM_ARRAY_TASK_ID + ${OFFSET:-0} + 1))p" ${RUNLIST:?})
+[ -n "$R" ] || { echo "no run for task $SLURM_ARRAY_TASK_ID"; exit 0; }
+D=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/d4mc
+TT=${T:?}/$R
+export HOME=/dartfs-hpc/scratch/f007058 LD_LIBRARY_PATH= NML=/dartfs-hpc/scratch/f007058/M15/dsep4/env/nml_mc
+export STOREBASE=$T VARDIR=${VARDIR:?} WORKDIR=${WORK:?} GC_NAME=${CL:?}
+mkdir -p $TT ${LOGS:?}/mass $WORK
+sign=${FEH:0:1}; absfeh=${FEH:1}; intfeh=${absfeh//./}
+echo "$CL run $R start $(date '+%F %T') on $(hostname); var $VARDIR/varfeh${sign}${intfeh}.$R"
+cd $D
+nlines() { zcat "$1" 2>/dev/null | wc -l; }
+at_tip() { zcat "$1" 2>/dev/null | awk 'NF>20{l=$0} END{split(l,a); exit !(a[4]+0 >= 0.40 && a[6]+0 >= 3.0)}'; }
+for M in $(echo $(seq 200 40 690) 660 670 690 $(seq 700 10 820) $(seq 850 50 1400) $(seq 1500 100 1900) $(seq 2000 200 3000) | tr " " "\n" | sort -n | uniq); do
+  if (( M < 1000 )); then mp=0$M; else mp=$M; fi
+  trk=$TT/m$mp.feh$intfeh.$R.gz; iso=$TT/iso_m$mp.feh$intfeh.$R.gz
+  [ -n "$(zcat $trk 2>/dev/null | head -c 1)" ] && continue
+  t0=$(date +%s)
+  ./run_d4_one.sh $R $FEH $M > $LOGS/mass/$R.$M.log 2>&1; c0=$?
+  used=standard; c1=-
+  if [ $c0 -eq 3 ] && at_tip $trk; then
+    used=standard_tip
+  elif [ $c0 -ne 0 ]; then
+    [ -f $trk ] && mv -f $trk $trk.try0 && { [ -f $iso ] && mv -f $iso $iso.try0; }
+    START=massdep ./run_d4_one.sh $R $FEH $M > $LOGS/mass/$R.$M.massdep.log 2>&1; c1=$?
+    used=massdep
+    if [ -f $trk.try0 ]; then
+      if [ "$(nlines $trk.try0)" -gt "$(nlines $trk)" ]; then
+        mv -f $trk.try0 $trk; [ -f $iso.try0 ] && mv -f $iso.try0 $iso; used=standard_partial
+      else
+        rm -f $trk.try0 $iso.try0
+      fi
+    fi
+  fi
+  echo "$M standard_rc=$c0 massdep_rc=$c1 kept=$used lines=$(nlines $trk)" >> $TT/status.txt
+  echo "  mass $M standard_rc=$c0 massdep_rc=$c1 kept=$used $(( $(date +%s) - t0 ))s"
+done
+T=$T O=${O:?} VARDIR=$VARDIR FEH=$FEH CL=$CL $D/build_d4_iso.sh $R
+echo "$CL run $R end $(date '+%F %T')"

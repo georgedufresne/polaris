@@ -162,6 +162,10 @@ def prior_of(cluster):
 
 # 2026-12-14: V&C colour refits (VandenBerg & Clem 2003 + Sirianni 2005; make_lit_setups.py *_WVC / *_D4VC): same spec
 # as the MIST base fit, with the colour transformation in the model label
+SPEC["M30_WYM"] = dict(SPEC["M30_W"], var=f"{L}/compare/ymatch/var_wym/varfeh-231.{{run}}",
+                      model="W v1.4, Ying-matched (his Z, alexcoef 1.0), V&C colours")
+SPEC["M30_D4F"] = dict(SPEC["M30_W"], var=f"{L}/compare/ymatch/var_d4f/varfeh-231.{{run}}",
+                      model="DSEP4 Monte Carlo on, fine masses, his Z, alexcoef/opalcoef2/cocoef 1.0, V&C colours")
 for _b, _n in (("NGC4147_W", "NGC4147_WVC"), ("NGC5053_W", "NGC5053_WVC"), ("NGC5466_W", "NGC5466_WVC"),
                ("NGC6362_W", "NGC6362_WVC"), ("M30_W", "M30_WVC"), ("M55A_W", "M55A_WVC"), ("M30_D4", "M30_D4VC"),
                ("M55A_D4", "M55A_D4VC"), ("NGC4147_D4", "NGC4147_D4VC"), ("NGC5466_D4", "NGC5466_D4VC"),

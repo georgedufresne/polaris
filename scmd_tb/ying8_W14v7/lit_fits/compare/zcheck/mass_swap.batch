@@ -1,0 +1,11 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_mswap
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=05:00:00
+# mass_swap.py: one physics set per task (Y, W and the two mass-swapped isochrones; 12, 14, 16 Gyr)
+Z=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/zcheck
+RUNS=(20814 20934 21125 20201)
+R=${RUNS[$SLURM_ARRAY_TASK_ID]}
+cd $Z && /dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python mass_swap.py $R 12.0,14.0,16.0 $R

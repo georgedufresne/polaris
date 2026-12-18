@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validation of DSEP4 Monte Carlo runs of one ying8 cluster (d4mc), used by the lit_fits campaign driver before and
 after a cluster's full build. For every run that has an isochrone file it checks:
-  masses   status.txt has 39 masses (the M15 mass list)
+  masses   status.txt has 39 masses (the M15 mass list; --nmass for other lists)
   mc       at least one mass log prints DSEP's Monte Carlo line "triple-alpha luminosity reached 1% of total"
            (the user's rule: with Monte Carlo on, DSEP prints it at the RGB tip)
   var      the logs echo this run's var file and its [Fe/H] / [a/Fe] / Yp / mixing length (run_d4_one.sh lines), equal
@@ -22,6 +22,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("cl_dir"); ap.add_argument("vardir"); ap.add_argument("feh")
 ap.add_argument("--min", type=int, default=5); ap.add_argument("--write-runs")
 ap.add_argument("--sample", type=int, default=0, help="check only the first N runs")
+ap.add_argument("--nmass", type=int, default=39, help="masses expected per run (39; the fine-mass test: 52)")
 a = ap.parse_args()
 sign, intfeh = a.feh[0], a.feh[1:].replace(".", "")
 MC = "triple-alpha luminosity reached 1% of total"
@@ -34,8 +35,8 @@ for r in runs:
     why = []
     st = f"{a.cl_dir}/tracks/{r}/status.txt"
     nm = len({l.split()[0] for l in open(st)}) if os.path.exists(st) else 0
-    if nm < 39:
-        why.append(f"masses {nm}/39")
+    if nm < a.nmass:
+        why.append(f"masses {nm}/{a.nmass}")
     logs = sorted(glob.glob(f"{a.cl_dir}/logs/mass/{r}.*.log"))
     if not any(MC in open(f, errors="ignore").read() for f in logs):
         why.append("no Monte Carlo line")

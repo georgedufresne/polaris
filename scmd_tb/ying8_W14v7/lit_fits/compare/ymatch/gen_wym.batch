@@ -1,0 +1,16 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_wym
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=06:00:00
+# Test 2 (M30_WYM, "Ying-matched W"): W v1.4 / age head v7 isochrones, production generator (gc_v7/gen_gc_iso.py, cluster
+# m30w1000, cond=zero, 8-17 Gyr) with var_wym (alexcoef frozen at 1.0) and --z-factor 1.0 (Ying's Z). Task k of NT takes
+# lines k+1, k+1+NT, ... of M30_WYM.runs.
+Y=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/ymatch
+export OMP_NUM_THREADS=1
+RUNS=$(awk -v n=${NT:?} -v i=$SLURM_ARRAY_TASK_ID '(NR-1) % n == i' $Y/M30_WYM.runs | tr '\n' ' ')
+echo "task $SLURM_ARRAY_TASK_ID: $RUNS $(date '+%F %T')"
+/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python /dartfs-hpc/scratch/f007058/emul_W14/gc_v7/gen_gc_iso.py \
+    --cluster m30w1000 --vardir $Y/var_wym --outdir $Y/iso_wym --z-factor 1.0 $RUNS
+echo "done $(date '+%F %T')"

@@ -1,0 +1,10 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_cut
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=04:00:00
+# cut_test.py, one physics set per task: W-old favourite 20814, 20934; Ying's top 21125; test set 20201
+Z=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/zcheck
+RUNS=(20814 20934 21125 20201)
+cd $Z && /dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python cut_test.py ${RUNS[$SLURM_ARRAY_TASK_ID]}

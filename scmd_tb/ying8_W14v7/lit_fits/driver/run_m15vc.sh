@@ -455,7 +455,7 @@ agents() {
 
 echo $$ > $D/m15vc.pid
 log "=== M15 colour refits start (pid $$)"
-refit M15_D4VC || log "M15_D4VC FAILED"
+# refit M15_D4VC  -- paused 2026-12-17: pyeep-built DSEP4 isochrones (turnoff luminosity function, compare/zcheck/lf_isocode.txt)
 refit M15_WVC || log "M15_WVC FAILED"
 push "lit_fits: M15 refits in Ying's colours (M15_D4VC, M15_WVC)"
 log "=== M15 colour refits end"

@@ -1,0 +1,10 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_imf
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=05:00:00
+# imf_test.py, one set per task: W Ying-matched and real fine-mass tracks, mass-function slope -0.8 / -0.5 / -0.2, 12-16 Gyr
+Y=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/ymatch
+RUNS=(20814 20201 20203 20228)
+cd $Y && /dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python imf_test.py ${RUNS[$SLURM_ARRAY_TASK_ID]}

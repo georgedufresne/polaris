@@ -48,6 +48,30 @@ decisive tests (cheap ones first). Say what you would conclude from each possibl
   SGB. Earlier on M15, W reproduced real DSEP isochrones at 12–16 Gyr (turnoff colour within 1–5 mmag, same age
   derivatives). But real-track isochrones become defective or absent above ~15–16 Gyr for these masses, so W at 16–17 Gyr
   is not validated.
+- **New lead: star counts, not colours or mass labels.**
+  - W's giant-branch mass at a given age equals Ying's to 0.0005 Msun (0.03 Gyr) up to 16 Gyr.
+  - At their own best 16 Gyr cells, both isochrones match the observed ridge colours to ~0.001 mag. Ying's fails on
+    star counts: −6σ at the turnoff and +6σ on the upper MS (W: −2.8σ / +3.4σ).
+  - W's share of stars at the turnoff exceeds Ying's by 0.012 at 16 Gyr (0 at 12 Gyr).
+  - On identical M15 DSEP tracks, our isochrone code (pyeep) puts 12–20 % more mass into the turnoff window and 5–8 %
+    less into the lower MS than Ying's isochrone code at 14 Gyr (agreement at 12 Gyr). His code on our tracks
+    reproduces his own isochrones to 0.001.
+  - So the mass–magnitude relation through the turnoff, i.e. the luminosity function set by how mass is sampled between
+    tracks, may drive the old peak. Which code is right is unknown.
+- **The amplifier.** E is free, so the fit matches the main-sequence colour exactly whatever the isochrone, and the age
+  is set by relative colours and star counts. In Ying's isochrones the turnoff-minus-MS colour changes only ~0.001 mag/Gyr
+  and the RGB-minus-turnoff colour 0.008 mag/Gyr. The KS is extremely E-sensitive: E 0.014 → 0.010 at W's best cell
+  takes KS from 0.018 to 0.044.
+- **Checked against Martin's own MakeTestCMD.f90.** Same power-law mass sampling, flat q = 0.5–1 binaries, linear
+  interpolation in mass between isochrone points, and Table 5 slope (−0.80) and binary fraction (0.012). Ying's isochrones
+  have ~47 points within ±0.5 mag of the turnoff (W: ~260). The one difference from his code: our artificial-star errors
+  are drawn jointly from the nearest artificial stars ("nearest"), his independently per band. That is shared by both
+  isochrone sets.
+- **Real DSEP4 tracks at fixed mass and age** are 0.06–0.12 mag fainter than both W and Ying (W − Ying ≤ 0.03). The
+  CMD locus agrees, but the mass at each magnitude differs between code families.
+- **Running:** a mass-swap test (`compare/zcheck/mass_swap.py`). It keeps each isochrone's locus and swaps only the masses
+  (Ying's magnitudes with W's masses, and the reverse), scored with the production code, best cell refined to E 0.001,
+  at 12/14/16 Gyr, 4 sets.
 - **Other clusters.** The same W-older pattern holds in M55 and M15. NGC 5466 agrees with Ying.
 - **Already ruled out:** search-grid breadth, the KS statistic code (exact replay), membership, and the colour
   transformation as the whole story (in MIST colours W is older still: 16.4).
@@ -62,7 +86,8 @@ decisive tests (cheap ones first). Say what you would conclude from each possibl
 3. Is the strict posterior (sum over (set, age) pairs) the right estimator here? What would you use instead (profile
    likelihood over physics, per-set best age, priors on E and μ0, another calibrated likelihood built on the 2D KS)?
 4. Is capping W at the age range where real tracks validate it (~15.5 Gyr) justified, and how would I report the result?
-5. Concrete diagnostics: e.g. CMD-region residuals of W at 16 Gyr against Ying at 16 Gyr at the same cell; W's
+5. How would you establish the correct turnoff luminosity function (e.g. a dense grid of real tracks through the
+   turnoff mass), and how much mass resolution is needed? Concrete diagnostics: e.g. CMD-region residuals of W at 16 Gyr against Ying at 16 Gyr at the same cell; W's
    isochrone change per Gyr against real tracks at 14–17 Gyr; injection–recovery mocks from Ying's 12 Gyr isochrones
    fitted with W.
 

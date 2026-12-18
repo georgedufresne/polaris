@@ -1,0 +1,11 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_good
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=10:00:00
+# goodmodel.py: task k -> set RUNS[k / 4], model MODELS[k % 4] (restartable: finished (alpha, age) rows are skipped)
+Y=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/ymatch
+RUNS=(20201 20814 20203 20228 20273 20299); MODELS=(W real realnosw Y)
+k=$SLURM_ARRAY_TASK_ID
+cd $Y && /dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python goodmodel.py ${RUNS[$((k / 4))]} ${MODELS[$((k % 4))]}
