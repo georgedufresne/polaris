@@ -26,3 +26,35 @@ same physics sets.
   up by his grid.
 - **test 3 young like Ying:** W is wrong at old ages.
 - **test 2 young:** W's old mode came from the Z feed and alexcoef differences.
+
+## Results of trackfix, goodmodel and imf_test (2026-12-18, evening)
+
+**trackfix** (8 sets, ages 12-17 every 1 Gyr; `trackfix_<run>.csv`). Best age per set:
+- pyeep, as built: 8/8 sets at 12 Gyr.
+- tracks (main sequence rebuilt from the tracks): 6/8 at 12. Sets 20273 and 20814 go to **16 Gyr**, with a much better
+  fit than at 12: KS 0.0171 vs 0.0222, and 0.0145 vs 0.0235. These are the sets where W also goes to 16 (W 20814:
+  0.0158 at 16).
+- The 16 Gyr minimum is narrow. On 20814 the KS is 0.0257 at 15 Gyr, 0.0145 at 16 and 0.0206 at 17.
+- It sits at the low-distance corner: mu 14.56-14.60, E 0.007-0.010. This is at or just below the bottom of Ying's
+  box (14.6).
+- noseam (the 0.69/0.70 Msun physics-switch brightness step removed by relabelling the masses, same locus): **8/8 at
+  12 Gyr**. The 16 Gyr minimum is gone: 0.0230 and 0.0236.
+- medm (0.60-0.69 Msun rerun without the switch): the minimum is also gone (0.0207, 0.0202). But the KS curves go flat
+  and the best ages scatter from 12 to 16, because medm also changes the lower main sequence.
+- Reading: the old peak exists in the real tracks. It needs the switch's brightness step (+0.077 mag at 16 Gyr) to sit
+  just below the turnoff, together with a low-mu, low-E corner.
+  - W reproduces the real tracks on these sets.
+  - pyeep isochrones above 14 Gyr hid the peak, so the M30_D4F "real tracks give 12.5" posterior is not a valid
+    referee at old ages.
+- Supersedes the test-3 reading above for ages >= 15 Gyr.
+
+**goodmodel** (6 sets; ages 11.6-14.0 every 0.4, plus 15 and 16; MF slope alpha -0.8, -0.5, -0.3, 0.0, +0.4;
+`goodmodel_summary.txt/.png`):
+- A flatter slope improves every model's fit by 1-2 null sd. The preferred slope is +0.4, the edge of the slope grid;
+  Cadelano+20's innermost local slope is +0.45.
+- With the slope fitted, the median per-set gaps are: W - real +0.2 Gyr, Ying - real +0.6, W - Ying -0.4.
+- W and the real tracks still both sit at 16 Gyr on 20273 and 20814.
+- Many best ages sit at 11.6 Gyr, which is the floor of the age grid.
+
+**imf_test** (4 sets, slopes -0.8/-0.5/-0.2, ages 12-16 every 1 Gyr): a flatter slope lowers the KS for every set and
+model. Best ages do not move, except W 20228 (15 -> 12 Gyr at -0.5).
