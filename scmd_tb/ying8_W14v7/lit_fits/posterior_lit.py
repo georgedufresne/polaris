@@ -166,6 +166,13 @@ SPEC["M30_WYM"] = dict(SPEC["M30_W"], var=f"{L}/compare/ymatch/var_wym/varfeh-23
                       model="W v1.4, Ying-matched (his Z, alexcoef 1.0), V&C colours")
 SPEC["M30_D4F"] = dict(SPEC["M30_W"], var=f"{L}/compare/ymatch/var_d4f/varfeh-231.{{run}}",
                       model="DSEP4 Monte Carlo on, fine masses, his Z, alexcoef/opalcoef2/cocoef 1.0, V&C colours")
+# 2026-12-19: the W ext + age head v8 refits of all clusters (make_lit_setups.py *_W8): the MIST W spec with no
+# production dir (the v7 production fit is not this model); M15 ages 8-17
+for _b, _n in (("M30_W", "M30_W8"), ("M15_W", "M15_W8"), ("M55A_W", "M55A_W8"), ("NGC4147_W", "NGC4147_W8"),
+               ("NGC5053_W", "NGC5053_W8"), ("NGC5466_W", "NGC5466_W8"), ("NGC6362_W", "NGC6362_W8"), ("47Tuc_W", "47Tuc_W8")):
+    SPEC[_n] = dict(SPEC[_b], model=SPEC[_b]["model"].replace("W v1.4", "W ext + age head v8") + ("" if _n == "47Tuc_W8" else ", Ying's Z"),
+                    prod_dir=None, prod_variant="posterior_strict", prod_box=None)
+SPEC["M15_W8"]["bins"] = dict(SPEC["M15_W"]["bins"], age=(7.95, 17.15, 0.1))
 SPEC["M30_W8B"] = dict(SPEC["M30_W"], model="W v1.4 interim + age head v7 (production), V&C colours, Ying's box")
 SPEC["M30_W8H"] = dict(SPEC["M30_W"], model="W v1.4 interim + age head v8, V&C colours, Ying's box")
 SPEC["M30_W8E"] = dict(SPEC["M30_W"], model="W ext (5fc61d1) + age head v8, V&C colours, Ying's box")

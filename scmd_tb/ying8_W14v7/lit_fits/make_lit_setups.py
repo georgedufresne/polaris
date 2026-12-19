@@ -84,6 +84,21 @@ FITS.update({   # M15 and 47 Tuc: production dirs outside ying8 (absolute base d
 })
 
 
+# 2026-12-19 (user: "let's then redo all the clusters ... with W ext + v8"; Z: "Ying's Z for his sets"): the standard
+# W fits (MIST colours, literature grids) with W ext + age head v8 isochrones from emul_W14/gc_v8 (gen_gc_iso_v8.py: z-factor
+# 1.0 for Ying's sets, 1.121 for 47 Tuc; jump guard + bottom-plateau drop), ONE change vs the W v1.4 fits: the isochrones.
+# Runs = complete sets that pass check_v8.py; age limits from age_limits_W.py. M15: ages 8-17 (production 10-16 hit its top).
+_V8 = "/dartfs-hpc/scratch/f007058/emul_W14/gc_v8"
+for _n, _cl, _base, _key in (("M30_W8", "M30", "M30", "m30w1000"), ("M15_W8", "M15", f"{_S}/m15_final_W14v7_1000", "m15w1000"),
+                             ("M55A_W8", "M55", "M55", "m55aw1000"), ("NGC4147_W8", "NGC4147", "NGC4147", "ngc4147w1000"),
+                             ("NGC5053_W8", "NGC5053", "NGC5053", "ngc5053w1000"), ("NGC5466_W8", "NGC5466", "NGC5466", "ngc5466w1000"),
+                             ("NGC6362_W8", "NGC6362", "NGC6362", "ngc6362w1000"), ("47Tuc_W8", "47Tuc", f"{_S}/tuc_final_W14v7", "47tuc")):
+    _ov = {"iso": f"{_V8}/iso_{_key}/{{run}}/isos/isochrones_example.txt"}
+    if _n == "M15_W8":
+        _ov["ages"] = [round(8.0 + 0.1 * _i, 1) for _i in range(91)]
+    FITS[_n] = (_cl, _base, _ov, f"{_V8}/runs_ok_{_key}.txt", f"{_V8}/age_limits_{_key}.json")
+
+
 def nodes(lo, hi, step):
     """Outward-rounded [lo, hi] on multiples of step."""
     return math.floor(lo / step + 1e-6) * step, math.ceil(hi / step - 1e-6) * step

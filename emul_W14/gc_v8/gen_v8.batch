@@ -1,0 +1,16 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_v8gen
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=12:00:00
+# W ext + age head v8 isochrones (gen_gc_iso_v8.py) for CLUSTER at z-factor ZF: task k = array index + OFFSET of NT takes
+# lines k+1, k+1+NT, ... of RUNLIST (existing complete outputs are skipped). OUTDIR optional (default gc_v8/iso_<CLUSTER>).
+#   sbatch --array=0-199 --export=ALL,CLUSTER=m30w1000,ZF=1.0,NT=200,OFFSET=0,RUNLIST=... gen_v8.batch
+G=/dartfs-hpc/scratch/f007058/emul_W14/gc_v8
+export OMP_NUM_THREADS=1
+K=$((SLURM_ARRAY_TASK_ID + ${OFFSET:?}))
+RUNS=$(awk -v n=${NT:?} -v i=$K '(NR-1) % n == i' ${RUNLIST:?} | tr '\n' ' ')
+echo "task $K of $NT ($CLUSTER, z-factor $ZF) -> $(echo $RUNS | wc -w) runs  $(date '+%F %T')"
+/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python $G/gen_gc_iso_v8.py --cluster ${CLUSTER:?} --z-factor ${ZF:?} ${OUTDIR:+--outdir $OUTDIR} $RUNS
+echo "done $(date '+%F %T')"

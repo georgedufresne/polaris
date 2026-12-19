@@ -48,9 +48,9 @@ for l in out.splitlines():
         elif st == "PD":
             other_pend[acct] = True
 live = [a for a in active if a[0] in run_tasks or a[0] in pend]
-# 2026-12-19: + lm30w8* (age-head v8 test refits). 2026-12-17: small test stages first (hypothesis tests lh_*, test-4 DSEP4 variants ld4v*), then submission order
+# 2026-12-19: + lm30w8* (age-head v8 test refits); + the W ext + v8 refits of all clusters (lm15w8, lm55aw8, lngc*w8, l47tucw8; generation lh_v8*). 2026-12-17: small test stages first (hypothesis tests lh_*, test-4 DSEP4 variants ld4v*), then submission order
 # 2026-12-17: the user's three tests (W Ying-matched, fine-mass DSEP4 and their refits) join the test class
-live.sort(key=lambda a: 0 if names.get(a[0], "").startswith(("lh_", "ld4v", "lm30wym", "lm30d4f", "lm30w8")) else 1)
+live.sort(key=lambda a: 0 if names.get(a[0], "").startswith(("lh_", "ld4v", "lm30wym", "lm30d4f", "lm30w8", "lm15w8", "lm55aw8", "lngc4147w8", "lngc5053w8", "lngc5466w8", "lngc6362w8", "l47tucw8")) else 1)
 # 2026-12-17 fix: running tasks are never taken away, so count ALL campaign running CPUs first and share only the
 # remaining headroom (growth), small test stages first, then submission order. Total running <= cap by construction.
 growth = {}
