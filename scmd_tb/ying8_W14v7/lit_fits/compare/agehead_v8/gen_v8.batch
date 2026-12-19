@@ -1,0 +1,13 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_w8gen
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=04:00:00
+#SBATCH --output=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/agehead_v8/logs/gen_%A_%a.out
+# one line of gen_tasks.txt per task: VARIANT OUTDIR RUN...
+H=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/agehead_v8
+export OMP_NUM_THREADS=1
+set -- $(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" $H/gen_tasks.txt)
+v=$1; out=$2; shift 2
+/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python $H/gen_v8.py $v --cluster m30w1000 --outdir $out --z-factor 1.121 "$@"

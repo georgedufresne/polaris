@@ -1,0 +1,12 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_w8scan
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=6G
+#SBATCH --time=04:00:00
+#SBATCH --output=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/agehead_v8/logs/scan_%A_%a.out
+# task k -> set k / 3 of scan8.runs, variant (b7 h8 e8)[k % 3]
+H=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/agehead_v8
+V=(b7 h8 e8); k=$SLURM_ARRAY_TASK_ID
+r=$(sed -n "$((k / 3 + 1))p" $H/scan8.runs)
+cd $H && /dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python scan_v8.py $r ${V[$((k % 3))]}

@@ -116,7 +116,7 @@ def summary():
                 fs, fb = glob.glob(f"{OUT}/score_{cl}_{m}_*.csv"), glob.glob(f"{OUT}/boot_{cl}_{m}_*.csv")
                 if not fs or not fb:
                     continue
-                x = pd.concat([pd.read_csv(f) for f in fs]); nb = pd.concat([pd.read_csv(f) for f in fb])
+                x = pd.concat([pd.read_csv(f) for f in fs], ignore_index=True); nb = pd.concat([pd.read_csv(f) for f in fb], ignore_index=True)
                 if qi == 0:
                     prod = pd.read_csv(f"{c['models'][m][0]}/bootstrap_2d_ks_results.csv").sort_values("bootstrap_number")
                     pm = prod.set_index("bootstrap_number").ks_statistic.reindex(nb.bootstrap_number).values
@@ -136,7 +136,7 @@ def summary():
                            f"best cell {y.loc[y.ks_statistic.idxmin()].age_gyr:.1f} Gyr, p {np.mean(null >= y.ks_statistic.min()):.2f}")
                 bins = np.arange(9.8, 17.21, 0.4)
                 h, e = np.histogram(w.age_gyr, bins=bins, weights=p)
-                ax.stairs(h / max(h.max(), 1e-12), e, color=C[m], lw=2.3, label=f"{m}: {a:.1f} ± {sd:.1f} Gyr")
+                ax.stairs(h / max(h.max(), 1e-12), e, color=C[m], lw=2.3, label=f"{m}: {a:.1f} ± {sd:.1f} Gyr ({w.simulation_id.nunique()} sets pass)")
             ax.axvline(c["pub"], color=MUTED, lw=1, ls="--", label=f"Ying 2025: {c['pub']}")
             ax.set_yticks([]); ax.set_ylim(0, 1.4); ax.set_xlabel("Age (Gyr)", color=INK); ax.legend(frameon=False, fontsize=8, loc="upper left")
             ax.spines[["top", "right"]].set_visible(False)

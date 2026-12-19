@@ -60,6 +60,15 @@ FITS["M30_WYM"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_Y}/iso_wym/
                    f"{L}/fits/M30_WYM.runs", f"{L}/fits/M30_WYM.age_limits.json")
 FITS["M30_D4F"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": "/dartfs-hpc/scratch/f007058/ying8_d4mc/M30_fine/iso/{run}/isos/isochrones_example.txt"},
                    f"{L}/fits/M30_D4F.runs_ok", f"{L}/fits/M30_D4F.age_limits.json")
+# 2026-12-19 (user: "redownload the age head ... then do another test"): the age-head v8 test (compare/agehead_v8), each
+# the M30_WVC setup on Ying's box (as M30_WYM/D4F) on the 60 fine-mass DSEP4 sets, ONE change of isochrones:
+# M30_W8B = production W (interim flow + age head v7), M30_W8H = interim flow + age head v8, M30_W8E = W ext + v8.
+_A = f"{L}/compare/agehead_v8"
+BOX_ONLY |= {"M30_W8B", "M30_W8H", "M30_W8E"}
+for _n, _t, _iso in (("M30_W8B", "b7", f"{GC}/iso_m30w1000/{{run}}/isos/isochrones_example.txt"),
+                     ("M30_W8H", "h8", f"{_A}/iso_h8/{{run}}/isos/isochrones_example.txt"),
+                     ("M30_W8E", "e8", f"{_A}/iso_e8/{{run}}/isos/isochrones_example.txt")):
+    FITS[_n] = ("M30", "M30", {"bc": VC.format("M30"), "iso": _iso}, f"{_A}/runs_ok.txt", f"{_A}/age_limits_{_t}.json")
 _S = "/dartfs-hpc/scratch/f007058/scmd_tb"
 FITS.update({   # M15 and 47 Tuc: production dirs outside ying8 (absolute base dirs; full run lists before refinement drops)
     "M15_WVC": ("M15", f"{_S}/m15_final_W14v7_1000", {"bc": VC.format("M15")}, f"{_S}/m15_final_W14v7_1000/runs_all.txt",

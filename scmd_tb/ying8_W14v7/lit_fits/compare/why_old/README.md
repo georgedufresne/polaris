@@ -90,3 +90,18 @@ possibly the 0.69 Msun seam) gives the old solution something real to grow from.
   - The maximum (classic KS) is contaminated by the few data stars outside the sCMD's hull (0.2-1 %, d up to 0.96).
     The 99th percentile is not: inside-hull only, M30 W old gives 0.0196 vs 0.0197.
   - Results: `q99_summary.txt`, `q99_posteriors.png`.
+
+## Why only W uses 15-17 Gyr (`ks_vs_age.py`, `ks_vs_age.png/.txt`; M30, 8 trackfix sets)
+
+- **On sets 20814 and 20273, the real DSEP4 tracks fit best at 16 Gyr once the main sequence is rebuilt from the tracks.**
+  - KS 0.0145 and 0.0171, the same narrow minimum as W (16.3 Gyr: 0.0143; 15.9 Gyr: 0.0182).
+  - pyeep isochrones of the same tracks miss it: they are wrong above 14 Gyr.
+  - Ying's isochrones do not reach it in his box either.
+- **Removing only the 0.69/0.70 Msun physics-switch brightness step removes the minimum.** Both sets go back to 12 Gyr
+  (0.0224, 0.0222).
+- **On the other 6 sets, every reference is young (11.6-12.6 Gyr).**
+  - W's young fits are worse on every one of them, by 0.004-0.008 (the age-head masses).
+  - W keeps a secondary 15-16 Gyr valley where the real tracks have already failed: 20228 at 15.6 (0.0222), 20934 at
+    15.6, 20299 at 14.6-15.6.
+- **Reading.** W takes the 16 Gyr minimum from the real tracks, where it is created by the switch seam. Its own errors
+  (worse young fits, old valleys the tracks do not have) and the strict weight do the rest.
