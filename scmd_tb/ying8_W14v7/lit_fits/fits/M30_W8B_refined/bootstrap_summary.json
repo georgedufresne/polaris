@@ -1,0 +1,16 @@
+{
+ "simulation_id": 20814,
+ "age_gyr": 16.3,
+ "distance_modulus": 14.61,
+ "extinction_ebv": 0.011,
+ "n": 2000,
+ "resample_ast": true,
+ "fresh_reference": true,
+ "ks_mean": 0.011306420699841172,
+ "ks_std": 0.003963582659027478,
+ "ks_median": 0.0105962646010303,
+ "ks_min": 0.0044566724491035,
+ "ks_max": 0.0279088053927709,
+ "ks_3sigma": 0.023197168676923605,
+ "missing": 0
+}
