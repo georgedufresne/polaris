@@ -99,6 +99,21 @@ for _n, _cl, _base, _key in (("M30_W8", "M30", "M30", "m30w1000"), ("M15_W8", "M
     FITS[_n] = (_cl, _base, _ov, f"{_V8}/runs_ok_{_key}.txt", f"{_V8}/age_limits_{_key}.json")
 
 
+# 2026-12-19 (user: "let's also test out CONF1DENCE-H ... make isochrone for M30"; "do the M30 remake with emulator H as the
+# priority"; "at least 16 to 32 draws per point"): H v1.4 isochrones (emul_W14/gc_h8/gen_gc_iso_h.py: the gc_v8 backbone
+# and masses, H's median of 32 draws per point, Ying's Z).
+#   M30_H8S / M30_W8S: H / W ext + v8 on the 60 fine-mass DSEP4 sets, Ying's box, the M30_WVC setup (as M30_W8E/M30_D4F);
+#   M30_H8: all M30 sets, the standard literature-grid MIST fit (= M30_W8 with H isochrones).
+_H8 = "/dartfs-hpc/scratch/f007058/emul_W14/gc_h8"
+BOX_ONLY |= {"M30_H8S", "M30_W8S"}
+FITS["M30_H8S"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_H8}/iso_m30w1000/{{run}}/isos/isochrones_example.txt"},
+                   f"{_H8}/runs_ok_m30s60.txt", f"{_H8}/age_limits_m30s60.json")
+FITS["M30_W8S"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_V8}/iso_m30w1000/{{run}}/isos/isochrones_example.txt"},
+                   f"{_H8}/runs_ok_m30s60_w.txt", f"{_H8}/age_limits_m30s60_w.json")
+FITS["M30_H8"] = ("M30", "M30", {"iso": f"{_H8}/iso_m30w1000/{{run}}/isos/isochrones_example.txt"},
+                  f"{_H8}/runs_ok_m30w1000.txt", f"{_H8}/age_limits_m30w1000.json")
+
+
 def nodes(lo, hi, step):
     """Outward-rounded [lo, hi] on multiples of step."""
     return math.floor(lo / step + 1e-6) * step, math.ceil(hi / step - 1e-6) * step

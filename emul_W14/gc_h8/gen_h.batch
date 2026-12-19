@@ -1,0 +1,22 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_hx_gen
+#SBATCH --partition=gpuq,gpu_preempt,a5000,a5500,a5000_w,a5500_w
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=2
+#SBATCH --mem=24G
+#SBATCH --time=03:00:00
+#SBATCH --requeue
+# Any GPU type, every partition open to all accounts (user: "submit ... on whatever gives us the time as fast as
+# possible"); one run per task, 3 h limit (fits every partition, helps backfill).
+# H v1.4 isochrones (gen_gc_iso_h.py: gc_v8 backbone, median of 32 draws per point on the GPU) for CLUSTER at z-factor ZF:
+# task k = array index + OFFSET of NT takes lines k+1, k+1+NT, ... of RUNLIST, IN LIST ORDER across tasks (line i goes to
+# task (i-1) % NT, so the first NT lines start first). Requeue-safe: finished runs are skipped, each file is written
+# atomically (tmp + rename).
+G=/dartfs-hpc/scratch/f007058/emul_W14/gc_h8
+export OMP_NUM_THREADS=2
+K=$((SLURM_ARRAY_TASK_ID + ${OFFSET:-0}))
+RUNS=$(awk -v n=${NT:?} -v i=$K '(NR-1) % n == i' ${RUNLIST:?} | tr '\n' ' ')
+echo "task $K of $NT ($CLUSTER, z-factor $ZF) on $(hostname) -> $(echo $RUNS | wc -w) runs  $(date '+%F %T')"
+nvidia-smi --query-gpu=name --format=csv,noheader
+/dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python $G/gen_gc_iso_h.py --cluster ${CLUSTER:?} --z-factor ${ZF:?} --device cuda $RUNS
+echo "done $(date '+%F %T')"

@@ -8,25 +8,30 @@ Rule, per account (caps: physics 240, free 32, counted over ALL of the user's jo
   campaign arrays are running now (each array keeps what it runs);
   the budget is handed to the live campaign arrays in submission order (active.txt order): each gets
   min(ntasks, max(running tasks, remaining budget / cpus_per_task)) and the remaining budget shrinks accordingly.
+GPU jobs (2026-12-19, user: "the cpu slots only count on physics allocation"): a job on a GPU partition (GPU_PARTS; a
+pending job's partition list counts if any entry is one) is outside the CPU caps: it is not counted, and a campaign
+array there is allowed all its tasks.
 Prints "JOBID ALLOWED RUNNING ACCOUNT" per live campaign array (ALLOWED 0 = keep held).
     throttle_plan.py ACTIVE_FILE"""
 import subprocess
 import sys
 
 CAP = {"physics": 240, "free": 32}
+GPU_PARTS = {"gpuq", "gpu_preempt", "a5000", "a5500", "a5000_w", "a5500_w", "a100", "ood"}
 active = []
 for line in open(sys.argv[1]):
     p = line.split()
     if len(p) == 4:
         active.append((p[0], p[1], int(p[2]), int(p[3])))
 camp = {j for j, *_ in active}
-out = subprocess.run(["squeue", "-u", "f007058", "-h", "-o", "%F %a %t %C %j"], capture_output=True, text=True).stdout
+out = subprocess.run(["squeue", "-u", "f007058", "-h", "-o", "%F %a %t %C %j %P"], capture_output=True, text=True).stdout
 run_cpu = {}                       # (jobid) -> running CPUs
 run_tasks = {}                     # (jobid) -> running tasks
 pend = set()                       # jobids with a pending record
 names = {}                         # jobid -> job name
 other_run = {a: 0 for a in CAP}
 other_pend = {a: False for a in CAP}
+gpu = set()                        # jobids on a GPU partition
 for l in out.splitlines():
     f = l.split()
     if len(f) < 4:
@@ -34,15 +39,17 @@ for l in out.splitlines():
     jid, acct, st, cpu = f[0], f[1], f[2], int(f[3])
     if len(f) > 4:
         names[jid] = f[4]
+    if len(f) > 5 and set(f[5].split(",")) & GPU_PARTS:
+        gpu.add(jid)
     if acct not in CAP:
         continue
     if jid in camp:
         if st in ("R", "CG"):
-            run_cpu[jid] = run_cpu.get(jid, 0) + cpu
+            run_cpu[jid] = run_cpu.get(jid, 0) + (0 if jid in gpu else cpu)
             run_tasks[jid] = run_tasks.get(jid, 0) + 1
         elif st == "PD":
             pend.add(jid)
-    else:
+    elif jid not in gpu:
         if st in ("R", "CG"):
             other_run[acct] += cpu
         elif st == "PD":
@@ -50,7 +57,9 @@ for l in out.splitlines():
 live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # 2026-12-19: + lm30w8* (age-head v8 test refits); + the W ext + v8 refits of all clusters (lm15w8, lm55aw8, lngc*w8, l47tucw8; generation lh_v8*). 2026-12-17: small test stages first (hypothesis tests lh_*, test-4 DSEP4 variants ld4v*), then submission order
 # 2026-12-17: the user's three tests (W Ying-matched, fine-mass DSEP4 and their refits) join the test class
-live.sort(key=lambda a: 0 if names.get(a[0], "").startswith(("lh_", "ld4v", "lm30wym", "lm30d4f", "lm30w8", "lm15w8", "lm55aw8", "lngc4147w8", "lngc5053w8", "lngc5466w8", "lngc6362w8", "l47tucw8")) else 1)
+# 2026-12-19 (user: "do the M30 remake with emulator H as the priority"): H jobs (lh_hx*, lm30h8*, and the W comparison fit lm30w8s) first, then the test
+# class, then submission order
+live.sort(key=lambda a: 0 if names.get(a[0], "").startswith(("lh_hx", "lm30h8", "lm30w8s")) else (1 if names.get(a[0], "").startswith(("lh_", "ld4v", "lm30wym", "lm30d4f", "lm30w8", "lm15w8", "lm55aw8", "lngc4147w8", "lngc5053w8", "lngc5466w8", "lngc6362w8", "l47tucw8")) else 2))
 # 2026-12-17 fix: running tasks are never taken away, so count ALL campaign running CPUs first and share only the
 # remaining headroom (growth), small test stages first, then submission order. Total running <= cap by construction.
 growth = {}
@@ -59,6 +68,8 @@ for acct in CAP:
     growth[acct] = 0 if other_pend[acct] else max(0, CAP[acct] - other_run[acct] - camp_run)
 for jid, acct, cpt, ntask in live:
     mr = run_tasks.get(jid, 0)
+    if jid in gpu:                 # GPU partition: outside the CPU caps, all tasks allowed
+        print(jid, ntask, mr, acct); continue
     add = min(max(0, ntask - mr), growth[acct] // cpt) if jid in pend else 0
     growth[acct] -= add * cpt
     print(jid, mr + add, mr, acct)

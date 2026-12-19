@@ -8,7 +8,7 @@ For every run of the cluster's run list:
 Writes runs_ok_<KEY>.txt (complete and valid), incomplete_<KEY>.txt (missing or short: to regenerate), invalid_<KEY>.txt
 (run + the failing blocks) and age_limits_<KEY>.json with the rule of gc_v7/age_limits_W.py (a block is usable if it has
 >= 30 points, max log L > 1.5 and lowest mass < 0.6 Msun; the limit is the first unusable age from START up, or TOP + 0.1).
-    check_v8.py KEY RUNLIST TOP [START]          -> one summary line"""
+    [ISO_ROOT=DIR] [OUT_TAG=NAME] [OUT_DIR=DIR] check_v8.py KEY RUNLIST TOP [START]          -> one summary line"""
 import json
 import os
 import sys
@@ -16,8 +16,10 @@ import sys
 import numpy as np
 import pandas as pd
 
-G = "/dartfs-hpc/scratch/f007058/emul_W14/gc_v8"
+G = os.environ.get("ISO_ROOT", "/dartfs-hpc/scratch/f007058/emul_W14/gc_v8")   # ISO_ROOT: another generator folder (gc_h8)
 key, runlist, top = sys.argv[1], sys.argv[2], float(sys.argv[3])
+TAG = os.environ.get("OUT_TAG", key)      # OUT_TAG / OUT_DIR: name and folder of the output lists (a subset of a cluster)
+OD = os.environ.get("OUT_DIR", G)
 start = float(sys.argv[4]) if len(sys.argv) > 4 else 8.0
 grid = np.round(np.arange(start, top + 0.01, 0.1), 1)
 ok, incomplete, invalid, lim = [], [], [], {}
@@ -55,10 +57,10 @@ for r in [int(x) for x in open(runlist).read().split()]:
     g = a.groupby("age").agg(n=("m", "size"), mmin=("m", "min"), lmax=("logL", "max")).reindex(grid)
     u = ~((g.n >= 30) & (g.lmax > 1.5) & (g.mmin < 0.6))
     lim[r] = float(g.index[u.values][0]) if u.any() else round(top + 0.1, 1)
-open(f"{G}/runs_ok_{key}.txt", "w").write("".join(f"{r}\n" for r in ok))
-open(f"{G}/incomplete_{key}.txt", "w").write("".join(f"{x}\n" for x in incomplete))
-open(f"{G}/invalid_{key}.txt", "w").write("".join(f"{x}\n" for x in invalid))
-json.dump({str(k): v for k, v in sorted(lim.items())}, open(f"{G}/age_limits_{key}.json", "w"), indent=0)
+open(f"{OD}/runs_ok_{TAG}.txt", "w").write("".join(f"{r}\n" for r in ok))
+open(f"{OD}/incomplete_{TAG}.txt", "w").write("".join(f"{x}\n" for x in incomplete))
+open(f"{OD}/invalid_{TAG}.txt", "w").write("".join(f"{x}\n" for x in invalid))
+json.dump({str(k): v for k, v in sorted(lim.items())}, open(f"{OD}/age_limits_{TAG}.json", "w"), indent=0)
 v = np.array(list(lim.values())) if lim else np.array([np.nan])
-print(f"check_v8 {key}: {len(ok)} ok, {len(incomplete)} incomplete, {len(invalid)} invalid; age limits: "
+print(f"check_v8 {TAG}: {len(ok)} ok, {len(incomplete)} incomplete, {len(invalid)} invalid; age limits: "
       f"{np.sum(v > top)} usable to {top} Gyr, lowest {np.nanmin(v):.1f}")
