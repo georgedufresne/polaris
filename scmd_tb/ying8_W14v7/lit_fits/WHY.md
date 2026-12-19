@@ -536,3 +536,13 @@ Files written (all in `lit_fits/why/`): `train_domain.py/.txt`, `labels_small.np
 `ridge_residuals.png`. Nothing outside `lit_fits/` was modified; no Slurm jobs. The code here is not yet backed up to
 `polaris` (agent rule: no commits; the driver backs up code).
 END OF REPORT
+
+14. *Why the old ages win, especially with W* (2026-12-18; `compare/why_old/README.md`).
+    - **[V]** On the same physics sets, W is worse than the real tracks at the published age: +0.0067 KS in M30, +0.0032
+      in M15 (1.7 and 1.2 null sd).
+    - **[V]** W is better than the real tracks and Ying's isochrones at old ages: -0.0093 in M30, -0.0042 in M15. The
+      references are weak above 14 Gyr.
+    - **[V]** The strict weight and the 3 sigma cut turn this into old:young weight of 580:79 in M30 and 755:37 in M15.
+      For DSEP4 the same ratios are 0:814 and 15:345.
+    - **[I]** The young-side loss is emulator-specific: about 70 % of it is the age-head masses (item 8). The old side is
+      helped by our 2025 physics' red giant branch (2b/2c) and possibly the 0.69 Msun seam (ymatch README, trackfix).

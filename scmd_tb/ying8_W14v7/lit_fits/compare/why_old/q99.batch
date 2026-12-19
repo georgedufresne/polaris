@@ -1,0 +1,11 @@
+#!/bin/bash -l
+#SBATCH --job-name=lh_q99
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=6G
+#SBATCH --time=6:00:00
+#SBATCH --output=logs/q99_%A_%a.out
+# q99_test.py: one line of q99_tasks.txt per array task (restartable: finished rows are skipped)
+H=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/why_old
+L=$(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" $H/q99_tasks.txt)
+cd $H && /dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python q99_test.py $L
