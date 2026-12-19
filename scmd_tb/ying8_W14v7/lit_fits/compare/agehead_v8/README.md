@@ -28,3 +28,47 @@ isochrones on the same sets.
    `ks_vs_age_v8.png/.txt`, next to the rebuilt real tracks and Ying.
 3. **Refits** on Ying's box with the M30_WVC setup, one change of isochrones each: M30_W8B (b7), M30_W8H (h8), M30_W8E
    (e8). Bootstrap 2000 draws. Output: `compare_v8.py` -> `compare_v8.txt/.png`.
+
+## 2026-12-19: v8 bottom-of-MS mass plateau (crash) and the fix
+
+- **Validation passed.** b7 run through the new package reproduces the production file for set 20814 exactly
+  (202708 x 24 values, max |diff| 0).
+- **The first quick scan crashed for h8 and e8 at old ages.** The crash came at 13.8 Gyr for 20814, 14.2 for 20273,
+  13.8 for 20228, 15.4 for 20299 and 16.2 for 20934. The pipeline stopped with "'x' must be finite" in the AST lookup.
+- **Cause.** `isochrone_W.age_inversion` makes the mass monotonic with a running minimum from the tip (tol > 0).
+  With age head v8 at old ages, the root mass at the bottom of the MS (EEP about 230-235, about 0.35 Msun, F606W
+  about 9 mag below the fit window) rises again towards lower EEP. The leading 50-160 rows of an age block are
+  therefore clamped to ONE mass while L and Teff keep changing. The production v7 files never have this.
+  `ast.make_scmd_ast` interpolates magnitudes in mass with `interp1d(fill_value="extrapolate")`. A binary companion
+  (0.5-1 x the primary) below the lowest mass is extrapolated through that zero-width first step, which gives inf.
+- **Fix (isochrone side only; the pipeline is untouched).** `fix_bottom.py` writes `isochrones_bottomfix.txt`. In
+  each age block it keeps only the last row of the leading lowest-mass run; every other line is byte-identical.
+  - It changed 64 of the 120 files and 938 of the 10920 age blocks, dropping 88326 rows (`fix_bottom.log`).
+  - `check_bottom.py` passes (`check_bottom.txt`): 91 ages per file, all values finite, lowest mass step > 0.
+  - A cell from an unchanged age (20814 h8, 13.4 Gyr) re-scores to exactly the scan's value; 13.8 and 15.4 Gyr now run.
+  - Only companions below about 0.36 Msun reach these rows. They add about 1e-4 of the primary's flux in the window.
+- **What else changed.**
+  - `make_lit_setups.py` (M30_W8H/W8E) and `scan_v8.py` read the fixed files.
+  - The first M30_W8H/W8E fit folders were moved to `fits/_v8_before_bottomfix/`. M30_W8H had 13 grid units; W8E had none.
+  - `driver/run_v8test2.sh` restarted the chain: the scan resumes with finished ages kept, then the three refits,
+    `compare_v8.py` and the push.
+- **Worth telling the CONF1DENCE-W authors.** v8 gives a non-monotone mass(EEP) at the bottom of the MS at old ages.
+  Any code that interpolates in mass below about 0.36 Msun will see the plateau.
+
+## Quick-scan result (2026-12-19 01:43; `ks_vs_age_v8.png/.txt`, all ages 11-17 after the fix)
+
+- **The young fits improve; most of the gap to the real tracks closes.** Take the best KS at 11-13 Gyr and subtract
+  the rebuilt real tracks' KS at 12 Gyr. The median over the 8 sets is +0.0045 for b7, +0.0031 for h8 and +0.0018
+  for e8. Example, set 20201: 0.0224 (b7) -> 0.0202 (h8) -> 0.0168 (e8), against 0.0155 for the tracks.
+- **The spurious old valleys mostly go.**
+  - 20934 (old 15.8 with b7): young now wins, 0.0208 against 0.0269.
+  - 21125: young wins.
+  - 20228: nearly tied, 0.0254 young against 0.0249 at 15.4. Both are above the pass line.
+- **The old minimum stays on 20814 and 20273.** It is at 17.0 Gyr (0.0132) and 16.6 Gyr (0.0154 h8 / 0.0171 e8),
+  slightly deeper than b7. These are the sets where the real tracks also fit best at 16 Gyr (0.0145, 0.0171). That
+  minimum disappears when the 0.69 Msun physics switch is removed. It is DSEP physics that W learned, not an emulator
+  error. Ying's isochrones and the pyeep DSEP4 isochrones do not show it; pyeep because it misses its own tracks above
+  14 Gyr.
+- **The best cells are the same as b7's at every age.** v8 changes how well the fit works, not where it lands.
+  - The young cells of 20814 and 20273 are at mu 14.95, outside Ying's box (mu <= 14.9). The box refits will
+    disfavour young ages on those sets.
