@@ -72,3 +72,32 @@ isochrones on the same sets.
 - **The best cells are the same as b7's at every age.** v8 changes how well the fit works, not where it lands.
   - The young cells of 20814 and 20273 are at mu 14.95, outside Ying's box (mu <= 14.9). The box refits will
     disfavour young ages on those sets.
+
+## Refit result (2026-12-19 10:38; `compare_v8.txt/.png`, `compare_v8_common.txt/.png`)
+
+M30, Ying's box, M30_WVC setup, only the isochrones changed. Strict posterior; bootstrap 2000 draws for W, 10000 for the others.
+
+| isochrones | own sets | 50 sets kept by every fit | weight >= 14.5 Gyr (50 sets) |
+|---|---|---|---|
+| W production (interim flow + v7) | 15.32 +- 1.65 (45 pass) | 15.46 +- 1.54 (38 pass) | 85 % |
+| W, age head v8 (interim flow) | 12.79 +- 1.39 (31 pass) | 12.96 +- 1.52 (23 pass) | 17 % |
+| W ext + v8 (new default) | 12.63 +- 1.17 (43 pass) | 12.63 +- 1.18 (42 pass) | 8 % |
+| DSEP4 real tracks (pyeep) | 12.45 +- 0.71 | 12.49 +- 0.72 | 0 % |
+| Ying's isochrones | 12.33 +- 0.56 | 12.34 +- 0.54 | 0 % |
+
+- **The age head was the cause.** v8 moves W's M30 age from 15.3 to 12.6 Gyr, on top of the real tracks and Ying.
+- **Young fits now match the real tracks.** At the published age, W minus DSEP4 on the same set (median KS) is
+  +0.0067 for production, +0.0030 for h8 and +0.0007 for e8.
+- **The remaining 8 % old weight** comes mostly from 20814 (2.4 %) and 20553 (2.3 %). 20814 is the set where the real
+  tracks also fit best at 16 Gyr, through the 0.69 Msun switch.
+
+**Broken age blocks (`check_blocks.py`, `check_blocks.txt`).** The W generator writes some truncated age blocks:
+they start at EEP 320-612 or have 30-90 % of the rows. One example is e8 20499 at 13.5 Gyr: 675 rows, starting at
+EEP 612 with log L = 9.
+- Production b7 has 25 such blocks in 15 of the 60 sets. h8 and e8 have 24 in 15 sets, at the same ages (the age
+  head sets the masses).
+- In b7 none crashed a unit. In v8 some did (11 units in W8E, 2 in W8H), and the driver then drops the whole set:
+  W8E kept 51 sets, W8H 58. Hence the common-sets table above, which changes nothing.
+- Broken cells score KS >= 0.27 and carry 0 % posterior weight in every fit.
+- This predates v8: a W generation (gen_gc_iso / age inversion) failure in about 0.5 % of blocks. Worth fixing or
+  skipping per age before a production regeneration.

@@ -546,3 +546,10 @@ END OF REPORT
       For DSEP4 the same ratios are 0:814 and 15:345.
     - **[I]** The young-side loss is emulator-specific: about 70 % of it is the age-head masses (item 8). The old side is
       helped by our 2025 physics' red giant branch (2b/2c) and possibly the 0.69 Msun seam (ymatch README, trackfix).
+    - **[M] Tested 2026-12-19 (`compare/agehead_v8/README.md`): the age head.** CONF1DENCE-W 5fc61d1 (W ext + age head
+      v8) was run on the same 60 M30 sets, box, data and pipeline. On the 50 sets every fit kept:
+      - production W 15.46 +- 1.54 Gyr; W ext + v8 12.63 +- 1.18;
+      - the real DSEP4 tracks 12.49; Ying 12.34;
+      - old weight 85 % -> 8 %;
+      - young-age KS gap to the real tracks +0.0067 -> +0.0007.
+      The v7 age-head masses caused W's old M30 ages. The small remaining old weight comes mostly from 20814, the seam set.

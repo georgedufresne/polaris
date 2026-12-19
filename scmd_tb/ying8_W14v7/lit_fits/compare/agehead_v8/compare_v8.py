@@ -7,7 +7,7 @@ its own bootstrap null, for
   M30_yingiso  Ying's isochrones
 plus, per set, the best KS near the published age (11.6-13.6) and at old ages (>= 15): how often old wins, pass rates,
 and W minus the real tracks on the same set (young and old).
-    compare_v8.py -> compare_v8.txt, compare_v8.png"""
+    compare_v8.py [--common] -> compare_v8[_common].txt/.png"""
 import json, os, sys
 import numpy as np, pandas as pd
 import matplotlib
@@ -19,10 +19,17 @@ HERE = os.path.dirname(os.path.abspath(__file__)); LF = "/dartfs-hpc/scratch/f00
 INK, MUTED = "#1a1a1a", "#5f5e5a"
 COLS = ["ks_statistic", "simulation_id", "age_gyr", "distance_modulus", "extinction_ebv"]
 SETS = [int(r) for r in open(f"{HERE}/runs_ok.txt").read().split()]
+# --common: only the sets every fit kept (the driver drops a set whose grid unit crashed; W8E lost 9, W8H 2) -> *_common.*
+COMMON = "--common" in sys.argv
+if COMMON:
+    for _f in ("M30_W8B", "M30_W8H", "M30_W8E", "M30_D4F", "M30_yingiso"):
+        _ids = set(pd.read_csv(f"{LF}/{_f}_refined/combined_2d_ks_results.csv", usecols=["simulation_id"]).simulation_id.unique())
+        SETS = [r for r in SETS if r in _ids]
+SFX = "_common" if COMMON else ""
 M = [("W production (v7)", "M30_W8B", "#8ab8ee", "-"), ("W, age head v8", "M30_W8H", "#257de0", "-"), ("W ext + v8", "M30_W8E", "#0b3f8a", "--"),
      ("DSEP4 real tracks (pyeep)", "M30_D4F", INK, "-"), ("Ying's isochrones", "M30_yingiso", "#f47230", "-")]
 BOX = ((14.6, 14.9), (0.0, 0.10))
-out = [f"M30, Ying's box, {len(SETS)} shared sets; Ying 2025: 12.57 +- 0.54"]
+out = [f"M30, Ying's box, {len(SETS)} {'sets kept by every fit' if COMMON else 'shared sets'}; Ying 2025: 12.57 +- 0.54"]
 fig, ax = plt.subplots(figsize=(11, 5.6)); T = {}
 for lab, f, col, ls in M:
     d = f"{LF}/{f}_refined"
@@ -54,5 +61,5 @@ ax.axvspan(12.57 - 0.54, 12.57 + 0.54, color="#e6e5e1", lw=0, zorder=0, label="Y
 ax.set_yticks([]); ax.set_ylim(0, 1.45); ax.set_xlabel("Age (Gyr)", color=INK); ax.spines[["top", "right", "left"]].set_visible(False)
 ax.legend(frameon=False, fontsize=8.5, loc="upper left")
 ax.set_title(f"M30 age posteriors, same {len(SETS)} physics sets, data, box and pipeline; only the isochrones differ", fontsize=11, color=INK, loc="left")
-fig.tight_layout(); fig.savefig(f"{HERE}/compare_v8.png", dpi=120, facecolor="white")
-txt = "\n".join(out); open(f"{HERE}/compare_v8.txt", "w").write(txt + "\n"); print(txt)
+fig.tight_layout(); fig.savefig(f"{HERE}/compare_v8{SFX}.png", dpi=120, facecolor="white")
+txt = "\n".join(out); open(f"{HERE}/compare_v8{SFX}.txt", "w").write(txt + "\n"); print(txt)
