@@ -44,3 +44,21 @@ with "v8 all".
    vs Ying's isochrones vs Ying 2025, per cluster.
 
 **Size.** About 128 MB per set, so about 1 TB for 7692 sets.
+
+## Validation result (2026-12-19 13:56): PASS
+
+`val/check_val_v8.txt`:
+- 809 good blocks are byte-identical.
+- 987 good blocks have identical EEPs and masses, with flow outputs within 5.8e-5. The largest differences are
+  he_core_mass 5.8e-5, log L 4.1e-5 dex and log Teff 4.8e-6 dex.
+- All 24 broken blocks are repaired: they now start at EEP 228-237 with the full row count.
+
+**First run of the check.** The first run (13:52) demanded byte identity everywhere and failed. The split was by node
+type:
+- all 9 sets generated on t-nodes were byte-identical;
+- the 11 sets on s- and q-nodes differed at every age, at the 1e-5 level, in the flow outputs only.
+
+The flow's float arithmetic depends on the CPU type, while the age head's masses do not. The check now requires
+identical EEP, age and mass columns (the inversion, where the guard acts) and flow outputs within 1e-4.
+
+**Driver.** The driver was restarted at 13:55. Generation arrays for all 8 clusters were submitted at 13:56.

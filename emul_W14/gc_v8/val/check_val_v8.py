@@ -3,7 +3,10 @@
 sets, generated at z-factor 1.121 (as the agehead_v8 test) into val/iso_m30w1000, compared block by block with
 compare/agehead_v8/iso_e8/<run>/isos/isochrones_bottomfix.txt (W ext + v8 through the unmodified generator, bottom
 plateau removed by fix_bottom.py):
-  - every block that was NOT broken must be byte-identical (proves the same models and that the guard never fires there);
+  - every block that was NOT broken must have identical EEP, age and mass columns (the inversion, where the guard acts)
+    and flow outputs within 1e-4 of the reference. Byte identity holds only on the same CPU type: the first run of this
+    check (2026-12-19 13:52) found all 9 sets generated on t-nodes byte-identical, and the 11 on s/q-nodes differing by
+    at most 6e-5 (he_core_mass), 4e-5 dex (log L), 5e-6 dex (log Teff), with identical EEPs and masses;
   - every broken block must now pass: starts at EEP <= 260, >= 90 % of its neighbours' rows, log L <= 5, finite.
     check_val_v8.py -> exit 0 if both hold; one line per set + summary"""
 import sys
@@ -27,7 +30,7 @@ def blocks(path):
     return out
 
 
-ok_all, n_same, n_rep, n_fail = True, 0, 0, 0
+ok_all, n_same, n_rep, n_fail, n_noise, dmax = True, 0, 0, 0, 0, 0.0
 for r in [int(x) for x in open(f"{V}/runs_val.txt").read().split()]:
     old = blocks(f"{A}/iso_e8/{r}/isos/isochrones_bottomfix.txt")
     new = blocks(f"{V}/iso_m30w1000/{r}/isos/isochrones_example.txt")
@@ -45,12 +48,16 @@ for r in [int(x) for x in open(f"{V}/runs_val.txt").read().split()]:
                 msg.append(f"{age} still broken: EEP {a[0, 0]:.0f}, {len(a)} rows vs {np.median(nb):.0f}, log L max {a[:, 7].max():.1f}")
             else:
                 msg.append(f"{age} repaired ({len(old.get(age, []))} -> {len(a)} rows, EEP {a[0, 0]:.0f})")
-        elif new[age] != old.get(age):
-            msg.append(f"{age} CHANGED (not a broken block)")
-        else:
+        elif new[age] == old.get(age):
             n_same += 1
+        else:
+            a = np.array([x.split() for x in new[age]], float); b = np.array([x.split() for x in old.get(age, [])], float)
+            if a.shape == b.shape and np.array_equal(a[:, :3], b[:, :3]) and np.abs(a[:, 3:] - b[:, 3:]).max() < 1e-4:
+                n_noise += 1; dmax = max(dmax, float(np.abs(a[:, 3:] - b[:, 3:]).max()))
+            else:
+                msg.append(f"{age} CHANGED (not a broken block)")
     bad = any("CHANGED" in m or "still broken" in m or "differ" in m for m in msg)
     ok_all &= not bad
     print(f"{r}: {'FAIL ' if bad else 'ok   '}" + "; ".join(msg))
-print(f"check_val_v8: {n_same} good blocks byte-identical, {n_rep} broken blocks repaired, {n_fail} still broken -> {'PASS' if ok_all else 'FAIL'}")
+print(f"check_val_v8: {n_same} good blocks byte-identical + {n_noise} with identical EEP/mass and flow outputs within {dmax:.1e} (CPU type), {n_rep} broken blocks repaired, {n_fail} still broken -> {'PASS' if ok_all else 'FAIL'}")
 sys.exit(0 if ok_all else 1)
