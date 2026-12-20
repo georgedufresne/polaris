@@ -22,8 +22,9 @@ INK, MUTED = "#1a1a1a", "#5f5e5a"
 COLS = ["ks_statistic", "simulation_id", "age_gyr", "distance_modulus", "extinction_ebv"]
 SETS = [int(r) for r in open("/dartfs-hpc/scratch/f007058/emul_W14/gc_h8/sets60.runs").read().split()]
 # --common: only the sets every fit kept (the driver drops a set whose grid unit crashed; W8E lost 9, W8H 2) -> *_common.*
-M = [("W ext + v8, our Z (agehead_v8 test)", "M30_W8E", "#8ab8ee", "--"), ("W ext + v8, Ying's Z", "M30_W8S", "#0b3f8a", "-"),
-     ("H + v8 (32-draw median), Ying's Z", "M30_H8S", "#2a9d5c", "-"), ("DSEP4 real tracks (pyeep), Ying's Z", "M30_D4F", INK, "-"),
+M = [("W production (age head v7), our Z", "M30_W8B", "#9cc5f0", "-"), ("W, age head v8 only, our Z", "M30_W8H", "#4f93e0", "-"),
+     ("W ext + v8, our Z", "M30_W8E", "#0b3f8a", "--"), ("W ext + v8, Ying's Z", "M30_W8S", "#0b3f8a", "-"),
+     ("H + v8 (32-draw median), Ying's Z", "M30_H8S", "#1f9e57", "-"), ("DSEP4 real tracks, Ying's Z", "M30_D4F", INK, "-"),
      ("Ying's isochrones", "M30_yingiso", "#f47230", "-")]
 COMMON = True   # always: only the sets every fit kept
 if COMMON:
@@ -55,7 +56,7 @@ for lab, f, col, ls in M:
                f"median best KS young {b.y.median():.4f}, old {b.o.median():.4f}")
     h, e = np.histogram(w.age_gyr, bins=np.arange(9.95, 17.16, 0.2), weights=p)
     ax.stairs(h / h.max(), e, color=col, ls=ls, lw=2.3, label=f"{lab}: {a:.1f} ± {sd:.1f} Gyr ({w.simulation_id.nunique()} sets)")
-for f in ("M30_W8E", "M30_W8S", "M30_H8S"):
+for f in ("M30_W8B", "M30_W8H", "M30_W8E", "M30_W8S", "M30_H8S"):
     if f in T and "M30_D4F" in T:
         j = T[f].join(T["M30_D4F"], lsuffix="_w", rsuffix="_d")
         out.append(f"  {f} minus DSEP4 on the same sets: young median {np.nanmedian(j.y_w - j.y_d):+.4f} ({j[['y_w', 'y_d']].dropna().shape[0]} sets), "
