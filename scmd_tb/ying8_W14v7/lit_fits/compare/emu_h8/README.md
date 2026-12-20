@@ -43,3 +43,20 @@ head v7 to head v8:
 - the post-turnoff to upper-MS count ratio rises by 2 % at 12 Gyr and 6 % at 16 Gyr.
 
 The H model card notes that 0.2 % mass errors move post-turnoff counts by several percent.
+
+## Figures (2026-12-20; user: "isochrone / sCMD comparisons for H vs W ext vs dsep4 of examples that work well ... how noisy the RGB actually is")
+
+- `h_vs_w_iso.png` (`h_vs_w_figs.py`). The example sets are 21098, 20201 and 20264: those whose worst model fits best
+  at 11.4-13.6 Gyr in Ying's box. H, W ext and DSEP4 are drawn at H's best cell.
+  - **H vs W ext on the RGB.** H's point-to-point jitter is 0.1-0.2 mmag in colour and 2.7-4.6 mmag in F606W (along
+    the branch). W ext's is 0.01 / 0.17. The observed RGB colour spread about the fiducial is 10-19 mmag. H - W ext
+    in RGB colour is +0.3, +0.05 and -0.13 mmag in the median (rms 0.2-0.65).
+  - **On the SGB** the H - W ext residuals reach about +-5 mmag in colour and +-10 mmag in F606W.
+  - **DSEP4 - W ext** in RGB colour at fixed F606W is +20, -15 and +5 mmag on the three sets. The real tracks differ
+    from both emulators far more than H and W differ from each other.
+- `h_vs_w_scmd.png`. Each model's own best cell on those sets, sCMD over the data (whole window and SGB/RGB zoom).
+  KS on the three sets: H 0.0157 / 0.0160 / 0.0162; W ext 0.0151 / 0.0147 / 0.0143 (bootstrap pending); DSEP4
+  0.0147 / 0.0149 / 0.0148.
+- `M30_best_H.png` (`best_m30_h.py`, the best_per_cluster figure for these fits). It draws H's best cell over the
+  data: 11.9 Gyr, mu 14.80, E 0.016, KS 0.0157, p 0.13. It also shows the posteriors, region shares and cumulative
+  distributions of H, W ext (our Z), W v7, DSEP4 and Ying.

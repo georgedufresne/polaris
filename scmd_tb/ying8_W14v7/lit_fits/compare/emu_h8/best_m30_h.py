@@ -96,7 +96,7 @@ for cl, g in R.groupby("cluster", sort=False):
     fig, A = plt.subplots(2, 2, figsize=(15, 11)); axs = [A[0, 0], A[1, 0], A[1, 1], A[0, 1]]
     for ax in axs:
         ax.spines[["top", "right"]].set_visible(False); ax.spines[["left", "bottom"]].set_color(MUTED); ax.tick_params(colors=MUTED, labelsize=9)
-    best = g.loc[g.p.idxmax()]
+    best = g[g.model.str.startswith("H")].iloc[0]   # 2026-12-20: always draw H (the user asked for H's best fit)
     sh = {}
     for _, r in g.iterrows():
         js = json.load(open(f"{r.dir}/setup.json"))
