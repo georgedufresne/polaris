@@ -56,7 +56,7 @@ def summary():
     c = Q.CASES["M30"]
     out = [f"M30, Ying's box, {len(common)} sets kept by every fit; ages 10.0-16.8 every 0.4; {Q.K} best stored cells per (set, age); "
            f"Ying 2025 {c['pub']}; weight 'old' = ages >= 14.5 Gyr"]
-    fig, axs = plt.subplots(1, 2, figsize=(17, 6.2), sharey=True)
+    fig, axs = plt.subplots(1, 2, figsize=(17, 6.2), sharey=True); H99 = []
     for qi, q in enumerate(("q95", "q99")):
         ax = axs[qi]
         for lab, od, m, col in MODELS:
@@ -75,6 +75,8 @@ def summary():
             out.append(f"    {q} {lab:28s}: posterior {a:5.2f} +- {sd:.2f} Gyr, {w.simulation_id.nunique():2d} sets carry weight, weight >= 14.5 Gyr {old:4.0%}; "
                        f"null {m0:.4f} +- {s0:.4f}; best cell {y.loc[y.ks_statistic.idxmin()].age_gyr:.1f} Gyr p {np.mean(null >= y.ks_statistic.min()):.2f}")
             h, e = np.histogram(w.age_gyr, bins=np.arange(9.8, 17.21, 0.4), weights=p)
+            if q == "q99":
+                H99.append((lab, col, h, e, a, sd, old, w.simulation_id.nunique()))
             ax.stairs(h / max(h.max(), 1e-12), e, color=col, lw=2.2, label=f"{lab}: {a:.1f} ± {sd:.1f} Gyr, old {old:.0%} ({w.simulation_id.nunique()} sets)")
         ax.axvspan(c["pub"] - 0.54, c["pub"] + 0.54, color="#e6e5e1", lw=0, zorder=0, label="Ying et al. 2025: 12.57 ± 0.54 Gyr")
         ax.set_yticks([]); ax.set_ylim(0, 1.55); ax.set_xlabel("Age (Gyr)", color=INK); ax.legend(frameon=False, fontsize=8, loc="upper left")
@@ -84,6 +86,17 @@ def summary():
                  fontsize=12, color=INK, x=0.01, ha="left")
     fig.subplots_adjust(left=0.02, right=0.99, top=0.88, bottom=0.1, wspace=0.05)
     fig.savefig(f"{HERE}/q99_h.png", dpi=115, facecolor="white")
+    # 2026-12-20 (user: "a plot of those posteriors"): the 99th-percentile posteriors alone, one panel
+    f2, ax = plt.subplots(figsize=(11, 5.6))
+    for lab, col, h, e, a, sd, old, n in H99:
+        ax.stairs(h / max(h.max(), 1e-12), e, color=col, lw=2.4, ls="--" if "our Z" in lab and "ext" in lab else "-",
+                  label=f"{lab}: {a:.1f} ± {sd:.1f} Gyr, ≥ 14.5 Gyr {old:.0%} ({n} sets pass)")
+    ax.axvspan(c["pub"] - 0.54, c["pub"] + 0.54, color="#e6e5e1", lw=0, zorder=0, label="Ying et al. 2025: 12.57 ± 0.54 Gyr")
+    ax.set_yticks([]); ax.set_ylim(0, 1.5); ax.set_xlabel("Age (Gyr)", color=INK); ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.legend(frameon=False, fontsize=8.5, loc="upper right")
+    ax.set_title(f"M30 age posteriors with the 99th-percentile 2D KS (Ying's choice), same {len(common)} physics sets, data, box and pipeline",
+                 fontsize=11, color=INK, loc="left")
+    f2.tight_layout(); f2.savefig(f"{HERE}/q99_only.png", dpi=120, facecolor="white")
     txt = "\n".join(out); open(f"{HERE}/q99_h.txt", "w").write(txt + "\n"); print(txt)
 
 
