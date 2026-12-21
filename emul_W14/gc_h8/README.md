@@ -49,3 +49,14 @@ request before they ran.
 - The idle A5500s on centurion05 are reserved.
 
 **Supported cards.** torch 2.8 cu128 is compiled for sm_70-sm_120, so every GPU type on the cluster runs it.
+
+## 2026-12-21: NaN rows repaired; full refit restarted
+
+- **The failure.** The full-set check failed: check_v8 saw an object dtype. Nine of the 1000 M30 sets each had one row
+  where all six H outputs were NaN. np.median over the 32 draws is NaN when a single draw diverges.
+- **How rare.** In 1024 fresh CPU draws at one of these points, none diverged. These are rare GPU-run events: 9 points
+  in about 1.9e8.
+- **The repair.** `fix_nan_rows.py` recomputed those 9 rows from 32 fresh draws each (all finite) and took their
+  median. Each file changed in that one line only (`fix_nan_rows.log`). Backups are in the session scratchpad.
+- **The generator.** `gen_gc_iso_h.py` now redraws any point whose median is non-finite and takes the NaN-free median.
+- **The refit.** `lit_fits/driver/run_h8b.sh` runs the full check and then the refit M30_H8 (top tier).

@@ -58,8 +58,8 @@ live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # 2026-12-19: + lm30w8* (age-head v8 test refits); + the W ext + v8 refits of all clusters (lm15w8, lm55aw8, lngc*w8, l47tucw8; generation lh_v8*). 2026-12-17: small test stages first (hypothesis tests lh_*, test-4 DSEP4 variants ld4v*), then submission order
 # 2026-12-17: the user's three tests (W Ying-matched, fine-mass DSEP4 and their refits) join the test class
 # 2026-12-19 (user: "do the M30 remake with emulator H as the priority"): H jobs (lh_hx*, lm30h8*, and the W comparison fit lm30w8s) first, then the test
-# class, then submission order
-live.sort(key=lambda a: 0 if names.get(a[0], "").startswith(("lh_hx", "lm30h8", "lm30w8s")) else (1 if names.get(a[0], "").startswith(("lh_", "ld4v", "lm30wym", "lm30d4f", "lm30w8", "lm15w8", "lm55aw8", "lngc4147w8", "lngc5053w8", "lngc5466w8", "lngc6362w8", "l47tucw8")) else 2))
+# class, then submission order. 2026-12-21 (user wants the 1000-set M30 v8 fit): + lm30w8 (all M30 v8 fits) and lm15w8 in the top tier
+live.sort(key=lambda a: 0 if names.get(a[0], "").startswith(("lh_hx", "lm30h8", "lm30w8", "lm15w8")) else (1 if names.get(a[0], "").startswith(("lh_", "ld4v", "lm30wym", "lm30d4f", "lm30w8", "lm15w8", "lm55aw8", "lngc4147w8", "lngc5053w8", "lngc5466w8", "lngc6362w8", "l47tucw8")) else 2))
 # 2026-12-17 fix: running tasks are never taken away, so count ALL campaign running CPUs first and share only the
 # remaining headroom (growth), small test stages first, then submission order. Total running <= cap by construction.
 growth = {}

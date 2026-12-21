@@ -70,6 +70,14 @@ def median_draws(Hm, eep, mass, phys):
             if chunk < 1 << 12:
                 raise
     out.pop("EEP", None); out.pop("mass", None)
+    # 2026-12-21: np.median is NaN when one of the 32 draws diverges (9 points in the 1000 M30 sets; fix_nan_rows.py).
+    # Such points are redrawn and take the median over their finite draws.
+    badp = ~np.all(np.isfinite(np.column_stack(list(out.values()))), axis=1)
+    for j in np.nonzero(badp)[0]:
+        raw = Hm.predict([float(eep[j])], [float(mass[j])], phys=phys, method="median", n_samples=N_DRAWS, raw=True, seed=seed + 500 + int(j))
+        for k in out:
+            out[k][j] = np.nanmedian(raw[k][0])
+        print(f"    non-finite median at EEP {float(eep[j]):.2f}, mass {float(mass[j]):.5f}: redrawn, NaN-free median", flush=True)
     return out
 
 
