@@ -60,3 +60,28 @@ The H model card notes that 0.2 % mass errors move post-turnoff counts by severa
 - `M30_best_H.png` (`best_m30_h.py`, the best_per_cluster figure for these fits). It draws H's best cell over the
   data: 11.9 Gyr, mu 14.80, E 0.016, KS 0.0157, p 0.13. It also shows the posteriors, region shares and cumulative
   distributions of H, W ext (our Z), W v7, DSEP4 and Ying.
+
+## 95th vs 99th percentile KS (2026-12-20; `q99_h.py`, `q99_h.txt`, `q99_h.png`; user: "does it cut off the 15-17 Gyr spike")
+
+The cells are the 50 sets kept by every fit, Ying's box, ages 10.0-16.8 every 0.4, and the 5 best stored cells per
+(set, age). Each is re-scored at q95 and q99, and each model gets its own 1000-draw null for each percentile. Posterior
+mean +- sd, with the weight at 14.5 Gyr or older and the number of sets carrying weight:
+
+| isochrones | q95 | q99 |
+|---|---|---|
+| W v7 production | 15.32 +- 1.52, 83 %, 37 | 15.75 +- 1.48, 89 %, 12 |
+| W, age head v8 only (our Z) | 13.00 +- 1.54, 18 %, 23 | 12.05 +- 0.57, 0 %, 6 |
+| W ext + v8 (our Z) | 12.70 +- 1.21, 9 %, 35 | 12.33 +- 0.75, 0 %, 12 |
+| W ext + v8 (Ying's Z) | 12.48 +- 1.00, 4 %, 39 | 12.42 +- 0.75, 0 %, 12 |
+| H + v8 (Ying's Z) | 12.60 +- 1.07, 5 %, 39 | 12.36 +- 0.69, 0 %, 14 |
+| DSEP4 real tracks | 12.49 +- 0.72, 0 %, 32 | 12.41 +- 0.65, 0 %, 17 |
+| Ying's isochrones | 12.37 +- 0.54, 0 %, 47 | 12.28 +- 0.48, 0 %, 30 |
+
+**The 99th percentile removes the small 15-17 Gyr bump left with v8 (W and H) but not v7's spike.** It is stricter:
+only 6-17 of 50 sets pass for the emulators, against 30 for Ying's isochrones.
+
+**Checks.** The q95 re-scores reproduce the stored KS to 1e-13 for W v7, W ext at Ying's Z and DSEP4, and to 1.5-5e-5
+for W v8 head only, W ext at our Z and H. Ying's isochrones reproduce to 7.8e-4, as in the earlier why_old test.
+
+**Note.** The W ext at Ying's Z null here comes from this test's own 1000 draws at the driver's cell (20264, 11.6 Gyr,
+mu 14.84, E 0.034). Its production bootstrap was still running.
