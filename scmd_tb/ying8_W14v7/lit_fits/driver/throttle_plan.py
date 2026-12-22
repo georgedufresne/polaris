@@ -59,15 +59,36 @@ live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # 2026-12-17: the user's three tests (W Ying-matched, fine-mass DSEP4 and their refits) join the test class
 # 2026-12-19 (user: "do the M30 remake with emulator H as the priority"): H jobs (lh_hx*, lm30h8*, and the W comparison fit lm30w8s) first, then the test
 # class, then submission order. 2026-12-21 (user wants the 1000-set M30 v8 fit): + lm30w8 (all M30 v8 fits) and lm15w8 in the top tier
-live.sort(key=lambda a: 0 if names.get(a[0], "").startswith(("lh_hx", "lm30h8", "lm30w8", "lm15w8")) else (1 if names.get(a[0], "").startswith(("lh_", "ld4v", "lm30wym", "lm30d4f", "lm30w8", "lm15w8", "lm55aw8", "lngc4147w8", "lngc5053w8", "lngc5466w8", "lngc6362w8", "l47tucw8")) else 2))
+# 2026-12-22: the 1-CPU H check (lh_hx_chkfull) waited 25 h behind M15_W8's pending tasks (same tier, later in
+# submission order). Top tier is now ranked: H jobs (lh_hx), M30 W8, M30 H8, then M15 W8.
+TOP = ("lh_hx", "lm30w8", "lm30h8", "lm15w8")
+def top_rank(n):
+    for i, p in enumerate(TOP):
+        if n.startswith(p):
+            return i / 10
+    return None
+live.sort(key=lambda a: top_rank(names.get(a[0], "")) if top_rank(names.get(a[0], "")) is not None else (1 if names.get(a[0], "").startswith(("lh_", "ld4v", "lm30wym", "lm30d4f", "lm30w8", "lm15w8", "lm55aw8", "lngc4147w8", "lngc5053w8", "lngc5466w8", "lngc6362w8", "l47tucw8")) else 2))
 # 2026-12-17 fix: running tasks are never taken away, so count ALL campaign running CPUs first and share only the
 # remaining headroom (growth), small test stages first, then submission order. Total running <= cap by construction.
 growth = {}
 for acct in CAP:
     camp_run = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
     growth[acct] = 0 if other_pend[acct] else max(0, CAP[acct] - other_run[acct] - camp_run)
+# 2026-12-22 hold: while run_h8b.sh (M30_H8, H v1.4 1000 sets) has not yet submitted its grid (lm30h8_g), only the H
+# check (lh_hx) and the M30 W8 stages may grow, so the CPUs that M30_W8's grid frees go to the H grid, not to M15_W8 or
+# the tier-1 refits. Ends by itself when lm30h8_g exists or run_h8b.sh has exited.
+import os
+def _alive(f):
+    try:
+        os.kill(int(open(f).read().split()[0]), 0); return True
+    except Exception:
+        return False
+h_wait = _alive(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'h8b.pid')) and \
+    not any(n.startswith('lm30h8') for n in names.values())
 for jid, acct, cpt, ntask in live:
     mr = run_tasks.get(jid, 0)
+    if h_wait and not names.get(jid, '').startswith(('lh_hx', 'lm30w8')) and jid not in gpu:
+        print(jid, mr, mr, acct); continue
     if jid in gpu:                 # GPU partition: outside the CPU caps, all tasks allowed
         print(jid, ntask, mr, acct); continue
     add = min(max(0, ntask - mr), growth[acct] // cpt) if jid in pend else 0
