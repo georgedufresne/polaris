@@ -74,20 +74,36 @@ growth = {}
 for acct in CAP:
     camp_run = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
     growth[acct] = 0 if other_pend[acct] else max(0, CAP[acct] - other_run[acct] - camp_run)
-# 2026-12-22 hold: while run_h8b.sh (M30_H8, H v1.4 1000 sets) has not yet submitted its grid (lm30h8_g), only the H
-# check (lh_hx) and the M30 W8 stages may grow, so the CPUs that M30_W8's grid frees go to the H grid, not to M15_W8 or
-# the tier-1 refits. Ends by itself when lm30h8_g exists or run_h8b.sh has exited.
-import os
+# 2026-12-23 stage-gap reservation (replaces the 12-22 H hold): on 12-23 47Tuc_W8's grid took the CPUs M30_W8's refinement
+# freed in the 2 min before M30_W8's bootstrap was submitted, and kept them (23 h workers). While a top-tier fit is between
+# Slurm stages (its driver alive, no posterior yet, no job of its name in the queue), arrays ranked below it may not grow,
+# for at most 45 min per gap (state/reserve_<prefix> holds the gap start), so a failed fit cannot idle CPUs for long.
+import os, time
+_D = os.path.dirname(os.path.abspath(sys.argv[1]))
+_FITS = "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/fits"
+RESERVE = [("lm30w8", "M30_W8", "v8all.pid"), ("lm30h8", "M30_H8", "h8b.pid"), ("lm15w8", "M15_W8", "v8all.pid")]
 def _alive(f):
     try:
-        os.kill(int(open(f).read().split()[0]), 0); return True
+        os.kill(int(open(os.path.join(_D, f)).read().split()[0]), 0); return True
     except Exception:
         return False
-h_wait = _alive(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'h8b.pid')) and \
-    not any(n.startswith('lm30h8') for n in names.values())
+hold_rank = None
+for pref, fit, pidf in RESERVE:
+    sf = os.path.join(_D, "state", f"reserve_{pref}")
+    gap = (_alive(pidf) and not os.path.exists(f"{_FITS}/{fit}_refined/posterior_strict/posterior_summary.csv")
+           and not any(n.startswith(pref) for n in names.values()))
+    if gap:
+        if not os.path.exists(sf):
+            open(sf, "w").write(str(time.time()))
+        if time.time() - float(open(sf).read() or 0) < 45 * 60:
+            r = top_rank(pref)
+            hold_rank = r if hold_rank is None else min(hold_rank, r)
+    elif os.path.exists(sf):
+        os.remove(sf)
 for jid, acct, cpt, ntask in live:
     mr = run_tasks.get(jid, 0)
-    if h_wait and not names.get(jid, '').startswith(('lh_hx', 'lm30w8')) and jid not in gpu:
+    _r = top_rank(names.get(jid, ''))
+    if hold_rank is not None and (_r is None or _r > hold_rank) and jid not in gpu:
         print(jid, mr, mr, acct); continue
     if jid in gpu:                 # GPU partition: outside the CPU caps, all tasks allowed
         print(jid, ntask, mr, acct); continue

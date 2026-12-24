@@ -154,11 +154,14 @@ def main():
             os.symlink(CODE, f"{O}/code")
         src_runs = runs or f"{base}/runs_all.txt"
         src_lim = lim or f"{base}/age_limits.json"
-        if not os.path.exists(f"{O}/runs.txt"):
+        # 2026-12-23: an EMPTY runs.txt left by a failed earlier attempt is replaced (M30_H8 ran with 0 sets on 12-23)
+        if not os.path.exists(f"{O}/runs.txt") or not open(f"{O}/runs.txt").read().split():
             open(f"{O}/runs.txt", "w").write(open(src_runs).read())
         if not os.path.exists(f"{O}/age_limits.json"):
             open(f"{O}/age_limits.json", "w").write(open(src_lim).read())
         n = len(open(f"{O}/runs.txt").read().split())
+        if n == 0:
+            sys.exit(f"{fit}: no runs in {O}/runs.txt (source {src_runs})")
         nd = round((dm[1] - dm[0]) / 0.01 - 0.5) + 1
         ne = round((ebv[1] - ebv[0]) / 0.01 - 0.5) + 1
         no = (round((o_dm[1] - o_dm[0]) / 0.01) + 1) * (round((o_e[1] - o_e[0]) / 0.01) + 1)
