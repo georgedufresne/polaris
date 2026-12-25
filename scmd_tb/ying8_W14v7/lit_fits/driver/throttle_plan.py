@@ -105,6 +105,16 @@ for pref, fit, pidf in RESERVE:
             hold_rank = r if hold_rank is None else min(hold_rank, r)
     elif os.path.exists(sf):
         os.remove(sf)
+# 2026-12-25 boost (user: "Let's use the other 240 until m30 vcbox finishes ... 250 on the free account ... for this test"):
+# while M30_VCBOX's driver is alive and it has no posterior, ITS arrays (lm30vc*) may grow up to physics 480 / free 250
+# (the physics group cap is 480); every other array keeps the normal caps above. Switches itself off when the fit ends.
+BOOST = {"physics": 480, "free": 32}         # free: the account caps each user at 32 (sacctmgr GrpTRES cpu=32)
+vc_on = _alive("vcbox.pid") and not os.path.exists(f"{_FITS}/M30_VCBOX_refined/posterior_strict/posterior_summary.csv")
+growth_hi = {}
+for acct in CAP:
+    camp_run = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
+    growth_hi[acct] = 0 if other_pend[acct] else max(0, (BOOST if vc_on else CAP)[acct] - other_run[acct] - camp_run)
+    growth[acct] = min(growth[acct], growth_hi[acct])
 for jid, acct, cpt, ntask in live:
     mr = run_tasks.get(jid, 0)
     _r = top_rank(names.get(jid, ''))
@@ -112,6 +122,7 @@ for jid, acct, cpt, ntask in live:
         print(jid, mr, mr, acct); continue
     if jid in gpu:                 # GPU partition: outside the CPU caps, all tasks allowed
         print(jid, ntask, mr, acct); continue
-    add = min(max(0, ntask - mr), growth[acct] // cpt) if jid in pend else 0
-    growth[acct] -= add * cpt
+    pool = growth_hi if names.get(jid, "").startswith("lm30vc") else growth
+    add = min(max(0, ntask - mr), pool[acct] // cpt) if jid in pend else 0
+    growth[acct] = max(0, growth[acct] - add * cpt); growth_hi[acct] = max(0, growth_hi[acct] - add * cpt)
     print(jid, mr + add, mr, acct)
