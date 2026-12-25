@@ -1,0 +1,10 @@
+#!/bin/bash -l
+#SBATCH --partition=standard
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=4:00:00
+# rescore.py MODE FIT TASK NT (restartable). Submitted held by driver/run_rescore.sh with --job-name, --export=FIT,MODE,NT
+# and registered in driver/active.txt for the CPU planner.
+H=/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/compare/rescore
+export OMP_NUM_THREADS=1
+cd $H && /dartfs-hpc/scratch/f007058/envs/fidanka-env/bin/python rescore.py $MODE $FIT $SLURM_ARRAY_TASK_ID $NT

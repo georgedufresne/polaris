@@ -61,7 +61,9 @@ live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # class, then submission order. 2026-12-21 (user wants the 1000-set M30 v8 fit): + lm30w8 (all M30 v8 fits) and lm15w8 in the top tier
 # 2026-12-22: the 1-CPU H check (lh_hx_chkfull) waited 25 h behind M15_W8's pending tasks (same tier, later in
 # submission order). Top tier is now ranked: H jobs (lh_hx), M30 W8, M30 H8, then M15 W8.
-TOP = ("lh_hx", "lm30w8", "lm30h8", "lm15w8")
+# 2026-12-25 (user: "try your hardest" on the bounds/rescoring tests): + lm30rs (M30 rescoring tests: MF slope, region
+# split) after M30 H8 and before M15 W8
+TOP = ("lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
 def top_rank(n):
     for i, p in enumerate(TOP):
         if n.startswith(p):
