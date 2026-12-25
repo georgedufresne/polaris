@@ -3,9 +3,11 @@
 Ying's clusters without fixing distance and reddening and without retraining). Posterior rule, nulls and code are
 production's (frozen isochronetoolbox.scmd, crn draws, strict posterior: lowest-KS cell per (set, age), cut mean + 3 sd of
 the null, null-KDE weight); two pieces are changed, one at a time and then together:
-  7. mass-function slope as a nuisance parameter: each cell is re-drawn with the fit's slope + (-0.5, 0, +0.5)
-     (M30: -1.3 / -0.8 production / -0.3 = the central-field slope of Cadelano et al. 2020); each slope has its own
-     bootstrap null; "MF marginal" sums the null-KDE likelihood over the three slopes (flat prior on the slope).
+  7. mass-function slope as a nuisance parameter: each cell is re-drawn with the fit's slope + (0, +0.5, +0.8, +1.2)
+     (M30: -0.8 production / -0.3 / 0.0 / +0.4; Cadelano et al. 2020 find the slope flattening inward to about +0.45 in
+     M30's core, and ymatch/goodmodel found +0.4 preferred by every model on 6 sets; 2026-12-25 why_old_map: the young fits
+     fail on the main-sequence star counts below the TO, which the old fits absorb, while the old fits are worse on the
+     SGB/RGB); each slope has its own bootstrap null; "MF marginal" sums the null-KDE likelihood over the four slopes.
   6. region-split statistic: the KS window is split at the observed turnoff (TO = bluest point of the observed ridge):
      SGB+RGB (v < TO - 0.5), turnoff (TO - 0.5 to TO + 0.6), main sequence (v > TO + 0.6); the 2D KS (95th percentile)
      is computed in each region separately (each region's own ECDFs), standardised by that region's null (mean, sd from
@@ -32,7 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COLS = ["ks_statistic", "simulation_id", "age_gyr", "distance_modulus", "extinction_ebv"]
 AGES = np.round(np.arange(9.0, 17.01, 0.2), 1)
 K_ALL, K_LIT, NBOOT = 3, 2, 1000
-DSLOPE = {"m": -0.5, "0": 0.0, "p": 0.5}
+DSLOPE = {"0": 0.0, "p": 0.5, "q": 0.8, "r": 1.2}       # offsets from the fit's slope (M30: -0.8, -0.3, 0.0, +0.4)
 REG = ("rgb", "to", "ms")
 
 
@@ -222,14 +224,14 @@ def summary(fit):
            f"{np.nanmax(np.abs(nb.ks_0.values - prod)):.1e}",
            f"  regions (observed TO at F606W {R['v_to']:.2f}): SGB+RGB < {R['edges'][0]:.2f} ({R['n'][0]} stars), turnoff "
            f"{R['edges'][0]:.2f}-{R['edges'][1]:.2f} ({R['n'][1]}), main sequence > {R['edges'][1]:.2f} ({R['n'][2]})",
-           f"  slopes: {s0 - 0.5:+.2f} / {s0:+.2f} (production) / {s0 + 0.5:+.2f}; nulls (mean +- sd): "
+           f"  slopes: " + " / ".join(f"{s0 + d:+.2f}" for d in DSLOPE.values()) + " (first = production); nulls (mean +- sd): "
            + "; ".join(f"{s0 + d:+.2f}: KS {nb[f'ks_{t}'].mean():.4f} +- {nb[f'ks_{t}'].std():.4f}" for t, d in DSLOPE.items()),
            "  region nulls at the production slope: " + "; ".join(f"{g} {nb[f'{g}_0'].mean():.4f} +- {nb[f'{g}_0'].std():.4f}" for g in REG),
            f"  literature bounds: E68 >= {elo:.4f}, mu0 {mlo:.3f}-{mhi:.3f}"]
     V = {}
     for t, d in DSLOPE.items():
         V[f"7 MF slope {s0 + d:+.2f}" + (" (production)" if d == 0 else "")] = [(x, x[f"ks_{t}"].values, nb[f"ks_{t}"].values)]
-    V["7 MF marginal (3 slopes summed)"] = [(x, x[f"ks_{t}"].values, nb[f"ks_{t}"].values) for t in DSLOPE]
+    V["7 MF marginal (4 slopes summed)"] = [(x, x[f"ks_{t}"].values, nb[f"ks_{t}"].values) for t in DSLOPE]
     for t, d in DSLOPE.items():
         z, zn = zstat(x, nb, REG, t)
         V[f"6 region split Z, slope {s0 + d:+.2f}"] = [(x, z, zn)]
@@ -258,7 +260,7 @@ def summary(fit):
     txt = "\n".join(out); open(f"{HERE}/rescore_{fit}.txt", "w").write(txt + "\n"); print(txt)
     INK, MUTED = "#1a1a1a", "#5f5e5a"
     show = [(f"7 MF slope {s0:+.2f} (production)", "#1a1a1a", "-"), (f"7 MF slope {s0 + 0.5:+.2f}", "#257de0", "-"),
-            ("7 MF marginal (3 slopes summed)", "#257de0", "--"), (f"6 region split Z, slope {s0:+.2f}", "#f47230", "-"),
+            ("7 MF marginal (4 slopes summed)", "#257de0", "--"), (f"7 MF slope {s0 + 1.2:+.2f}", "#5b2a86", "-"), (f"6 region split Z, slope {s0:+.2f}", "#f47230", "-"),
             ("6+7 region split Z, MF marginal", "#f47230", "--"), ("  diag: Z without the main sequence, MF marginal", "#5b2a86", ":")]
     fig, axs = plt.subplots(1, 2, figsize=(16, 5.8), sharey=True)
     for ax, blab in zip(axs, ("no bounds", [k for k in dict.fromkeys(b for b, _ in res)][1])):
