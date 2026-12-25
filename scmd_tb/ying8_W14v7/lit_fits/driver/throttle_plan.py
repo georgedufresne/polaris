@@ -63,7 +63,9 @@ live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # submission order). Top tier is now ranked: H jobs (lh_hx), M30 W8, M30 H8, then M15 W8.
 # 2026-12-25 (user: "try your hardest" on the bounds/rescoring tests): + lm30rs (M30 rescoring tests: MF slope, region
 # split) after M30 H8 and before M15 W8
-TOP = ("lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
+# 2026-12-25 (user: "do the 1000 set grid do it asap and make sure it's his box ... it has to be prioritized hard"): lm30vc
+# (M30_VCBOX: W8, V&C colours, Ying's box and ages, all sets) FIRST
+TOP = ("lm30vc", "lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
 def top_rank(n):
     for i, p in enumerate(TOP):
         if n.startswith(p):
@@ -83,7 +85,8 @@ for acct in CAP:
 import os, time
 _D = os.path.dirname(os.path.abspath(sys.argv[1]))
 _FITS = "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/fits"
-RESERVE = [("lm30w8", "M30_W8", "v8all.pid"), ("lm30h8", "M30_H8", "h8b.pid"), ("lm15w8", "M15_W8", "v8all.pid")]
+RESERVE = [("lm30w8", "M30_W8", "v8all.pid"), ("lm30h8", "M30_H8", "h8b.pid"), ("lm30vc", "M30_VCBOX", "vcbox.pid"),
+           ("lm15w8", "M15_W8", "v8all.pid")]
 def _alive(f):
     try:
         os.kill(int(open(os.path.join(_D, f)).read().split()[0]), 0); return True

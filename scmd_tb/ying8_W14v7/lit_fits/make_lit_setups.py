@@ -112,6 +112,18 @@ FITS["M30_W8S"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_V8}/iso_m30
                    f"{_H8}/runs_ok_m30s60_w.txt", f"{_H8}/age_limits_m30s60_w.json")
 FITS["M30_H8"] = ("M30", "M30", {"iso": f"{_H8}/iso_m30w1000/{{run}}/isos/isochrones_example.txt"},
                   f"{_H8}/runs_ok_m30w1000.txt", f"{_H8}/age_limits_m30w1000.json")
+# 2026-12-25 (user: "i want a 1000 grid on this"): M30_VCW8 = M30_W8 with ONE change, Ying's colour system (the cluster V&C
+# table, as M30_W8S) instead of MIST, on the literature grid, all sets: the missing rung between M30_W8S (V&C, Ying's box,
+# 12.38) and M30_W8 (MIST, literature grid, 16.56) -- does the colour table or the wider grid open the old corner?
+FITS["M30_VCW8"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_V8}/iso_m30w1000/{{run}}/isos/isochrones_example.txt"},
+                    f"{_V8}/runs_ok_m30w1000.txt", f"{_V8}/age_limits_m30w1000.json")
+# 2026-12-25 (user: "do the 1000 set grid ... make sure it's his box"; "His isochrones stop at 16.0"): M30_VCBOX = Ying's
+# recipe with our isochrones, all sets: W ext + v8 (Ying's Z), his colour system (V&C), his box (the production M30 grid,
+# mu606 14.60-14.90, E 0-0.10) and his ages (8.0-16.0 every 0.2). The 1000-set version of M30_W8S (60 sets: 12.38).
+# (M30_VCW8, the literature-grid version, was stopped on request before any unit finished.)
+BOX_ONLY.add("M30_VCBOX")
+FITS["M30_VCBOX"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_V8}/iso_m30w1000/{{run}}/isos/isochrones_example.txt",
+                                    "ages": YING_AGES}, f"{_V8}/runs_ok_m30w1000.txt", f"{_V8}/age_limits_m30w1000.json")
 
 
 def nodes(lo, hi, step):
