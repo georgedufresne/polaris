@@ -43,6 +43,9 @@ def boot(task, ntask):
 def post(PL, y, null):
     m0, s0 = null.mean(), null.std()
     w = PL.variant(y, PL.Kernel(null), m0, s0, None, mode="flat")
+    if w.empty:                                           # nothing passes the cut (2026-12-24: a 50-set q99 case)
+        return dict(w=w, p=np.array([]), a=np.nan, sd=np.nan, q16=np.nan, q50=np.nan, q84=np.nan, old=np.nan, top=np.nan,
+                    nsets=0, m0=m0, s0=s0)
     p = w.P_KS_normalized.values / w.P_KS_normalized.sum(); age = w.age_gyr.values
     a = float(np.sum(p * age)); sd = float(np.sqrt(np.sum(p * (age - a) ** 2)))
     o = np.argsort(age); c = np.cumsum(p[o]); q16, q50, q84 = (float(age[o][np.searchsorted(c, q)]) for q in (0.16, 0.5, 0.84))
