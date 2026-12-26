@@ -120,9 +120,16 @@ for acct in CAP:
     camp_run = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
     growth_hi[acct] = 0 if other_pend[acct] else max(0, (BOOST if vc_on else CAP)[acct] - other_run[acct] - camp_run)
     growth[acct] = min(growth[acct], growth_hi[acct])
+# 2026-12-26 (user: "pause the leftover ones: M15_W8 that way we can run NGC5053_VCBOX99 faster"): while NGC5053_VCBOX99's
+# driver is alive and it has no posterior, M15_W8's arrays (lm15w8*) get 0 (held: no new tasks; pause_fit.sh cancelled the
+# running ones and released their units). Resumes by itself when the posterior exists.
+PAUSED = ("lm15w8",) if (_alive("n5053box99.pid")
+                         and not os.path.exists(f"{_FITS}/NGC5053_VCBOX99_refined/posterior_strict/posterior_summary.csv")) else ()
 for jid, acct, cpt, ntask in live:
     mr = run_tasks.get(jid, 0)
     _r = top_rank(names.get(jid, ''))
+    if PAUSED and names.get(jid, '').startswith(PAUSED):
+        print(jid, 0, mr, acct); continue
     if hold_rank is not None and (_r is None or _r > hold_rank) and jid not in gpu:
         print(jid, mr, mr, acct); continue
     if jid in gpu:                 # GPU partition: outside the CPU caps, all tasks allowed
