@@ -178,6 +178,7 @@ SPEC["M30_H8S"] = dict(SPEC["M30_W"], model="H v1.4 + age head v8 (32-draw media
 SPEC["M30_W8S"] = dict(SPEC["M30_W"], model="W ext + age head v8, Ying's Z, V&C colours, Ying's box", prod_dir=None)
 # 2026-12-25: M30_VCBOX = M30_W8S on all 1000 sets with his ages (8.0-16.0); make_lit_setups.py M30_VCBOX
 SPEC["M30_VCBOX"] = dict(SPEC["M30_W"], model="W ext + age head v8, Ying's Z, V&C colours, Ying's box and ages, 1000 sets", prod_dir=None)
+SPEC["M30_VCBOX99"] = dict(SPEC["M30_VCBOX"], model=SPEC["M30_VCBOX"]["model"] + ", KS at the 99th percentile (Martin's)")
 SPEC["M30_H8"] = dict(SPEC["M30_W"], model="H v1.4 + age head v8 (32-draw median), Ying's Z", prod_dir=None)
 SPEC["M30_W8B"] = dict(SPEC["M30_W"], model="W v1.4 interim + age head v7 (production), V&C colours, Ying's box")
 SPEC["M30_W8H"] = dict(SPEC["M30_W"], model="W v1.4 interim + age head v8, V&C colours, Ying's box")

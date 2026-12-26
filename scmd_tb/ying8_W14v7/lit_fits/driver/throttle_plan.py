@@ -86,6 +86,7 @@ import os, time
 _D = os.path.dirname(os.path.abspath(sys.argv[1]))
 _FITS = "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/fits"
 RESERVE = [("lm30w8", "M30_W8", "v8all.pid"), ("lm30h8", "M30_H8", "h8b.pid"), ("lm30vc", "M30_VCBOX", "vcbox.pid"),
+           ("lm30vcbox9", "M30_VCBOX99", "vcbox99.pid"),   # 2026-12-25: M30_VCBOX at the 99th percentile, normal caps
            ("lm15w8", "M15_W8", "v8all.pid")]
 def _alive(f):
     try:
@@ -109,7 +110,9 @@ for pref, fit, pidf in RESERVE:
 # while M30_VCBOX's driver is alive and it has no posterior, ITS arrays (lm30vc*) may grow up to physics 480 / free 250
 # (the physics group cap is 480); every other array keeps the normal caps above. Switches itself off when the fit ends.
 BOOST = {"physics": 480, "free": 32}         # free: the account caps each user at 32 (sacctmgr GrpTRES cpu=32)
-vc_on = _alive("vcbox.pid") and not os.path.exists(f"{_FITS}/M30_VCBOX_refined/posterior_strict/posterior_summary.csv")
+# 2026-12-25 (user: "you can use all 480 cpus today so the vcbox99 test"): the same boost for M30_VCBOX99 (run_vcbox99.sh)
+vc_on = any(_alive(pf) and not os.path.exists(f"{_FITS}/{ft}_refined/posterior_strict/posterior_summary.csv")
+            for pf, ft in (("vcbox.pid", "M30_VCBOX"), ("vcbox99.pid", "M30_VCBOX99")))
 growth_hi = {}
 for acct in CAP:
     camp_run = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)

@@ -124,6 +124,11 @@ FITS["M30_VCW8"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_V8}/iso_m3
 BOX_ONLY.add("M30_VCBOX")
 FITS["M30_VCBOX"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_V8}/iso_m30w1000/{{run}}/isos/isochrones_example.txt",
                                     "ages": YING_AGES}, f"{_V8}/runs_ok_m30w1000.txt", f"{_V8}/age_limits_m30w1000.json")
+# 2026-12-25 (user: "Full refit of M30_VCBOX at the 99th percentile ... let's do this"): M30_VCBOX99 = M30_VCBOX with the
+# 2D-KS statistic at the 99th percentile of |ECDF diff| (Martin's vorbin_chi2.py: np.partition(delta_ecdf, int(0.99 n)))
+# instead of our 95th: grid, refinement, a new bootstrap null and the posterior, all at 99. Nothing else changes.
+BOX_ONLY.add("M30_VCBOX99")
+FITS["M30_VCBOX99"] = ("M30", "M30", dict(FITS["M30_VCBOX"][2], ks_percentile=99.0), FITS["M30_VCBOX"][3], FITS["M30_VCBOX"][4])
 
 
 def nodes(lo, hi, step):
