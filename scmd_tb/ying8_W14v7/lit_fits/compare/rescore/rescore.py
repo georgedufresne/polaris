@@ -285,3 +285,6 @@ if __name__ == "__main__":
         summary(fit)
     else:
         {"score": score, "boot": boot}[cmd](fit, int(sys.argv[3]), int(sys.argv[4]))
+        # 2026-12-25: 20 of 240 M30_W8 score tasks wrote every cell, then hit "munmap_chunk(): invalid pointer" in the
+        # interpreter teardown and hung until the 4 h limit. Every row is already on disk (to_csv per cell), so skip it.
+        sys.stdout.flush(); sys.stderr.flush(); os._exit(0)
