@@ -65,7 +65,7 @@ live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # split) after M30 H8 and before M15 W8
 # 2026-12-25 (user: "do the 1000 set grid do it asap and make sure it's his box ... it has to be prioritized hard"): lm30vc
 # (M30_VCBOX: W8, V&C colours, Ying's box and ages, all sets) FIRST
-TOP = ("lm30vc", "lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
+TOP = ("lm30vc", "lngc5053vc", "lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
 def top_rank(n):
     for i, p in enumerate(TOP):
         if n.startswith(p):
@@ -87,6 +87,7 @@ _D = os.path.dirname(os.path.abspath(sys.argv[1]))
 _FITS = "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/fits"
 RESERVE = [("lm30w8", "M30_W8", "v8all.pid"), ("lm30h8", "M30_H8", "h8b.pid"), ("lm30vc", "M30_VCBOX", "vcbox.pid"),
            ("lm30vcbox9", "M30_VCBOX99", "vcbox99.pid"),   # 2026-12-25: M30_VCBOX at the 99th percentile, normal caps
+           ("lngc5053vc", "NGC5053_VCBOX99", "n5053box99.pid"),   # 2026-12-26: his recipe on NGC 5053, normal caps
            ("lm15w8", "M15_W8", "v8all.pid")]
 def _alive(f):
     try:

@@ -129,6 +129,16 @@ FITS["M30_VCBOX"] = ("M30", "M30", {"bc": VC.format("M30"), "iso": f"{_V8}/iso_m
 # instead of our 95th: grid, refinement, a new bootstrap null and the posterior, all at 99. Nothing else changes.
 BOX_ONLY.add("M30_VCBOX99")
 FITS["M30_VCBOX99"] = ("M30", "M30", dict(FITS["M30_VCBOX"][2], ks_percentile=99.0), FITS["M30_VCBOX"][3], FITS["M30_VCBOX"][4])
+# 2026-12-26 (user: "with NGC 5053 let's again use the binary fraction and imf from the papers beneath the ying galactic globular
+# cluster paper. 1000 . then using his grid space with his colorus and see how well we can replicated p99 ks as well"):
+# NGC5053_VCBOX99 = M30_VCBOX99's recipe for NGC 5053: W ext + v8 (Ying's Z), V&C colours, his box (the production NGC5053
+# grid = his global_var.py define_range: mu606 16.1-16.4, E 0-0.03), his ages 8.0-16.0, KS at the 99th percentile, all sets.
+# Binary 0.073 = Milone+2012 Table 2 WFC field f(q>0.5) 0.073 +- 0.005; PDMF -1.26 = Ebrahimi+2020 Table 4 global (0.2-0.8
+# Msun) -1.26 +- 0.04 (both = his global_var.py; audit A1/A2). Set explicitly although the production setup already has them.
+BOX_ONLY.add("NGC5053_VCBOX99")
+FITS["NGC5053_VCBOX99"] = ("NGC5053", "NGC5053", {"bc": VC.format("NGC5053"), "iso": f"{_V8}/iso_ngc5053w1000/{{run}}/isos/isochrones_example.txt",
+                                                  "ages": YING_AGES, "ks_percentile": 99.0, "imf_slope": -1.26, "binary_fraction": 0.073},
+                           f"{_V8}/runs_ok_ngc5053w1000.txt", f"{_V8}/age_limits_ngc5053w1000.json")
 
 
 def nodes(lo, hi, step):
