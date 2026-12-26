@@ -113,7 +113,8 @@ for pref, fit, pidf in RESERVE:
 BOOST = {"physics": 480, "free": 32}         # free: the account caps each user at 32 (sacctmgr GrpTRES cpu=32)
 # 2026-12-25 (user: "you can use all 480 cpus today so the vcbox99 test"): the same boost for M30_VCBOX99 (run_vcbox99.sh)
 vc_on = any(_alive(pf) and not os.path.exists(f"{_FITS}/{ft}_refined/posterior_strict/posterior_summary.csv")
-            for pf, ft in (("vcbox.pid", "M30_VCBOX"), ("vcbox99.pid", "M30_VCBOX99")))
+            for pf, ft in (("vcbox.pid", "M30_VCBOX"), ("vcbox99.pid", "M30_VCBOX99"),
+                           ("n5053box99.pid", "NGC5053_VCBOX99")))   # 2026-12-26 (user: "we can go beyond 240 cpus in physics, use 480")
 growth_hi = {}
 for acct in CAP:
     camp_run = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
@@ -126,7 +127,7 @@ for jid, acct, cpt, ntask in live:
         print(jid, mr, mr, acct); continue
     if jid in gpu:                 # GPU partition: outside the CPU caps, all tasks allowed
         print(jid, ntask, mr, acct); continue
-    pool = growth_hi if names.get(jid, "").startswith("lm30vc") else growth
+    pool = growth_hi if names.get(jid, "").startswith(("lm30vc", "lngc5053vc")) else growth
     add = min(max(0, ntask - mr), pool[acct] // cpt) if jid in pend else 0
     growth[acct] = max(0, growth[acct] - add * cpt); growth_hi[acct] = max(0, growth_hi[acct] - add * cpt)
     print(jid, mr + add, mr, acct)
