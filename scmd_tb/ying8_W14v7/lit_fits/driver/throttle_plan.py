@@ -65,7 +65,9 @@ live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # split) after M30 H8 and before M15 W8
 # 2026-12-25 (user: "do the 1000 set grid do it asap and make sure it's his box ... it has to be prioritized hard"): lm30vc
 # (M30_VCBOX: W8, V&C colours, Ying's box and ages, all sets) FIRST
-TOP = ("lm30vc", "lngc5053vc", "lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
+# 2026-12-27 (user: "Let's do M15 and M55 and NGC 4147 ... pause anyhting currently running. so go up to 480 for these 3
+# clusters"): the three *_VCBOX99 fits first (lngc4147vc, lm55avcbox, lm15vcbox9)
+TOP = ("lngc4147vc", "lm55avcbox", "lm15vcbox9", "lm30vc", "lngc5053vc", "lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
 def top_rank(n):
     for i, p in enumerate(TOP):
         if n.startswith(p):
@@ -112,7 +114,11 @@ for pref, fit, pidf in RESERVE:
 # (the physics group cap is 480); every other array keeps the normal caps above. Switches itself off when the fit ends.
 BOOST = {"physics": 480, "free": 32}         # free: the account caps each user at 32 (sacctmgr GrpTRES cpu=32)
 # 2026-12-25 (user: "you can use all 480 cpus today so the vcbox99 test"): the same boost for M30_VCBOX99 (run_vcbox99.sh)
-vc_on = any(_alive(pf) and not os.path.exists(f"{_FITS}/{ft}_refined/posterior_strict/posterior_summary.csv")
+# 2026-12-27: the three *_VCBOX99 fits (run_box99x3.sh, box99x3.pid) get the same boost while any of them has no posterior
+BOX3 = {"lngc4147vc": "NGC4147_VCBOX99", "lm55avcbox": "M55A_VCBOX99", "lm15vcbox9": "M15_VCBOX99"}
+box3_left = [p for p, ft in BOX3.items() if not os.path.exists(f"{_FITS}/{ft}_refined/posterior_strict/posterior_summary.csv")]
+box3_on = _alive("box99x3.pid") and bool(box3_left)
+vc_on = box3_on or any(_alive(pf) and not os.path.exists(f"{_FITS}/{ft}_refined/posterior_strict/posterior_summary.csv")
             for pf, ft in (("vcbox.pid", "M30_VCBOX"), ("vcbox99.pid", "M30_VCBOX99"),
                            ("n5053box99.pid", "NGC5053_VCBOX99")))   # 2026-12-26 (user: "we can go beyond 240 cpus in physics, use 480")
 growth_hi = {}
@@ -125,16 +131,30 @@ for acct in CAP:
 # running ones and released their units). Resumes by itself when the posterior exists.
 PAUSED = ("lm15w8",) if (_alive("n5053box99.pid")
                          and not os.path.exists(f"{_FITS}/NGC5053_VCBOX99_refined/posterior_strict/posterior_summary.csv")) else ()
+# 2026-12-27: while box3_on, EVERY other CPU array gets 0 (held; pause_fit.sh cancelled their running workers), and the
+# physics boost (480) is split evenly over the *_VCBOX99 fits that still lack a posterior (each fit: all its arrays
+# together <= 480 / n_left physics CPUs), so a fit between stages keeps its share and none starves; free (32) goes in
+# rank order. A fit's share passes to the others once its posterior exists.
+share = {}
+if box3_on:
+    for p in box3_left:
+        share[p] = max(0, BOOST["physics"] // len(box3_left) - sum(run_cpu.get(j, 0) for j, ac, _, _ in live
+                                                                    if ac == "physics" and names.get(j, "").startswith(p)))
 for jid, acct, cpt, ntask in live:
     mr = run_tasks.get(jid, 0)
     _r = top_rank(names.get(jid, ''))
+    p3 = next((p for p in BOX3 if names.get(jid, '').startswith(p)), None)
+    if box3_on and p3 is None and jid not in gpu:
+        print(jid, 0, mr, acct); continue
     if PAUSED and names.get(jid, '').startswith(PAUSED):
         print(jid, 0, mr, acct); continue
     if hold_rank is not None and (_r is None or _r > hold_rank) and jid not in gpu:
         print(jid, mr, mr, acct); continue
     if jid in gpu:                 # GPU partition: outside the CPU caps, all tasks allowed
         print(jid, ntask, mr, acct); continue
-    pool = growth_hi if names.get(jid, "").startswith(("lm30vc", "lngc5053vc")) else growth
+    pool = growth_hi if names.get(jid, "").startswith(("lm30vc", "lngc5053vc") + tuple(BOX3)) else growth
     add = min(max(0, ntask - mr), pool[acct] // cpt) if jid in pend else 0
+    if p3 in share and acct == "physics":
+        add = min(add, share[p3] // cpt); share[p3] -= add * cpt
     growth[acct] = max(0, growth[acct] - add * cpt); growth_hi[acct] = max(0, growth_hi[acct] - add * cpt)
     print(jid, mr + add, mr, acct)

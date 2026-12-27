@@ -182,6 +182,12 @@ SPEC["M30_VCBOX99"] = dict(SPEC["M30_VCBOX"], model=SPEC["M30_VCBOX"]["model"] +
 # 2026-12-26: NGC5053_VCBOX99 = M30_VCBOX99's recipe for NGC 5053 (his box, ages, V&C colours, KS 99th, binary 0.073, PDMF -1.26)
 SPEC["NGC5053_VCBOX99"] = dict(SPEC["NGC5053_W"], model="W ext + age head v8, Ying's Z, V&C colours, Ying's box and ages, 1000 sets, "
                                "KS at the 99th percentile (Martin's)", prod_dir=None)
+# 2026-12-27: the same recipe on M15, M55 (M55A sets) and NGC 4147 (make_lit_setups.py *_VCBOX99; binary/PDMF from the cited papers)
+for _b, _n in (("M15_W", "M15_VCBOX99"), ("M55A_W", "M55A_VCBOX99"), ("NGC4147_W", "NGC4147_VCBOX99")):
+    SPEC[_n] = dict(SPEC[_b], model="W ext + age head v8, Ying's Z, V&C colours, Ying's box and ages, 1000 sets, "
+                    "KS at the 99th percentile (Martin's)", prod_dir=None, prod_variant="posterior_strict", prod_box=None)
+SPEC["M15_VCBOX99"]["old_box"] = ((15.3, 15.6), (0.08, 0.15))          # his global_var.py / outchi2_2dks_rerun range
+SPEC["M15_VCBOX99"]["bins"] = dict(M15_BINS, age=(7.95, 16.15, 0.1), dm=(15.295, 15.615, 0.01), ebv=(0.0775, 0.1551, 0.005))
 SPEC["M30_H8"] = dict(SPEC["M30_W"], model="H v1.4 + age head v8 (32-draw median), Ying's Z", prod_dir=None)
 SPEC["M30_W8B"] = dict(SPEC["M30_W"], model="W v1.4 interim + age head v7 (production), V&C colours, Ying's box")
 SPEC["M30_W8H"] = dict(SPEC["M30_W"], model="W v1.4 interim + age head v8, V&C colours, Ying's box")

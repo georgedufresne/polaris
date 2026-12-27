@@ -139,6 +139,29 @@ BOX_ONLY.add("NGC5053_VCBOX99")
 FITS["NGC5053_VCBOX99"] = ("NGC5053", "NGC5053", {"bc": VC.format("NGC5053"), "iso": f"{_V8}/iso_ngc5053w1000/{{run}}/isos/isochrones_example.txt",
                                                   "ages": YING_AGES, "ks_percentile": 99.0, "imf_slope": -1.26, "binary_fraction": 0.073},
                            f"{_V8}/runs_ok_ngc5053w1000.txt", f"{_V8}/age_limits_ngc5053w1000.json")
+# 2026-12-27 (user: "let's now do the rest of the clusters ... Let's do M15 and M55 and NGC 4147 ... with the other stuff the
+# colours the same ... look beyond the paper for like binary fraction and imf, then make sure were taking his box with age,
+# distance redenning"): the NGC5053_VCBOX99 recipe on three more clusters. W ext + v8 (Ying's Z), the cluster's V&C table, his
+# box (his global_var.py define_range), his ages 8.0-16.0, KS at the 99th percentile, all 1000 sets. Binary fraction and PDMF
+# from the papers his paper cites (audit A1/A2), not his table:
+#   M15: binary 0.017 = Milone+2012 Table 2 NGC 7078 WFC f(q>0.5) 0.017 +- 0.003 (his 0.013 is the NGC 7089/M2 row below it);
+#        PDMF -1.00 = Ebrahimi+2020 NGC 7078 global -1.00 +- 0.04 (his Table 5 cites Paust+2010, which has no M15; his code
+#        uses -0.99 only because his sampler divides by alpha + 1). Box mu606 15.3-15.6, E 0.08-0.15 (= his M15
+#        outchi2_2dks_rerun file's range); the M15 production grid (15.15-15.60, E 0-0.12) is not his box, hence BOX_GRID.
+#   M55: binary 0.040 = Milone+2012 NGC 6809 WFC 0.040 +- 0.003; PDMF -0.83 = Ebrahimi+2020 NGC 6809 -0.83 +- 0.07 (both = his).
+#        Sets: M55A (his M55 sets with [alpha/Fe] + 0.2, i.e. his Table 4 N(0.40, 0.10); his own files have ~0.2), as M55A_W8:
+#        the only M55 sets with W8 isochrones and a V&C table. Box 13.8-14.1, E 0.08-0.15 (= production grid).
+#   NGC 4147: binary 0.029 = Milone+2012 WFC 0.029 +- 0.005; PDMF +0.03 = Sollima & Baumgardt 2017 Table 1 +0.03 +- 0.05
+#        (both = his). Box 16.2-16.5, E 0-0.03 (= production grid).
+BOX_GRID = {"M15_VCBOX99": ([15.3, 15.605, 0.01], [0.08, 0.1525, 0.01], [0.08, 0.1505, 0.001])}   # fit -> dm, E, refine E
+for _n, _base, _key, _bc, _imf, _bin in (("M15_VCBOX99", f"{_S}/m15_final_W14v7_1000", "m15w1000", "M15", -1.00, 0.017),
+                                         ("M55A_VCBOX99", "M55", "m55aw1000", "M55A", -0.83, 0.040),
+                                         ("NGC4147_VCBOX99", "NGC4147", "ngc4147w1000", "NGC4147", 0.03, 0.029)):
+    BOX_ONLY.add(_n)
+    FITS[_n] = (_n.split("_")[0].replace("M55A", "M55"), _base,
+                {"bc": VC.format(_bc), "iso": f"{_V8}/iso_{_key}/{{run}}/isos/isochrones_example.txt", "ages": YING_AGES,
+                 "ks_percentile": 99.0, "imf_slope": _imf, "binary_fraction": _bin},
+                f"{_V8}/runs_ok_{_key}.txt", f"{_V8}/age_limits_{_key}.json")
 
 
 def nodes(lo, hi, step):
@@ -166,6 +189,8 @@ def main():
         dm, ebv, ref, o_dm, o_e = grids(cl, old)
         if fit in BOX_ONLY:                      # tests 2/3: Ying's box only (the production M30 grid), E refined at 0.001
             dm, ebv, ref = list(old["dm_grid"]), list(old["ebv_grid"]), [old["ebv_grid"][0], round(old["ebv_grid"][1] - 0.002, 4), 0.001]
+        if fit in BOX_GRID:                      # 2026-12-27: Ying's box when the production grid is not his box (M15)
+            dm, ebv, ref = (list(x) for x in BOX_GRID[fit])
         s = dict(old, **over, name=fit.split("_")[0], dm_grid=dm, ebv_grid=ebv)
         O = f"{L}/fits/{fit}"
         os.makedirs(f"{O}/refine", exist_ok=True)
