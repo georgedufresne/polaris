@@ -443,8 +443,9 @@ agents() {
 
 
 echo $$ > $D/box99x3.pid
-log "=== BOX99x3 start (pid $$): NGC4147_VCBOX99, M55A_VCBOX99, M15_VCBOX99 = his recipe (his box and ages, V&C colours, KS 99th, binary/PDMF from the cited papers), all sets, in parallel"
-for F in NGC4147_VCBOX99 M55A_VCBOX99 M15_VCBOX99; do
+BOXFITS=${*:-NGC4147_VCBOX99 M55A_VCBOX99 M15_VCBOX99}   # 2026-12-27: resume named fits (M55A collect hit out-of-memory at 04:16)
+log "=== BOX99x3 start (pid $$): $BOXFITS = his recipe (his box and ages, V&C colours, KS 99th, binary/PDMF from the cited papers), all sets, in parallel"
+for F in $BOXFITS; do
     (
         if refit $F; then
             [ -s $L/fits/${F}_refined/posterior_strict/posterior_summary.csv ] && sed "s/^/  $F /" $L/fits/${F}_refined/posterior_strict/posterior_summary.csv | head -5 >> $D/driver.log
@@ -455,5 +456,5 @@ for F in NGC4147_VCBOX99 M55A_VCBOX99 M15_VCBOX99; do
     sleep 60
 done
 wait
-push "lit_fits: NGC4147/M55A/M15_VCBOX99 (Ying's recipe, KS at the 99th percentile, binary/PDMF from the cited papers) refits"
+push "lit_fits: $BOXFITS (Ying's recipe, KS at the 99th percentile, binary/PDMF from the cited papers) refits"
 log "=== BOX99x3 end"
