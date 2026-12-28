@@ -135,10 +135,15 @@ box3_on = _alive("box99x3.pid") and bool(box3_left)
 vc_on = box3_on or any(_alive(pf) and not os.path.exists(f"{_FITS}/{ft}_refined/posterior_strict/posterior_summary.csv")
             for pf, ft in (("vcbox.pid", "M30_VCBOX"), ("vcbox99.pid", "M30_VCBOX99"),
                            ("n5053box99.pid", "NGC5053_VCBOX99")))   # 2026-12-26 (user: "we can go beyond 240 cpus in physics, use 480")
+# 2026-12-27 (user: "go up to 480 for the 4mil m30 test please"): while the M30 4M test's driver is alive and its posterior
+# summary is missing, its arrays (lm30big4m*) may grow up to physics 480 (free stays 32); every other array keeps the
+# normal caps. Switches itself off when the test ends.
+big4m_on = _alive("../big4m/big4m.pid") and not os.path.exists(
+    "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/big4m/M30_VCBOX99_4M/post4m_summary.json")
 growth_hi = {}
 for acct in CAP:
     camp_run = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
-    growth_hi[acct] = 0 if other_pend[acct] else max(0, (BOOST if vc_on else CAP)[acct] - other_run[acct] - camp_run)
+    growth_hi[acct] = 0 if other_pend[acct] else max(0, (BOOST if (vc_on or big4m_on) else CAP)[acct] - other_run[acct] - camp_run)
     growth[acct] = min(growth[acct], growth_hi[acct])
 # 2026-12-26 (user: "pause the leftover ones: M15_W8 that way we can run NGC5053_VCBOX99 faster"): while NGC5053_VCBOX99's
 # driver is alive and it has no posterior, M15_W8's arrays (lm15w8*) get 0 (held: no new tasks; pause_fit.sh cancelled the
@@ -166,7 +171,7 @@ for jid, acct, cpt, ntask in live:
         print(jid, mr, mr, acct); continue
     if jid in gpu:                 # GPU partition: outside the CPU caps, all tasks allowed
         print(jid, ntask, mr, acct); continue
-    pool = growth_hi if names.get(jid, "").startswith(("lm30vc", "lngc5053vc") + tuple(BOX3)) else growth
+    pool = growth_hi if names.get(jid, "").startswith(("lm30vc", "lngc5053vc", "lm30big4m") + tuple(BOX3)) else growth
     add = min(max(0, ntask - mr), pool[acct] // cpt) if jid in pend else 0
     if p3 in share and acct == "physics":
         add = min(add, share[p3] // cpt); share[p3] -= add * cpt
