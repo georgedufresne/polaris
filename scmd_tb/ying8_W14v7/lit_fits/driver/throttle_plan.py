@@ -67,7 +67,9 @@ live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # (M30_VCBOX: W8, V&C colours, Ying's box and ages, all sets) FIRST
 # 2026-12-27 (user: "Let's do M15 and M55 and NGC 4147 ... pause anyhting currently running. so go up to 480 for these 3
 # clusters"): the three *_VCBOX99 fits first (lngc4147vc, lm55avcbox, lm15vcbox9)
-TOP = ("lngc4147vc", "lm55avcbox", "lm15vcbox9", "lm30vc", "lngc5053vc", "lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
+# 2026-12-27 (user: "can we test m30 ... 4,000,000 synthetic stars ... let's see what the posterior looks like"): the M30
+# 4M-star rescoring (big4m/run_big4m.sh, lm30big4m_f / lm30big4m_b) first; CPUs come from draining NGC6362_W8
+TOP = ("lm30big4m", "lngc4147vc", "lm55avcbox", "lm15vcbox9", "lm30vc", "lngc5053vc", "lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
 def top_rank(n):
     for i, p in enumerate(TOP):
         if n.startswith(p):
@@ -109,6 +111,18 @@ for pref, fit, pidf in RESERVE:
             hold_rank = r if hold_rank is None else min(hold_rank, r)
     elif os.path.exists(sf):
         os.remove(sf)
+# 2026-12-27: the same stage-gap reservation for the M30 4M test (driver big4m/big4m.pid; done = its posterior summary)
+_sf = os.path.join(_D, "state", "reserve_lm30big4m")
+_gap = (_alive("../big4m/big4m.pid") and not os.path.exists(
+    "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/big4m/M30_VCBOX99_4M/post4m_summary.json")
+        and not any(n.startswith("lm30big4m") for n in names.values()))
+if _gap:
+    if not os.path.exists(_sf):
+        open(_sf, "w").write(str(time.time()))
+    if time.time() - float(open(_sf).read() or 0) < 45 * 60:
+        hold_rank = top_rank("lm30big4m") if hold_rank is None else min(hold_rank, top_rank("lm30big4m"))
+elif os.path.exists(_sf):
+    os.remove(_sf)
 # 2026-12-25 boost (user: "Let's use the other 240 until m30 vcbox finishes ... 250 on the free account ... for this test"):
 # while M30_VCBOX's driver is alive and it has no posterior, ITS arrays (lm30vc*) may grow up to physics 480 / free 250
 # (the physics group cap is 480); every other array keeps the normal caps above. Switches itself off when the fit ends.
