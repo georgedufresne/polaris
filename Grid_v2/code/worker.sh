@@ -7,7 +7,17 @@
 # Rows are taken in design (Sobol) order, so any finished prefix of 2^k rows is itself a balanced design. A new worker starts
 # a little below the highest row any worker has claimed (progress/), runs to ROW_HI, then sweeps ROW_LO.. for rows left over
 # (failed claims, cancelled workers). Stops claiming when fewer than MINLEFT_H hours of the job remain.
-# Usage (worker.sbatch): worker.sh TASK DEADLINE_EPOCH     env: ROW_LO, ROW_HI (pilot), MINLEFT_H (default 4)
+# FreeEOS rows (2026-12-28 13:50): DSEP uses FreeEOS below 0.691 Msun (getphysnml), about 20x slower per model than
+# Saha+DH. The 7,310 such rows that leave the main sequence (env/freeeos_rows.txt: M < 0.691, not lower_ms, Z <= 0.08)
+# need 3-6 h, so under a 3 h timeout x 5 ladder attempts they burned up to 15 h each and still ended truncated. Now:
+#   - they get one attempt with DSEP_TIMEOUT = FE_TIMEOUT_H (default 7 h: 17k models at 1.5 s; finished ones needed a median
+#     4.7k, the slowest seen ~12k), claimed only with >= FE_TIMEOUT_H + 0.5 h left in the job (an 8 h gpu_preempt worker
+#     can take one as its first row; a 24 h worker during its first 16.5 h); released FreeEOS claims go back to reserved;
+#   - any attempt that times out (exit 124) ends the ladder: the run was still going, and the careful variants are slower;
+#   - no further ladder attempt starts unless a full timeout still fits before the job's deadline;
+#   - rows not yet taken were pre-claimed with owner "reserved_freeeos" (old workers skip them; status.py keeps them);
+#     claim_row takes one over with an atomic mkdir claims/<blk>/<row>/take. Reserved rows below the start row go first.
+# Usage (worker.sbatch): worker.sh TASK DEADLINE_EPOCH     env: ROW_LO, ROW_HI (pilot), MINLEFT_H (default 4), FE_TIMEOUT_H
 G=/dartfs-hpc/scratch/f007058/Grid_v2
 CODE=${CODE:-$G/code}   # worker.sbatch runs each job from its own copy of code/ (editing a running bash script breaks it)
 export HOME=/dartfs-hpc/scratch/f007058
@@ -15,6 +25,16 @@ TASK=$1; DEADLINE=$2; MINLEFT=$(awk -v h=${MINLEFT_H:-4} 'BEGIN{print int(h * 36
 LO=${ROW_LO:-0}; HI=${ROW_HI:-524287}
 cd $G && mkdir -p claims status work progress
 OWNER="${SLURM_JOB_ID:-nojob} ${SLURM_ARRAY_JOB_ID:-x}_${SLURM_ARRAY_TASK_ID:-$TASK} $(hostname)"
+declare -A FE; while read -r r; do FE[$r]=1; done < $G/env/freeeos_rows.txt
+FE_TMO_H=${FE_TIMEOUT_H:-7}; FE_NEED=$(awk -v h=$FE_TMO_H 'BEGIN{print int((h + 0.5) * 3600)}')
+claim_row() {   # claim $row (block $blk): 0 = ours. FreeEOS rows only with FE_NEED left; a "reserved" claim is taken over
+  if [ -n "${FE[$row]:-}" ] && [ $(( DEADLINE - $(date +%s) )) -lt $FE_NEED ]; then return 1; fi
+  mkdir -p claims/$blk status/$blk
+  if mkdir claims/$blk/$row 2>/dev/null; then :
+  elif [ -n "${FE[$row]:-}" ] && grep -q "^reserved" claims/$blk/$row/owner 2>/dev/null && mkdir claims/$blk/$row/take 2>/dev/null; then :
+  else return 1; fi
+  echo "$OWNER $(date '+%F %T')" > claims/$blk/$row/owner
+}
 # retry ladder: attempt name -> run_one.sh settings (START: pre-MS seed; NML: namelist set). env/nml_careful = env/nml with
 # ATIME(2,3,8-11) halved, FCORR0 0.8 -> 0.5 and ATIME(13) 1.01 (smaller, more damped steps). Chosen from tests/retry1.
 LADDER=${LADDER:-"std careful_c370 careful_dsee careful_std careful_c374"}
@@ -33,7 +53,7 @@ ladder_env() {
 attempt() {   # attempt V: run row $row with ladder settings V; sets e (end class), age (Gyr of the last model), sec; mcread=0 if
               # DSEP did not read the var file
   local v=$1 A=work/att_${row}_$1 f ts=$(date +%s)
-  ( ladder_env $v; export STOREBASE=$G/$A DSEP_TIMEOUT=${DSEP_TIMEOUT:-3h}; $CODE/run_one.sh $row $v ) > work/run_$row.$v.txt 2>&1
+  ( ladder_env $v; export STOREBASE=$G/$A DSEP_TIMEOUT=$TMO; $CODE/run_one.sh $row $v ) > work/run_$row.$v.txt 2>&1
   sec=$(( $(date +%s) - ts )); f=$A/$blk/m$mc.gz
   age=$(zcat $f 2>/dev/null | awk 'NF>20 && $1+0>0 {l=$1} END{printf "%.4f", l/1e9}')
   if [ -z "$(zcat $f 2>/dev/null | head -c 1)" ]; then e=none; age=-1
@@ -48,22 +68,27 @@ at_tip() { zcat "$1" 2>/dev/null | awk 'NF>20 && $1+0>0 {l=$0} END{split(l,a); e
 mine=progress/claim.${SLURM_JOB_ID:-nojob}
 if [ -s $mine ]; then
   r=$(cat $mine); b=$(printf '%03d' $((r / 1024)))
-  [ -s status/$b/$r.txt ] || { rm -rf claims/$b/$r; echo "released row $r from a previous run of this job"; }
+  if [ ! -s status/$b/$r.txt ]; then
+    rm -rf claims/$b/$r/take
+    if grep -qx "$r" $G/env/freeeos_rows.txt; then echo "reserved_freeeos $(date '+%F %T') (requeued $OWNER)" > claims/$b/$r/owner
+    else rm -rf claims/$b/$r; fi
+    echo "released row $r from a previous run of this job"
+  fi
   rm -f $mine
 fi
 hint=$(find progress -maxdepth 1 -type f ! -name "claim.*" -exec cat {} + 2>/dev/null | sort -n | tail -1); hint=${hint:-$LO}
 start=$(( hint - 4096 )); (( start < LO )) && start=$LO; (( start > HI )) && start=$LO
 echo "worker $TASK ($OWNER) start $(date '+%F %T'), rows $LO-$HI from $start"
 n=0
-for pass in 1 2; do
-  if [ $pass -eq 1 ]; then a=$start; b=$HI; else a=$LO; b=$HI; fi
-  for (( row = a; row <= b; row++ )); do
+rowseq() { awk -v s=$start -v lo=$LO '$1 >= lo && $1 < s' $G/env/freeeos_rows.txt; seq $start $HI; seq $LO $HI; }
+while read -r row <&3; do   # rows on fd 3, so nothing inside the loop can read them from stdin
     [ $(( DEADLINE - $(date +%s) )) -lt $MINLEFT ] && { echo "worker $TASK: time limit near, stopping after $n rows"; exit 0; }
     blk=$(printf '%03d' $((row / 1024)))
     [ -s status/$blk/$row.txt ] && continue
-    mkdir -p claims/$blk status/$blk
-    mkdir claims/$blk/$row 2>/dev/null || continue
-    echo "$OWNER $(date '+%F %T')" > claims/$blk/$row/owner
+    claim_row || continue
+    rm -rf work/att_${row}_* work/run_$row.*.txt work/r${row}_*    # leftovers of a cancelled earlier run of this row
+    if [ -n "${FE[$row]:-}" ]; then TMO=${FE_TMO_H}h; else TMO=${DSEP_TIMEOUT:-3h}; fi
+    TMO_S=$(awk -v t=$TMO 'BEGIN{print int(t + 0) * (t ~ /h$/ ? 3600 : (t ~ /m$/ ? 60 : 1))}')
     echo $row > progress/$TASK; echo $row > $mine
     mc=$(( 8388608 + row )); mkdir -p tracks/$blk
     zrow=$($G/env/py -c "import numpy as np, json; c=json.load(open('$G/env/columns.json')); print(np.load('$G/env/design.npy', mmap_mode='r')[$row, c.index('Z')])")
@@ -78,10 +103,13 @@ for pass in 1 2; do
     # ladder until one is complete (tip or endage); the complete one, else the one that got furthest in age, is kept.
     best=""; bestage=-1; bestend=none; att=""; mcread=1
     for v in $LADDER; do
+      [ -n "$att" ] && [ $(( DEADLINE - $(date +%s) )) -lt $(( TMO_S + 600 )) ] && break   # a full timeout no longer fits
       attempt $v
-      att="${att}${att:+,}$v:$e:$age:$sec"
+      to=""; grep -q "dsep exit status 124 " work/run_$row.$v.txt && to=1
+      att="${att}${att:+,}$v:$e:$age:$sec${to:+:timeout}"
       if [ $e = tip ] || [ $e = endage ]; then best=$v; bestend=$e; break; fi
       if awk -v a=$age -v b=$bestage 'BEGIN{exit !(a > b)}'; then best=$v; bestage=$age; bestend=$e; fi
+      [ -n "$to" ] && break   # timed out while still running: smaller-step retries would be slower still
     done
     mcread=0; [ -n "$best" ] && grep -q "MC var file read (Zfinal lines): [1-9]" work/run_$row.$best.txt && mcread=1
     if [ -n "$best" ] && [ -s work/att_${row}_$best/$blk/m$mc.gz ]; then
@@ -105,6 +133,5 @@ for pass in 1 2; do
       > status/$blk/$row.tmp && mv -f status/$blk/$row.tmp status/$blk/$row.txt
     rm -rf work/run_$row.*.txt work/att_${row}_* $mine
     n=$((n + 1))
-  done
-done
+done 3< <(rowseq)
 echo "worker $TASK finished $(date '+%F %T') after $n rows"

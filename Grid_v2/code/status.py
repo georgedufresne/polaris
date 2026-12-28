@@ -8,7 +8,8 @@ Reads status/<block>/<row>.txt (one line per finished row, written by worker.sh)
   - which attempt the kept track came from (worker's retry ladder);
   - Monte Carlo check: every attempt must have read its var file (mread prints "Zfinal=");
   - CPU time per row by mass, and the projected CPU-hours for the whole grid.
---release: deletes the claims of rows without a status file whose owner job is no longer in the queue (cancelled,
+--release: deletes the claims of rows without a status file whose owner job is no longer in the queue (never the
+"reserved_freeeos" claims that hold slow FreeEOS rows for workers with enough time left; cancelled,
 timed out or preempted workers), so the rows are run again.
 """
 import argparse
@@ -18,6 +19,7 @@ import json
 import os
 import re
 import subprocess
+import time
 
 import numpy as np
 
@@ -76,6 +78,7 @@ if rows:
 claims = glob.glob(f"{G}/claims/*/*")
 open_cl = [c for c in claims if a.lo <= int(os.path.basename(c)) <= a.hi and int(os.path.basename(c)) not in rows]
 print(f"open claims (running or stale): {len(open_cl)}")
+FE_ROWS = set(int(x) for x in open(f"{G}/env/freeeos_rows.txt"))
 if a.release and open_cl:
     q = subprocess.run(["squeue", "-u", "f007058", "-h", "-o", "%A"], capture_output=True, text=True).stdout.split()
     live = set(q)
@@ -86,6 +89,13 @@ if a.release and open_cl:
         except Exception:
             own = ""
         b, r = c.split("/")[-2:]
+        if own.startswith("reserved"):   # FreeEOS rows held for workers with enough time (worker.sh claim_row; 2026-12-28)
+            continue
         if own not in live and not os.path.exists(f"{G}/status/{b}/{r}.txt"):
-            subprocess.run(["rm", "-rf", c]); nrel += 1
+            if int(r) in FE_ROWS:   # FreeEOS rows go back to reserved (only workers with enough time take them)
+                subprocess.run(["rm", "-rf", f"{c}/take"])
+                open(f"{c}/owner", "w").write(f"reserved_freeeos {time.strftime('%F %T')} (released from {own})\n")
+            else:
+                subprocess.run(["rm", "-rf", c])
+            nrel += 1
     print(f"released {nrel} stale claims")

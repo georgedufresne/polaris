@@ -296,3 +296,38 @@ runner (`env/run/subsrunmc.sh` getphysnml) picks the physics namelist by mass:
 
 This is the same scheme as W's training runner and our earlier DSEP grids. It is the 0.69/0.70 Msun seam found in the
 M30 work.
+
+## FreeEOS rows: 3 h timeout × 5 retries → one 7 h attempt (2026-12-28 13:40)
+
+**Problem.** The finish rate fell from about 2,030 to 1,550 rows/h over the day. Individual runs did not slow down (the
+median standard run stayed at about 500 s). Instead, about 111 workers (22% of the CPUs) had been on the same row for
+4–12 h. All were 0.57–0.69 Msun.
+
+**Cause.**
+- DSEP uses FreeEOS below 0.691 Msun (`subsrunmc.sh` getphysnml), at about 1.5 s per model against 0.07–0.08 s for
+  Saha+DH, about 20× slower.
+- Low-mass rows that stay on the MS need few models and finish in about 20 min.
+- The 7,310 FreeEOS rows that leave the MS within 21 Gyr (`env/freeeos_rows.txt`: M < 0.691, not lower_ms,
+  Z ≤ 0.08; 1.4% of the design) need 5k–12k models, i.e. 2–6 h.
+- Each attempt hit the 3 h timeout and the ladder moved to the next variant, which was slower still (halved steps).
+  So a row burned up to 15 h and still ended truncated.
+
+**Fix** (worker.sh, status.py; no physics or DSEP change):
+- A FreeEOS row gets one attempt with a 7 h timeout (`FE_TIMEOUT_H`, about 17k models). A worker claims one only with
+  at least 7.5 h left: an 8 h gpu_preempt worker as its first row, a 24 h worker in its first 16.5 h.
+- Any attempt that times out ends the ladder (status `attempts=...:timeout`). No new attempt starts unless a full
+  timeout still fits before the job's deadline.
+- All 7,020 FreeEOS rows without a status were pre-claimed as `reserved_freeeos`, so old-code workers skip them:
+  - new workers take one over with an atomic `mkdir claims/<blk>/<row>/take`;
+  - reserved rows behind the frontier go first;
+  - `status.py --release` and a requeued worker put FreeEOS claims back to reserved instead of freeing them.
+- The 163 old-code tasks that held FreeEOS rows were cancelled (list: `logs/fe_busy_old.txt`) and their rows reserved.
+  The first new workers took them within minutes.
+- When claiming a row, a worker first deletes leftovers of a cancelled earlier run (work/att_, run_, r<row>_).
+
+**Cost.** About 7,310 rows × about 3–5 h = 25–35k CPU-h, roughly 2–3 extra days at 512 CPUs.
+
+**Ways to cut it (the user's decision, not done):**
+- use the Saha+DH namelist (phys1medm) for these rows, which changes physics against W's training grid and the DSEP
+  convention;
+- use a faster FreeEOS option (IEOS).
