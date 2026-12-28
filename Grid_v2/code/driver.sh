@@ -7,7 +7,7 @@
 # (throttle_plan.py) releases them: lgrid2_p physics up to 480, lgrid2_f free 32, while driver/PAUSE_FOR_GRID2 exists
 # (every other campaign array is held at 0). full also keeps GPUN workers (default 500) on gpu_preempt (open to all
 # accounts, 8 h limit, requeued when a GPU owner needs the node; outside the CPU caps, as the planner treats GPU
-# partitions). A finished or timed-out array is resubmitted while rows are left; stale claims are released hourly.
+# partitions). A new array is submitted when the last one has no pending task left, while rows are left; stale claims are released hourly.
 # Log: logs/driver.log (and lit_fits/driver/driver.log, tag GRID2). PID: logs/driver.pid. Stop: touch logs/STOP.
 set -u
 G=/dartfs-hpc/scratch/f007058/Grid_v2
@@ -23,12 +23,19 @@ echo $$ > $G/logs/driver.pid
 cd $G || exit 1
 log() { echo "$(date '+%F %T') $*" >> $G/logs/driver.log; echo "$(date '+%F %T') GRID2 $*" >> $D/driver.log; }
 queued() { squeue -h -u f007058 -n $1 2>/dev/null | grep -q .; }
+# 2026-12-28 03:40: resubmit when an array has no PENDING task left (held or throttled tasks count as pending), not only
+# when it has left the queue: an array has as many tasks as slots, so once all had started, every slot freed by a finished
+# task stayed empty until the array's slowest task ended (up to hours). At most one submission per name per 20 min.
+declare -A LASTSUB
+need() { local np; np=$(squeue -h -u f007058 -n $1 -t PD -r -o %i 2>/dev/null | wc -l)
+         [ "$np" -eq 0 ] && [ $(( $(date +%s) - ${LASTSUB[$1]:-0} )) -ge 1200 ]; }
 left() { $PY -c "
 import glob; n=sum(1 for f in glob.glob('$G/status/*/*.txt') if int(f.split('/')[-1][:-4]) <= $HI); print($HI + 1 - n)"; }
 declare -A NSUB
 submit() {   # NAME ACCOUNT NTASKS HOURS MINLEFT_H [extra sbatch args]
     local name=$1 acct=$2 n=$3 h=$4 ml=$5 j
     NSUB[$name]=$(( ${NSUB[$name]:-0} + 1 ))
+    LASTSUB[$name]=$(date +%s)
     if [ "$PHASE" = pilot ] && [ ${NSUB[$name]} -gt 3 ]; then log "pilot: $name submitted 3 times, not again"; return 0; fi
     j=$(sbatch --parsable --hold --account=$acct --array=0-$((n - 1))%1 --job-name=$name --time=$h:00:00 \
         --output=$G/logs/slurm/%x_%A_%a.out --export=ALL,POOL=${name#lgrid2_},HOURS=$h,ROW_HI=$HI,MINLEFT_H=$ml,PROBE=$PROBE \
@@ -42,9 +49,9 @@ last_rel=0
 while [ ! -e $G/logs/STOP ]; do
     L=$(left)
     [ "$L" -le 0 ] && break
-    if ! queued $NMP; then submit $NMP physics $NP 24 4; fi
-    if ! queued $NMF; then submit $NMF free $NF 24 4; fi
-    if [ $NG -gt 0 ] && ! queued $NMG; then submit $NMG physics $NG 8 1.5 --partition=gpu_preempt --requeue; fi
+    if need $NMP; then submit $NMP physics $NP 24 4; fi
+    if need $NMF; then submit $NMF free $NF 24 4; fi
+    if [ $NG -gt 0 ] && need $NMG; then submit $NMG physics $NG 8 1.5 --partition=gpu_preempt --requeue; fi
     # reaper: a task whose worker has ended ("finished" / "stopping") but is still RUNNING 10 min later is stuck in the
     # Slurm spank-auks exit hang (2026-12-27: tasks stayed RUNNING to their time limit); cancel it by arrayid_taskid
     for t in $(squeue -h -u f007058 -t R -o "%j %i" | awk -v a="$NMP" -v b="$NMF" -v c="$NMG" '$1==a||$1==b||$1==c {print $1"_"$2}'); do

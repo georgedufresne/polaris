@@ -125,3 +125,73 @@ finish.
 **gpu_preempt.** The partition is open to all accounts, but physics has an account-wide cap of 480 CPUs (sacctmgr
 GrpTRES cpu=480, all partitions), and free has 32 per user. Workers there would count against the same 480, so the
 ceiling is 512 CPUs (`GPUN` default 0).
+
+Correction (01:54): gpu_preempt jobs under physics do count against the 480, but they start at once while `standard`
+waits on Priority, so the driver keeps 480 gpu_preempt tasks queued (`GPUN=480`). Running now: about 335 on standard,
+141 on gpu_preempt and 31 on free, all at about 4 rows per CPU-hour.
+
+## Run checks
+
+### 2026-12-28 03:30 (2 h after the restart)
+
+**Rate.** 2,032 rows in the last hour (fp 1,356, fg 569, ff 134). About 0.2 CPU-h per row. At this rate the 520k rows
+left take about **10.5 days**, not the 5–6 days first estimated.
+
+**Monte Carlo.** The var file was read on the kept attempt of every row except 83 and 193 (see the clean_work bug
+below).
+
+**Completion by mass** (rows since the ramp):
+
+| Mass (Msun) | Complete |
+|---|---|
+| 0.2–0.6 | 100% |
+| 0.6–0.8 | 98.7% |
+| 0.8–1.0 | 93.7% |
+| 1.0–1.2 | 93.9% |
+| 1.2–1.6 | 92.0% |
+| 1.6–2.3 | 96.3% |
+
+**Rows that end early (about 4.5%).** None stop at the turn-off. All stop on the upper RGB: log L 2.2–3.4, He core
+0.29–0.48 Msun, many close to the tip. The track up to that point is saved. Failure modes among the 156 early rows:
+
+| DSEP message | Rows | Where |
+|---|---|---|
+| EQRELV NON-CONV (NaN) | 86 | envelope at log T 6.0, log P 10.2–10.3; log Teff 3.34–3.40 (2200–2500 K) |
+| LOG T OUT OF OPAL 95 TABLE RANGE (log T 8.78–8.80) | 38 | mostly metal-poor giants |
+| 3. ATM P INTERP FAILED | 15 | Teff about 2760 K, log g 0.8–0.9 (below the surface-table edge) |
+| CORRECTIONS EXCEEDED TOLERANCES | 8 | |
+| other | 9 | |
+
+They come from the corners of the design. Compared with all rows, the failing rows have:
+- a lower mixing length (median 1.13 against 1.66);
+- higher Y (0.34 against 0.27);
+- higher [Fe/H] (median −0.20 against −1.40);
+- the grey/Eddington boundary condition more often (SBC 0 rows: 5.4% fail; SBC 5 rows: 3.0%).
+
+These giants are extremely cool, which is what drives the table edges.
+
+The retry ladder rescues some RGB failures (43 so far) but not most. Rows that still end early cost about 34 CPU-min
+each, 12% of the CPU. No DSEP4 source has been changed for this.
+
+**Bug fixed: clean_work.py deleted live attempts.** Its 60-minute-idle rule removed the finished attempts of rows
+whose retry ladder ran longer than an hour. Rows 83 and 193 lost their kept track and log, so their status showed
+lines=0 and mc_read=0. These sweeps ran under the old rule: 03:02 (527 entries) and 03:40 (91).
+
+Fix: a row's entries are kept while it has no status file and its claim's owner job is still in the queue. The new
+`code/check_tracks.py [--requeue]` verifies that every finished row has its three files, lines > 0 and mc_read = 1.
+With `--requeue` it moves a bad status file to `status_bad/` and releases the claim, so the sweep pass redoes the row.
+Rows 83 and 193 were requeued this way.
+
+**Driver change: resubmit before the slots go idle.** Each array has as many tasks as slots, and the driver used to
+resubmit only after the whole array had left the queue. Once every task of an array had started, a slot freed by a
+finished worker stayed empty until the array's slowest task ended.
+
+Now the driver submits the next array as soon as the current one has no pending task, at most once per name per
+20 min. The planner splits the budget across arrays of the same name.
+
+**Two worker issues left as they are:**
+- The first gpu_preempt workers (started 01:42) still have the MINLEFT=1.5 bug. Their time check prints "unary
+  operator expected" on every loop pass. They keep working and are killed at their 8 h limit (about 09:42). The hourly
+  `--release` frees their claims.
+- The status line repeated the `alphac_*` fields once per attempt. This is fixed for new workers. Parsing takes the
+  last copy, so the old lines read correctly.
