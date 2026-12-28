@@ -195,3 +195,36 @@ Now the driver submits the next array as soon as the current one has no pending 
   `--release` frees their claims.
 - The status line repeated the `alphac_*` fields once per attempt. This is fixed for new workers. Parsing takes the
   last copy, so the old lines read correctly.
+
+### 2026-12-28 04:40–07:30 (hourly)
+
+**Rate.** It eased from 2,030 to 1,790 rows per hour as the slowest rows (3–4 h retry ladders) began to finish. At
+about 1,800 rows/h the remaining 513k rows take about **12 days** (to about 9 January).
+
+Workers are not idle. Gaps between rows are 2.4% of wall time, and each worker is busy about 97% of the time. The gaps
+are longer on the gpu_preempt nodes (about 40 s against about 10 s elsewhere).
+
+**Tracks.** At 07:30, 11,029 rows had a status and every finished row passed `check_tracks.py`. Monte Carlo was read
+on every kept attempt in the last hours. Output is 19 GB so far, about 1.8 MB per row, so about 1 TB in all.
+
+**Pre-fix casualties.** Rows 609, 1637 and 157 were requeued; their files were deleted by the old-rule sweeps at 03:02
+and 03:40. For row 157, the std attempt ended at 02:39, 61 min before the 03:40 sweep. No new bad rows appeared after
+05:40.
+
+**Early ends.** The rate settled at about 6%: 591 of 10,929 rows since the restart. All of them stop on the upper RGB,
+none before it. In the last hours they took about 18% of the CPU.
+
+What the two late ladder variants buy, after std has stopped early past the ZAMS:
+
+| | Rows |
+|---|---|
+| Rescued by careful_c370 | 47 |
+| Rescued by careful_dsee | 18 |
+| Rescued by careful_std | 7 |
+| Rescued by careful_c374 | 6 |
+| Still early | 260 |
+
+Their attempts on rows that still end early cost 4.7% of the CPU. The ladder is unchanged pending the user's decision.
+
+**Driver rule working.** At 06:10 it submitted the next free array (lgrid2_ff 11548236, held) once the old one had no
+pending task left.
