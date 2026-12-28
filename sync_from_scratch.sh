@@ -15,6 +15,7 @@ rsync -rlt -m --max-size=1M \
   --exclude='/emul_W14/CONF1DENCE-W_*/' --exclude='/emul_W14/CONF1DENCE-H_*/' --exclude='/emul_W14/*/isochrone-toolbox_*/' --exclude='/emul_W14/*/dsep4_*/*/' --exclude='/dsep4_upstream/dsep4/' --exclude='/dsep4_upstream/install_*/' --exclude='/dsep4_upstream/test_*_output/' --exclude='/M15/zenodo_ying2025/' --exclude='/M15/iso_*/' --exclude='/M15/tracks_*/' \
   --exclude='*verbatim*' --exclude='units/' --exclude='claims/' --exclude='logs/' --exclude='logs_*/' \
   --exclude='/tuc_dsep4_batch/work/' --exclude='/M15/dsep4/work/' --exclude='/M15/dsep4/env/DSEPmisc/' \
+  --exclude='/Grid_v2/work/' --exclude='/Grid_v2/env/DSEPmisc/' --exclude='/Grid_v2/tracks/' --exclude='/Grid_v2/status/' --exclude='/Grid_v2/tests/probe/' \
   --exclude='/scmd_tb/tuc_iso*/[0-9]*/' --exclude='/scmd_tb/tuc_iso*/w[0-9]*/' \
   --exclude='/scmd_tb/ying8_W14v7/lit_boxes/dl/' --exclude='/scmd_tb/ying8_W14v7/audit/A*_dl*/' --exclude='/scmd_tb/ying8_W14v7/audit/A*_pdf/' --exclude='/scmd_tb/ying8_W14v7/audit/A*_lit/' --exclude='/scmd_tb/ying8_W14v7/audit/A3_distance_reddening_data/' --exclude='00README.json' \
   --include='*/' \

@@ -69,7 +69,9 @@ live = [a for a in active if a[0] in run_tasks or a[0] in pend]
 # clusters"): the three *_VCBOX99 fits first (lngc4147vc, lm55avcbox, lm15vcbox9)
 # 2026-12-27 (user: "can we test m30 ... 4,000,000 synthetic stars ... let's see what the posterior looks like"): the M30
 # 4M-star rescoring (big4m/run_big4m.sh, lm30big4m_f / lm30big4m_b) first; CPUs come from draining NGC6362_W8
-TOP = ("lm30big4m", "lngc4147vc", "lm55avcbox", "lm15vcbox9", "lm30vc", "lngc5053vc", "lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
+# 2026-12-28 (user: run Grid_v2 with DSEP4 in Monte Carlo mode, "use all the 480 cpus and the free ones", "just pause
+# everything else i have running atm"): the Grid_v2 track arrays (lgrid2*) first
+TOP = ("lgrid2", "lm30big4m", "lngc4147vc", "lm55avcbox", "lm15vcbox9", "lm30vc", "lngc5053vc", "lh_hx", "lm30w8", "lm30h8", "lm30rs", "lm15w8")
 def top_rank(n):
     for i, p in enumerate(TOP):
         if n.startswith(p):
@@ -140,10 +142,14 @@ vc_on = box3_on or any(_alive(pf) and not os.path.exists(f"{_FITS}/{ft}_refined/
 # normal caps. Switches itself off when the test ends.
 big4m_on = _alive("../big4m/big4m.pid") and not os.path.exists(
     "/dartfs-hpc/scratch/f007058/scmd_tb/ying8_W14v7/lit_fits/big4m/M30_VCBOX99_4M/post4m_summary.json")
+# 2026-12-28 (user: "just pause everything else i have running atm" for the DSEP4 Grid_v2 run): while the flag file
+# driver/PAUSE_FOR_GRID2 exists, EVERY other CPU array gets 0 (held; pause_fit.sh cancelled their running workers and
+# released their units) and the Grid_v2 arrays (lgrid2*) may grow to physics 480 / free 32. Resume: delete the flag file.
+grid2_on = os.path.exists(os.path.join(_D, "PAUSE_FOR_GRID2"))
 growth_hi = {}
 for acct in CAP:
     camp_run = sum(run_cpu.get(j, 0) for j, ac, _, _ in live if ac == acct)
-    growth_hi[acct] = 0 if other_pend[acct] else max(0, (BOOST if (vc_on or big4m_on) else CAP)[acct] - other_run[acct] - camp_run)
+    growth_hi[acct] = 0 if other_pend[acct] else max(0, (BOOST if (vc_on or big4m_on or grid2_on) else CAP)[acct] - other_run[acct] - camp_run)
     growth[acct] = min(growth[acct], growth_hi[acct])
 # 2026-12-26 (user: "pause the leftover ones: M15_W8 that way we can run NGC5053_VCBOX99 faster"): while NGC5053_VCBOX99's
 # driver is alive and it has no posterior, M15_W8's arrays (lm15w8*) get 0 (held: no new tasks; pause_fit.sh cancelled the
@@ -163,6 +169,8 @@ for jid, acct, cpt, ntask in live:
     mr = run_tasks.get(jid, 0)
     _r = top_rank(names.get(jid, ''))
     p3 = next((p for p in BOX3 if names.get(jid, '').startswith(p)), None)
+    if grid2_on and not names.get(jid, '').startswith("lgrid2") and jid not in gpu:
+        print(jid, 0, mr, acct); continue
     if box3_on and p3 is None and jid not in gpu:
         print(jid, 0, mr, acct); continue
     if PAUSED and names.get(jid, '').startswith(PAUSED):
@@ -171,7 +179,7 @@ for jid, acct, cpt, ntask in live:
         print(jid, mr, mr, acct); continue
     if jid in gpu:                 # GPU partition: outside the CPU caps, all tasks allowed
         print(jid, ntask, mr, acct); continue
-    pool = growth_hi if names.get(jid, "").startswith(("lm30vc", "lngc5053vc", "lm30big4m") + tuple(BOX3)) else growth
+    pool = growth_hi if names.get(jid, "").startswith(("lm30vc", "lngc5053vc", "lm30big4m", "lgrid2") + tuple(BOX3)) else growth
     add = min(max(0, ntask - mr), pool[acct] // cpt) if jid in pend else 0
     if p3 in share and acct == "physics":
         add = min(add, share[p3] // cpt); share[p3] -= add * cpt

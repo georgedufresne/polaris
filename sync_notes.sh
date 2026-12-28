@@ -16,6 +16,7 @@ rsync -rlt -m --max-size=200K \
   --exclude='/2d_ks_*/' --exclude='/emul_W14/CONF1DENCE-W_*/' --exclude='/M15/zenodo_ying2025/' --exclude='/M15/iso_*/' \
   --exclude='/M15/tracks_*/' --exclude='/tuc_dsep4_batch/work/' --exclude='/M15/dsep4/work/' --exclude='/M15/dsep4/env/DSEPmisc/' \
   --exclude='/scmd_tb/tuc_iso*/[0-9]*/' --exclude='/scmd_tb/tuc_iso*/w[0-9]*/' --exclude='/audit_ngc6791/pyeep_work/' \
+  --exclude='/Grid_v2/status/' --exclude='/Grid_v2/work/' --exclude='/Grid_v2/tracks/' --exclude='/Grid_v2/env/DSEPmisc/' --exclude='/Grid_v2/progress/' \
   --exclude='units/' --exclude='claims/' --exclude='logs/' --exclude='logs_*/' --exclude='pyeep/' --exclude='code/' --exclude='tests/' \
   --exclude='jobids*' --exclude='*runs*.txt' --exclude='jobmap.txt' --exclude='*cancelled*' --exclude='input*.txt' \
   --exclude='isochrones*.txt' --exclude='requirements*.txt' \
