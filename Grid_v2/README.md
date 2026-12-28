@@ -228,3 +228,71 @@ Their attempts on rows that still end early cost 4.7% of the CPU. The ladder is 
 
 **Driver rule working.** At 06:10 it submitted the next free array (lgrid2_ff 11548236, held) once the old one had no
 pending task left.
+
+## Emulator check: W ext + age head v8 (2026-12-28, `tests/emu_compare/`)
+
+The user asked to compare tracks with the W8 emulator's ages, using rows close to the defaults in triple-alpha and core
+overshoot. Script: `compare_w8.py`. Outputs: `compare_w8.txt`, `compare_w8_tracks.png`, `compare_w8_summary.png`,
+`compare_w8_heenh.png`, `compare_w8_stop.png`.
+
+**Row choice** (from the 15,944 tip tracks finished before 13:11, `--before`, so a re-run picks the same rows):
+- triple-alpha within 0.03 of 1;
+- core overshoot off (`alphac_used` = 0), since W's grid has none;
+- high-T opacity within 0.01 of 1 (dead in W's grid);
+- mass 0.7–1.4 Msun;
+- standard helium (`delta_Y` = 0).
+
+Then, in each of four [Fe/H] bins, the 10 rows closest to W's default physics: 40 tracks.
+
+**Feeding W.** [Fe/H]_W = getz_old⁻¹(Z / 1.121) at the row's [α/Fe], and Y = the row's Y. This gives the same X, Y and
+Z as the track.
+
+**Ages** are compared at the pyeep 1.4 primary EEPs, found directly in each history: Xc/Xc_ZAMS = 0.5 and 0.01, TAMS,
+log(L_He/L) = −4 and −2 (the tip).
+
+| Point | W8 − DSEP4 median | 5–95% | Max \|d\| |
+|---|---|---|---|
+| Xc 0.5 (EEP 296) | +0.95% | +0.05 to +2.09 | 2.31 |
+| Xc 0.01 (370) | +0.60% | −0.76 to +1.72 | 1.92 |
+| TAMS (454) | +0.49% | −0.90 to +1.49 | 1.56 |
+| log(L_He/L) = −4 (1017) | +0.51% | −0.59 to +1.41 | 1.63 |
+| tip, −2 (1055) | +0.52% | −0.61 to +1.48 | 1.64 |
+
+The HR diagrams overlay to within the line width. The one visible offset is a slightly hotter W lower RGB on
+metal-rich row 1059.
+
+W runs about 0.5% older, which is 0.06 Gyr at 12 Gyr. That fits the training-grid code (dsepX) differing from DSEP4.
+Part of the +0.9% at Xc 0.5 comes from my ZAMS definition (first model with L_H/L ≥ 0.99).
+
+**Helium-enhanced rows are outside W's training grid.** W's grid has only Y = y_prim + dY/dZ·Z, while Grid_v2 has
+`delta_Y` > 0 on 40% of rows. On four such rows W's HR track is still close, but its age head fails:
+
+| Row | delta_Y | W8 vs DSEP4 |
+|---|---|---|
+| 2127 | 0.047 | tip +3.5% |
+| 6645 | 0.085 | TAMS 0.12 Gyr against 3.39 |
+| 7579 | 0.086 | ages of 0 |
+| 18755 | 0.050 | Y 0.42 at [Fe/H] +0.43, where dY/dZ·Z is large: within 0.6% |
+
+This is a limit of the emulator, not a problem with the tracks. These rows are new territory for any emulator trained
+on Grid_v2.
+
+**Where the tracks stop** (every 10th tip track, n = 1,595). Our binary stops at log(L_3α/L) = −1.9 (1.26%):
+`mc_grid_fixes.diff`, main.f90. Upstream stops at 1% (−2.0). The change lets every giant pass pyeep's tip EEP 1055 at
+−2.
+- Final log(L_He/L): median −1.892 (5–95%: −1.917 to −1.831).
+- The last model comes a median of 1.6 kyr after the −2 crossing (95%: 3.2 kyr). The luminosity gained in that time is
+  a median 0.03 mdex (maximum 0.84 mdex), so the tracks end at the RGB-tip luminosity.
+- Final He core: median 0.476 Msun (5–95%: 0.423 to 0.505).
+
+**EOS by mass (not a bug).** The classic track header reads "EOS = SAH+DH" for most tracks. The DSEP Monte Carlo
+runner (`env/run/subsrunmc.sh` getphysnml) picks the physics namelist by mass:
+
+| Mass (Msun) | Namelist | EOS |
+|---|---|---|
+| < 0.691 | phys1.low | FreeEOS |
+| 0.691–1.5 | phys1medm | Saha + Debye-Hückel |
+| ≥ 1.5 | physhighm | Saha + Debye-Hückel |
+
+This is the same scheme as W's training runner and our earlier DSEP grids. It is the 0.69/0.70 Msun seam found in the
+M30 work.
