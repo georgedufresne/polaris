@@ -30,7 +30,7 @@ AST_SEED, REF_SEED = 1_000_000, 2_000_000
 
 
 def cell(out):
-    u = pd.concat([pd.read_csv(f) for f in glob.glob(os.path.join(out, "units", "*.csv"))])
+    u = pd.concat([pd.read_csv(f) for f in glob.glob(os.path.join(out, "units", "*.csv"))], ignore_index=True)
     b = u.loc[u.ks4_lat.idxmin()]
     c = {"simulation_id": int(b.run), "age_gyr": float(b.age), "distance_modulus": round(float(b.mu_lat), 4),
          "extinction_ebv": round(float(b.e_lat), 4), "ks4_lat": float(b.ks4_lat), "ks_nobs_centre": float(b.ks_nobs)}

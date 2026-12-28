@@ -71,6 +71,11 @@ def hisrule(f, ks_col, boot, s_his=HIS_S):
 
 
 def describe(name, p, runcol="run"):
+    if len(p) == 0:                                      # nothing under the cut: say so, do not crash
+        say(f"  {name:<44s} no (set, age) passes the cut")
+        nan = float("nan")
+        return dict(mean=nan, sd=nan, median=nan, p16=nan, p84=nan, sets=0, n_eff=0.0, mu=nan, mu_sd=nan,
+                    ebv=nan, ebv_sd=nan, feh=nan, feh_sd=nan)
     w = p.w.to_numpy()
     ma, sa = V.stats(p, w, "age")
     md, sd = V.stats(p, w, "dm")
@@ -161,6 +166,16 @@ def main():
     res["4m_fine_strict"] = describe("4M, fine search, our rule", P["fin"])
     res["4m_lat_his"] = describe("4M, our grid, his rule (s 0.003), cut", hisrule(lat, "ks4_lat", boot4))
     res["4m_fine_his"] = describe("4M, fine search, his rule (s 0.003), cut", hisrule(fin, "ks4_fine", boot4))
+    # the 4M null is quieter than the n_obs one (no model noise), so its cut can fall below every fit: show where the
+    # best 4M fits sit in it, and the 4M fits with the n_obs null's cut and weights for reference
+    for nm, f, col in (("4M, our grid", lat, "ks4_lat"), ("4M, fine search", fin, "ks4_fine")):
+        k = f[col].min()
+        say(f"  ({nm}: best KS {k:.5f} = {(k - m4) / s4:+.1f} sd of the 4M null (cut {m4 + 3 * s4:.5f}), "
+            f"{(k - m1) / s1:+.1f} sd of the n_obs null)")
+    P["lat_n1"] = strict(lat, "ks4_lat", boot1)
+    res["4m_lat_strict_nobsnull"] = describe("4M, our grid, our rule, n_obs null's cut", P["lat_n1"])
+    P["fin_n1"] = strict(fin, "ks4_fine", boot1)
+    res["4m_fine_strict_nobsnull"] = describe("4M, fine search, our rule, n_obs null's cut", P["fin_n1"])
     res["his_file"] = describe("his own file, his rule (no cut)", his)
     say(f"  {'his Table 7 (2D K-S)':<44s} {YING['age'][0]:6.2f} +- {YING['age'][1]:4.2f}")
     json.dump({"null_nobs": [m1, s1], "null_4m": [m4, s4], **res}, open(os.path.join(OUT, "post4m_summary.json"), "w"),
@@ -177,10 +192,14 @@ def plot(c1, p1, P, his, res):
     series = [
         (p1, V.RULE, "bars", "-", f"Ours as before: synthetic CMD with n_obs (8,441) stars  "
                                     f"{res['nobs_strict']['mean']:.2f} $\\pm$ {res['nobs_strict']['sd']:.2f}"),
-        (P["lat"], V.BLUE, "step", "-", f"Ours with 4M synthetic stars, our (μ, E) grid  "
-                                         f"{res['4m_lat_strict']['mean']:.2f} $\\pm$ {res['4m_lat_strict']['sd']:.2f}"),
-        (P["fin"], V.BLUE_DK, "step", "--", f"Ours with 4M stars, fine (μ, E) search like his optimiser  "
-                                            f"{res['4m_fine_strict']['mean']:.2f} $\\pm$ {res['4m_fine_strict']['sd']:.2f}"),
+    ]
+    for key, rk, col, ls, name in (("lat", "lat", V.BLUE, "-", "Ours with 4M synthetic stars, our (μ, E) grid"),
+                                   ("fin", "fine", V.BLUE_DK, "--", "Ours with 4M stars, fine (μ, E) search like his optimiser")):
+        r, f = res[f"4m_{rk}_strict"], P[key]
+        if len(f) == 0:                                  # none pass the 4M null's cut: plot the n_obs-null-cut rows
+            r, f, name = res[f"4m_{rk}_strict_nobsnull"], P[f"{key}_n1"], name + " (n_obs null's cut; none pass 4M's)"
+        series.append((f, col, "step", ls, f"{name}  {r['mean']:.2f} $\\pm$ {r['sd']:.2f}"))
+    series += [
         (his, V.AQUA, "step", "-", f"His own 2D-KS file, his weighting  {res['his_file']['mean']:.2f} $\\pm$ "
                                     f"{res['his_file']['sd']:.2f}"),
     ]
@@ -215,13 +234,13 @@ def plot(c1, p1, P, his, res):
         ax.spines["bottom"].set_color(V.MUTED)
         ax.tick_params(colors=V.MUTED)
     h, l = axes[0, 0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper left", bbox_to_anchor=(0.01, 0.955), ncol=2, frameon=False, fontsize=9.5,
+    fig.legend(h, l, loc="upper left", bbox_to_anchor=(0.01, 0.955), ncol=1, frameon=False, fontsize=9.5,
                labelcolor=V.INK)
     fig.suptitle("M30, our W8 isochrones in Martin's recipe and box (KS 99th, our 3σ cut): does a 4,000,000-star "
                  "synthetic CMD narrow the posterior?", x=0.01, ha="left", y=0.995, color=V.INK, fontsize=12)
     fig.text(0.01, 0.005, "Each curve scaled to its own peak. Dotted verticals: his box. Null for the 4M curves: "
              "n_obs fake data vs a 4M model (his null's design).", color=V.MUTED, fontsize=8.5)
-    fig.tight_layout(rect=(0, 0.02, 1, 0.86))
+    fig.tight_layout(rect=(0, 0.02, 1, 0.83))
     fig.savefig(os.path.join(HERE, "m30_4m_posterior.png"), dpi=150)
 
 
