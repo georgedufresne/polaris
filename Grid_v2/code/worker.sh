@@ -11,7 +11,7 @@
 G=/dartfs-hpc/scratch/f007058/Grid_v2
 CODE=${CODE:-$G/code}   # worker.sbatch runs each job from its own copy of code/ (editing a running bash script breaks it)
 export HOME=/dartfs-hpc/scratch/f007058
-TASK=$1; DEADLINE=$2; MINLEFT=$(( ${MINLEFT_H:-4} * 3600 ))
+TASK=$1; DEADLINE=$2; MINLEFT=$(awk -v h=${MINLEFT_H:-4} 'BEGIN{print int(h * 3600)}')   # hours, may be fractional (gpu_preempt: 1.5)
 LO=${ROW_LO:-0}; HI=${ROW_HI:-524287}
 cd $G && mkdir -p claims status work progress
 OWNER="${SLURM_JOB_ID:-nojob} ${SLURM_ARRAY_JOB_ID:-x}_${SLURM_ARRAY_TASK_ID:-$TASK} $(hostname)"
@@ -101,7 +101,7 @@ for pass in 1 2; do
            mv -f work/att_${row}_$PROBE/$blk/m$mc.gz tests/probe/$PROBE/$blk/ 2>/dev/null ;;
       esac
     fi
-    echo "$row mc=$mc end=$bestend kept=${best:-none} attempts=$att lines=$(nlines $trk) $(last $trk) mc_read=$mcread seconds=$tsec ${pr:+probe=$pr }host=$(hostname -s)" \
+    echo "$row mc=$mc end=$bestend kept=${best:-none} attempts=$att lines=$(nlines $trk) $(last $trk) mc_read=$mcread $(grep -h -m1 "^ALPHAC design" work/run_$row.*.txt 2>/dev/null | awk '{printf "alphac_design=%s alphac_used=%s", $3, $5}') seconds=$tsec ${pr:+probe=$pr }host=$(hostname -s)" \
       > status/$blk/$row.tmp && mv -f status/$blk/$row.tmp status/$blk/$row.txt
     rm -rf work/run_$row.*.txt work/att_${row}_* $mine
     n=$((n + 1))

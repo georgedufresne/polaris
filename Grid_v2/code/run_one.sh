@@ -46,6 +46,7 @@ cd $out
 eval "$($G/env/py ${CODE:-$G/code}/mkvar.py $ROW $out/var.$ROW)" || { echo "mkvar failed for row $ROW"; exit 1; }
 varfile=$out/var.$ROW
 echo "row $ROW mc $mc: [Fe/H] $feh [a/Fe] $afe Y $yy mixL $mixlen Z $zz X $xx M $sumass (namelist mass $mass)"
+echo "ALPHAC design $alphac_design used $alphac_used (Mcrit $mcrit; core overshoot ramp, mkvar.py)"
 
 ID=GS98
 nmod=60000

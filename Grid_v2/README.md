@@ -68,6 +68,48 @@ pause everything else i have running atm ... mcdsep mode with dsep4".
 - **Pilot** (`code/driver.sh pilot`, rows 0-511): each row runs the ladder, plus the careful probe (`PROBE=careful_c370`,
   tracks in `tests/probe/`), to decide whether every track should use the careful namelist. Results below.
 
+## Core-overshoot ramp (2026-12-28 01:37; the run restarted with it)
+
+**Problem.** The pilot found the ladder could not complete 17% of 0.6-1.3 Msun tracks. The failures follow core
+overshoot ALPHAC (Spearman 0.51; nothing else above 0.22):
+
+| ALPHAC | failed |
+|---|---|
+| < 0.05 | 0% |
+| 0.05-0.10 | 8.5% |
+| 0.10-0.15 | 39% |
+| 0.15-0.20 | 88% |
+
+DSEP4 applies the full ALPHAC to the tiny convective cores of low-mass stars, because upstream left the mass ramp
+(`cco_param`, `main.f90:214`) commented out. The tracks then diverge near core-H exhaustion. The log shows "MIXED
+REGIONS WITH OVERSHOOT [1-95]" in a 0.76 Msun star. Every earlier grid had core overshoot off: W's dsepX training
+(zeroed in the code), our M15/47 Tuc DSEP4 grids (ALPHAC = 0) and Ying's.
+
+**Fix (no DSEP4 source change).** `code/mkvar.py` writes ALPHAC = design ALPHAC x ramp to the var file:
+- **Mcrit:** the critical mass for convective-core overshoot of Demarque, Woo, Kim & Yi (2005), from DSEP4's own
+  `src/cco_param.f90` table (0.90-2.10 Msun over the design).
+  - It is interpolated in log(Z/X) and in [alpha/Fe] (columns 0.0 / 0.3 / 0.6).
+  - The table's Z/X 5.2e-3 is corrected to 5.2e-4; its row label is X 0.7688, Z 0.0004.
+- **Ramp:** clip((M - Mcrit + 0.05) / 0.25, 0, 1), a linear version of cco_param's 0.05 / 0.10 / 0.15 / 0.20 staircase.
+
+**Effect on the design:**
+- 86% of rows run without core overshoot;
+- 6.8% keep the full design value;
+- the rest get part of it.
+
+Both values are in the run log (`ALPHAC design ... used ...`) and in the status line (`alphac_design`,
+`alphac_used`). The var file and the DSEP header hold the value used.
+
+**Set aside.** 397 rows run before the ramp, plus 98 orphaned pilot tracks, are in `tests/overshoot_full_v0/`. These
+are every pilot row and the full-run rows whose ALPHAC changes. They are being run again. 15 unaffected rows were kept.
+
+**Output formats** (the user wants all three): `tracks/<block>/`
+- `m<mc>.gz`: MESA-format history, unit 35;
+- `iso_m<mc>.gz`: DSEP iso, unit 37;
+- `trk_m<mc>.gz`: classic DSEP track, unit 19.
+
+The age limit stays at 21 Gyr (user, 2026-12-28).
+
 ## Compute
 
 Planner: `lit_fits/driver/throttle_plan.py`. While `lit_fits/driver/PAUSE_FOR_GRID2` exists:
@@ -80,5 +122,6 @@ Paused on 2026-12-28 00:40 with `pause_fit.sh`: NGC5466_W8 (230 workers), M15_W8
 units were released and none was cut. The one 1-CPU M55A_W8 refinement on `free` (14.5 h into 20 h) was left to
 finish.
 
-The full run also adds up to 500 workers on `gpu_preempt`. It is open to all accounts, has an 8 h limit, and requeues
-jobs when a GPU owner needs the node. The planner treats GPU partitions as outside the CPU caps.
+**gpu_preempt.** The partition is open to all accounts, but physics has an account-wide cap of 480 CPUs (sacctmgr
+GrpTRES cpu=480, all partitions), and free has 32 per user. Workers there would count against the same 480, so the
+ceiling is 512 CPUs (`GPUN` default 0).

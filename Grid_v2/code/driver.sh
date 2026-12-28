@@ -56,6 +56,8 @@ while [ ! -e $G/logs/STOP ]; do
     done
     if [ $(( $(date +%s) - last_rel )) -ge 3600 ]; then
         $PY code/status.py --hi $HI --release > logs/status.txt 2>&1; last_rel=$(date +%s)
+        $PY code/clean_work.py >> logs/clean_work.log 2>&1
+        $PY code/health.py > logs/health.txt 2>&1
         log "rows left $L; $(grep -m1 'track end' logs/status.txt)"
     fi
     sleep 300
