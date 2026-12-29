@@ -407,9 +407,20 @@ about 21:05 12-29): **run the scan once more after that.**
 them only in the final sweep. `env/redo_rows.txt` lists the 161 requeued rows not yet redone; worker.sh's `rowseq` now
 reads it first, so every 2^k design prefix fills in now. Rows with a status are skipped, so the list can stay.
 
-**s24: rm fails (open).** On node s24, auks (Kerberos) fails ("Auks API request failed"), so home is unreadable there.
-The workers inherit the PATH of the shell that started driver.sh, whose first entry is an rm stand-in in home, so every
-`rm` in worker.sh/run_one.sh on s24 fails with "Permission denied" (48 worker logs; lines 89, 97, 151). Effect: work files
-are left behind (clean_work.py removes them) and a hand-back there would not release its claim. Tracks from s24 are
-normal (3,376 rows: 78% tip, 15% endage, 6% early). The fix is to drop home entries from PATH in worker.sh and
-worker.sbatch; not applied yet.
+**Kerberos (auks) failures at job start (fixed 14:47).** At job start the Slurm auks plugin fetches the user's Kerberos
+ticket from the auks server. It sometimes fails ("Auks API request failed : auks api : reply processing failed"): 362
+of 2,265 worker logs, on at least 10 nodes (l40sx4 117, s24 76, adanova01 51, s28 25, turing01 23, s02 22, ...),
+clustered in the hours when many tasks started together (107 in the 01:00 hour of 12-28). The server's own credential is
+fine (renewed 11:59 12-29, renewable to 2027-01-27), so the failures look like the server dropping requests under load.
+A job without a ticket cannot read home. Nothing in the workers needs home (HOME is set to scratch), except `rm`: the
+workers inherit the PATH of the shell that started driver.sh, whose first entry is an rm stand-in in home. Where home is
+unreadable, bash skips it and uses /usr/bin/rm; on nodes where home could still be stat'ed (51 logs), exec failed with
+"Permission denied" (worker.sh lines 89, 97, 151). Effect: work files left behind (clean_work.py removes them); no claim
+release was hit and no claims are orphaned; tracks are normal (s24: 3,376 rows, 78% tip, 15% endage, 6% early).
+A job cannot fetch the ticket itself (`auks -g` needs a ticket to authenticate: "reply seems corrupted" without one).
+Fix: worker.sh now checks at start that home is readable (`ls` plus a 1-byte read of ~/.bashrc); if not, it requeues
+itself (`scontrol requeue`, after a random 0-60 s wait) so auks tries again at the next start, up to KRB_REQUEUE_MAX = 4
+restarts (SLURM_RESTART_COUNT; MaxBatchRequeue is 5), then runs without a ticket as before. Mock-tested (readable,
+no ticket, 4 restarts, outside Slurm). Takes effect for every task that starts after 14:47 (worker.sh is copied at task
+start; the 480 queued standard tasks keep their old worker.sbatch, which needs no change). Workers already running
+without a ticket keep going.

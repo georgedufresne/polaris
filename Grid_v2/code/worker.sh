@@ -21,6 +21,23 @@
 G=/dartfs-hpc/scratch/f007058/Grid_v2
 CODE=${CODE:-$G/code}   # worker.sbatch runs each job from its own copy of code/ (editing a running bash script breaks it)
 export HOME=/dartfs-hpc/scratch/f007058
+# Kerberos (2026-12-29): auks sometimes fails as a job starts ("Auks API request failed : auks api : reply processing failed";
+# 362 of 2,265 worker logs to 12-29 14:30, in bursts when many tasks start at once). The job then has no ticket and home is
+# unreadable. Mostly harmless (nothing here needs home), but on nodes where home still stats (s24, l40sx4, ...) the rm first
+# on PATH, which lives in home, fails with Permission denied (51 logs): work files left, and claims could not be released.
+# auks cannot fetch the ticket from inside the job (it needs a ticket to authenticate), so requeue the task and let auks
+# try again at the next start; after KRB_REQUEUE_MAX restarts (Slurm MaxBatchRequeue is 5) run without a ticket.
+KRB_HOME=${KRB_HOME:-/dartfs-hpc/rc/home/8/f007058}
+if [ -n "${SLURM_JOB_ID:-}" ] && ! { timeout 60 ls $KRB_HOME && timeout 60 head -c 1 $KRB_HOME/.bashrc; } > /dev/null 2>&1; then
+  if [ ${SLURM_RESTART_COUNT:-0} -lt ${KRB_REQUEUE_MAX:-4} ]; then
+    echo "worker $1: no Kerberos ticket on $(hostname -s) (auks failed at job start; restart ${SLURM_RESTART_COUNT:-0}), requeueing $(date '+%F %T')"
+    sleep $(( RANDOM % 60 ))   # spread the retries out
+    scontrol requeue ${KRB_REQUEUE_ID:-$SLURM_JOB_ID} && { sleep 600; exit 0; }
+    echo "worker $1: requeue failed, running without a ticket"
+  else
+    echo "worker $1: no Kerberos ticket after ${SLURM_RESTART_COUNT} restarts, running without one"
+  fi
+fi
 TASK=$1; DEADLINE=$2; MINLEFT=$(awk -v h=${MINLEFT_H:-4} 'BEGIN{print int(h * 3600)}')   # hours, may be fractional (gpu_preempt: 1.5)
 LO=${ROW_LO:-0}; HI=${ROW_HI:-524287}
 cd $G && mkdir -p claims status work progress
