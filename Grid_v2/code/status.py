@@ -70,7 +70,7 @@ if rows:
         if k.any():
             tot += sec[k].mean() * ((Mall >= lo) & (Mall < hi)).sum()
     print(f"projected CPU for all 524,288 rows: {tot / 3600:,.0f} CPU-h (from {len(R)} rows; "
-          f"{tot / 3600 / 1000:,.1f} days at 1,000 CPUs, {tot / 3600 / 512:,.1f} at 512)")
+          f"{tot / 3600 / 1000 / 24:,.1f} days at 1,000 CPUs, {tot / 3600 / 512 / 24:,.1f} at 512)")
     early = [r for r in R if rows[r].get("end") in ("early", "none")]
     if early:
         print("early/none rows (first 15):", " ".join(f"{r}(M{D[r, im]:.2f},Fe{D[r, ife]:+.1f},Z{D[r, iz]:.3f})" for r in early[:15]))

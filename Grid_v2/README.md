@@ -331,3 +331,38 @@ median standard run stayed at about 500 s). Instead, about 111 workers (22% of t
 - use the Saha+DH namelist (phys1medm) for these rows, which changes physics against W's training grid and the DSEP
   convention;
 - use a faster FreeEOS option (IEOS).
+
+## Run check 2026-12-28 21:00: cut retry ladders, hyperthreaded gpu nodes
+
+**Progress.** 32,238 of 524,288 rows had a status at 20:25 (6.15%). The rate was 1,510–1,800 rows/h per hour since
+13:30 (1,720 in the last hour). End reasons: tip 77%, 21 Gyr 15%, early 6%, none 0.2%, Z > 0.08 skipped 0.8%.
+
+**65 rows with no track and 96 early rows without retries (fixed, requeued).**
+- About 8% of rows crash with SIGSEGV within 5 s of starting the std attempt, before the first model. These are mostly
+  metal-poor rows above 1.2 Msun (23–35% of them) and below 0.6 Msun (12%). This is the metal-poor pre-MS start-up crash
+  that the jcore/jenv clamp in `mc_grid_fixes.diff` only partly fixed. The careful_c370 seed (log Teff 3.70, log L 1.6)
+  rescues almost all of them, at a cost of about 5 s per row. 2,540 kept tracks are careful_c370 for this reason.
+- The 13:46 worker change also stopped the ladder when less than a full timeout plus 10 min was left before the job's
+  deadline, and then wrote the status. An 8 h gpu_preempt worker spends its last 1 h 40 min of claiming in that state.
+  Between 18:30 and 20:10, 65 std crashes on old gpu workers (l40sx4, turing01, centurion07) got no retry and ended
+  `end=none`, which also shows as `mc_read=0`. Another 96 rows ended `early` with 1–4 attempts.
+- **Fix** (worker.sh 21:05; old copy `scratchpad/worker.sh.bak_2110`): a retry that does not fit a full timeout runs
+  with the time left minus 10 min. If there is less than 5 min left, or that shortened attempt times out, the row is
+  handed back without a status: the claim is removed, and a FreeEOS row goes back to `reserved_freeeos`. The new logic
+  passed a mock test (plenty of time, shortened retry, shortened retry timing out, no time, FreeEOS hand-back).
+- **Requeued:** all 161 rows whose ladder was cut short without a timeout. Their status files moved to
+  `status_bad/<blk>/<row>.cut.txt`; the list is `logs/requeued_cut_ladder_2026-12-28.txt`. Rows behind the frontier are
+  redone when the workers wrap round to row 0. Gpu workers started before 21:05 keep the old rule until they end
+  (within 8 h): run the same scan again after that.
+
+**Hyperthreaded gpu nodes (fixed).** On a02, gv01, p02–p04 and turing01 (2 threads per core), Slurm gives a 1-CPU
+task a whole core, which counts as 2 CPUs against the 480-CPU physics cap. At 21:00, 46 of 94 gpu tasks were on those
+nodes, leaving about 46 CPUs (10% of the cap) idle, because DSEP is single-threaded. The pending tasks of array
+11547829 now exclude those nodes (`scontrol update ExcNodeList`), and driver.sh passes `--exclude=$GPU_EXCLUDE` for
+new gpu arrays. The driver was restarted at 21:07 (pid 2566006; old copy `scratchpad/driver.sh.bak_2115`).
+
+**Old "syntax error" lines** in the health report come from the 01:42 gpu workers (MINLEFT=1.5 bash bug, fixed 03:38).
+They are not current.
+
+**Note:** status.py labelled its projection "days" but printed hours (fixed 21:15). 120,405 CPU-h at 512 CPUs is 235 h, about
+10 days.

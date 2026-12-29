@@ -101,16 +101,33 @@ while read -r row <&3; do   # rows on fd 3, so nothing inside the loop can read 
     # near core-H exhaustion), so each attempt is classified from its log and last model: tip (triple-alpha 1% line: the
     # Monte Carlo stop at the RGB tip / helium ignition), endage (age >= 20.95 Gyr), early, none. Attempts go on down the
     # ladder until one is complete (tip or endage); the complete one, else the one that got furthest in age, is kept.
-    best=""; bestage=-1; bestend=none; att=""; mcread=1
+    best=""; bestage=-1; bestend=none; att=""; mcread=1; defer=""
     for v in $LADDER; do
-      [ -n "$att" ] && [ $(( DEADLINE - $(date +%s) )) -lt $(( TMO_S + 600 )) ] && break   # a full timeout no longer fits
+      # a retry that no longer fits a full timeout runs with the time left (less 10 min); if there is no time at all, or
+      # that shortened attempt times out, the row is handed back unfinished (no status) for another worker
+      # (2026-12-28 21:10: skipping such retries and writing the status lost 65 rows whose std crashed at start-up)
+      left=$(( DEADLINE - $(date +%s) - 600 )); cap=""
+      if [ -n "$att" ] && [ $left -lt $TMO_S ]; then
+        [ $left -lt 300 ] && { defer=1; break; }
+        cap=1
+      fi
+      TMO_ROW=$TMO; [ -n "$cap" ] && TMO=${left}s
       attempt $v
+      TMO=$TMO_ROW
       to=""; grep -q "dsep exit status 124 " work/run_$row.$v.txt && to=1
+      [ -n "$to" ] && [ -n "$cap" ] && { defer=1; break; }
       att="${att}${att:+,}$v:$e:$age:$sec${to:+:timeout}"
       if [ $e = tip ] || [ $e = endage ]; then best=$v; bestend=$e; break; fi
       if awk -v a=$age -v b=$bestage 'BEGIN{exit !(a > b)}'; then best=$v; bestage=$age; bestend=$e; fi
       [ -n "$to" ] && break   # timed out while still running: smaller-step retries would be slower still
     done
+    if [ -n "$defer" ]; then
+      echo "worker $TASK: row $row handed back unfinished after ${att:-no attempts} (not enough time left for the next attempt)"
+      rm -rf work/run_$row.*.txt work/att_${row}_* claims/$blk/$row/take $mine
+      if [ -n "${FE[$row]:-}" ]; then echo "reserved_freeeos $(date '+%F %T') (handed back by $OWNER)" > claims/$blk/$row/owner
+      else rm -rf claims/$blk/$row; fi
+      continue
+    fi
     mcread=0; [ -n "$best" ] && grep -q "MC var file read (Zfinal lines): [1-9]" work/run_$row.$best.txt && mcread=1
     if [ -n "$best" ] && [ -s work/att_${row}_$best/$blk/m$mc.gz ]; then
       mv -f work/att_${row}_$best/$blk/m$mc.gz tracks/$blk/

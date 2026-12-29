@@ -32,6 +32,9 @@ need() { local np; np=$(squeue -h -u f007058 -n $1 -t PD -r -o %i 2>/dev/null | 
 left() { $PY -c "
 import glob; n=sum(1 for f in glob.glob('$G/status/*/*.txt') if int(f.split('/')[-1][:-4]) <= $HI); print($HI + 1 - n)"; }
 declare -A NSUB
+# gpu_preempt nodes with 2 threads per core give each 1-CPU task a whole core (2 CPUs against the 480-CPU physics cap,
+# 46 of 94 tasks on 2026-12-28 21:00); DSEP is single-threaded, so leave them out
+GPU_EXCLUDE=${GPU_EXCLUDE:-a02,gv01,p02,p03,p04,turing01}
 submit() {   # NAME ACCOUNT NTASKS HOURS MINLEFT_H [extra sbatch args]
     local name=$1 acct=$2 n=$3 h=$4 ml=$5 j
     NSUB[$name]=$(( ${NSUB[$name]:-0} + 1 ))
@@ -51,7 +54,7 @@ while [ ! -e $G/logs/STOP ]; do
     [ "$L" -le 0 ] && break
     if need $NMP; then submit $NMP physics $NP 24 4; fi
     if need $NMF; then submit $NMF free $NF 24 4; fi
-    if [ $NG -gt 0 ] && need $NMG; then submit $NMG physics $NG 8 1.5 --partition=gpu_preempt --requeue; fi
+    if [ $NG -gt 0 ] && need $NMG; then submit $NMG physics $NG 8 1.5 --partition=gpu_preempt --requeue --exclude=$GPU_EXCLUDE; fi
     # reaper: a task whose worker has ended ("finished" / "stopping") but is still RUNNING 10 min later is stuck in the
     # Slurm spank-auks exit hang (2026-12-27: tasks stayed RUNNING to their time limit); cancel it by arrayid_taskid
     for t in $(squeue -h -u f007058 -t R -o "%j %i" | awk -v a="$NMP" -v b="$NMF" -v c="$NMG" '$1==a||$1==b||$1==c {print $1"_"$2}'); do
