@@ -366,3 +366,21 @@ They are not current.
 
 **Note:** status.py labelled its projection "days" but printed hours (fixed 21:15). 120,405 CPU-h at 512 CPUs is 235 h, about
 10 days.
+
+## Check 2026-12-29 01:15: example tracks, FreeEOS share, more cut ladders
+
+**100 example tracks** (`tests/example_tracks/plot_100_tracks.py` -> `example_tracks_100.png`, table
+`example_tracks_100.txt`). It draws a random sample (seed 20261229) of rows finished before 2026-12-29 00:00, from the
+ZAMS (L_H/L >= 0.99) to the last model, in three panels: HR diagram coloured by mass (six bins), HR diagram coloured by
+[Fe/H], and log L against age. Markers show how each track ended. Rows whose ladder was cut short are skipped. The
+sample has 81 tip, 13 at 21 Gyr and 6 early; M 0.25–1.73; [Fe/H] −3.99 to +0.50; 42 helium-enhanced.
+
+**Rate drop is the FreeEOS rows.** About 994 rows/h in the hour to 01:00, against 1,720 before. At 01:15, 182 of 472
+live workers (39%) were on FreeEOS rows: every new worker with 7.5 h left takes one first. 350 of the 7,310 have a status:
+median 2.4 h each, no timeouts so far. Hand-backs: 0. The FreeEOS cost (about 21k CPU-h still to go) is being paid up
+front over roughly 5 days; the total, and the finish around 2027-01-08 to 01-10, are unchanged.
+
+**More cut ladders.** Gpu workers started before the 21:05 fix kept the old rule. 66 more rows (early/none, fewer than 5
+attempts, no timeout), written between 21:06 and 01:15, were requeued and appended to
+`logs/requeued_cut_ladder_2026-12-28.txt`. The last 81 old workers end by about 05:00: run the same scan once more after
+that.
