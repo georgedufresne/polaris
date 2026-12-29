@@ -80,7 +80,9 @@ hint=$(find progress -maxdepth 1 -type f ! -name "claim.*" -exec cat {} + 2>/dev
 start=$(( hint - 4096 )); (( start < LO )) && start=$LO; (( start > HI )) && start=$LO
 echo "worker $TASK ($OWNER) start $(date '+%F %T'), rows $LO-$HI from $start"
 n=0
-rowseq() { awk -v s=$start -v lo=$LO '$1 >= lo && $1 < s' $G/env/freeeos_rows.txt; seq $start $HI; seq $LO $HI; }
+# env/redo_rows.txt (2026-12-29): rows requeued after a cut retry ladder (logs/requeued_cut_ladder_2026-12-28.txt), far below
+# the frontier; taken first so every 2^k design prefix fills in now rather than in the final sweep
+rowseq() { cat $G/env/redo_rows.txt 2>/dev/null; awk -v s=$start -v lo=$LO '$1 >= lo && $1 < s' $G/env/freeeos_rows.txt; seq $start $HI; seq $LO $HI; }
 while read -r row <&3; do   # rows on fd 3, so nothing inside the loop can read them from stdin
     [ $(( DEADLINE - $(date +%s) )) -lt $MINLEFT ] && { echo "worker $TASK: time limit near, stopping after $n rows"; exit 0; }
     blk=$(printf '%03d' $((row / 1024)))

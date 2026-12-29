@@ -384,3 +384,32 @@ front over roughly 5 days; the total, and the finish around 2027-01-08 to 01-10,
 attempts, no timeout), written between 21:06 and 01:15, were requeued and appended to
 `logs/requeued_cut_ladder_2026-12-28.txt`. The last 81 old workers end by about 05:00: run the same scan once more after
 that.
+
+## Check 2026-12-29 13:30: rate back up, 144 more cut ladders, redo list, s24 rm failures
+
+**Progress.** 54,886 rows with a status (10.5%) at 13:50; 1,560 rows/h in the last hour, 1,520/h over 6 h, 1,440/h over
+12 h. Highest row 55,468. Queue: 480 standard (physics) + 32 free running; gpu tasks pending (the cap is filled by
+standard). FreeEOS rows: 678 of 7,310 done, about 28/h (median 2.8 h, 15 timeouts at 7 h; ends 484 tip, 160 endage,
+34 early), so they run out in about 10 days, before the rest. Projected finish about 2027-01-10 to 01-11 (later than
+the 01-08 to 01-10 estimated at 01:15). Disk: about 1.86 GB of tracks per block of 1,024 rows, about 0.95 TB for the full
+grid; scratch had 18 TB free.
+
+**Integrity.** `check_tracks.py`: 54,607 finished rows, 0 bad. It now reads blocks in 32 threads with one listdir per
+block (58 s; the serial version passed 15 min). No orphaned claims (501 held by live jobs, 6,520 reserved FreeEOS).
+
+**144 more cut ladders** (early/none, fewer than 5 attempts, no timeout, not FreeEOS), all from workers started before
+the 21:05 fix, the last written 11:36. 71 of them are `std:none` (start-up SIGSEGV, then no retry). Requeued and
+appended to `logs/requeued_cut_ladder_2026-12-28.txt` (statuses in `status_bad/<blk>/<row>.cut.txt`). Of the 227 rows
+requeued earlier, 208 are redone. Eleven old-code workers are still running (started 20:12–21:05 on 12-28; they end by
+about 21:05 12-29): **run the scan once more after that.**
+
+**Redo list.** The requeued rows sit far below the frontier (rows 1,281–39,966; frontier 55k), so workers would reach
+them only in the final sweep. `env/redo_rows.txt` lists the 161 requeued rows not yet redone; worker.sh's `rowseq` now
+reads it first, so every 2^k design prefix fills in now. Rows with a status are skipped, so the list can stay.
+
+**s24: rm fails (open).** On node s24, auks (Kerberos) fails ("Auks API request failed"), so home is unreadable there.
+The workers inherit the PATH of the shell that started driver.sh, whose first entry is an rm stand-in in home, so every
+`rm` in worker.sh/run_one.sh on s24 fails with "Permission denied" (48 worker logs; lines 89, 97, 151). Effect: work files
+are left behind (clean_work.py removes them) and a hand-back there would not release its claim. Tracks from s24 are
+normal (3,376 rows: 78% tip, 15% endage, 6% early). The fix is to drop home entries from PATH in worker.sh and
+worker.sbatch; not applied yet.
