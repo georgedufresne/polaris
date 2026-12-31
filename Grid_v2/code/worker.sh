@@ -93,18 +93,74 @@ if [ -s $mine ]; then
   fi
   rm -f $mine
 fi
+# Inputs (2026-12-30): the scratch purge emptied M15/dsep4/env/DSEPmisc, which the namelists still named (they now name
+# Grid_v2/env/DSEPmisc), from 2026-12-29 16:03 on; every run STOPped at start ("READ_OPAL_DUMP: dumpfile not found") and
+# 376k rows were written off as end=none in 26 h. inputs_ok: every file the namelists name, the binary, design and python.
+# A worker checks them before its first row and whenever a row leaves no track on any attempt; if any is missing it hands
+# the row back and waits (no rows taken) until they are back. Three rows in a row with no track while the inputs are
+# present: the worker hands the third back and stops (logs/worker_halts.log).
+inputs_ok() {
+  local p bad=0
+  for p in $(grep -hoE "'/dartfs-hpc/[^']+'" $G/env/nml/*.nml $G/env/nml_careful/*.nml 2>/dev/null | tr -d "'" | sort -u) \
+           $G/env/bin/dsep $G/env/design.npy $G/env/columns.json $G/env/DSEPmisc/poly $G/env/DSEPmisc/prems $G/env/DSEPmisc/surfBC; do
+    [ -e "$p" ] || { echo "input missing: $p"; bad=1; }
+  done
+  $G/env/py -c "import numpy" > /dev/null 2>&1 || { echo "input broken: $G/env/py cannot import numpy"; bad=1; }
+  return $bad
+}
+wait_inputs() {   # hold this job's CPU without taking rows, rechecking every 15 min, until the inputs are back
+  while ! inputs_ok > work/inputs_$TASK.txt 2>&1; do
+    echo "$(date '+%F %T') $OWNER: $(head -1 work/inputs_$TASK.txt) ($(wc -l < work/inputs_$TASK.txt) problems)" >> logs/input_missing.log
+    echo "worker $TASK: $(head -1 work/inputs_$TASK.txt); waiting for the inputs $(date '+%F %T')"
+    [ $(( DEADLINE - $(date +%s) )) -lt $MINLEFT ] && { echo "worker $TASK: time limit near, stopping after $n rows"; exit 0; }
+    sleep 900
+  done
+  rm -f work/inputs_$TASK.txt
+}
+hand_back() {   # release row $row unfinished (no status) for another worker; $1 = why
+  echo "worker $TASK: row $row handed back unfinished after ${att:-no attempts} ($1)"
+  rm -rf work/run_$row.*.txt work/att_${row}_* claims/$blk/$row/take $mine
+  if [ -n "${FE[$row]:-}" ]; then echo "reserved_freeeos $(date '+%F %T') (handed back by $OWNER)" > claims/$blk/$row/owner
+  else rm -rf claims/$blk/$row; fi
+}
 hint=$(find progress -maxdepth 1 -type f ! -name "claim.*" -exec cat {} + 2>/dev/null | sort -n | tail -1); hint=${hint:-$LO}
 start=$(( hint - 4096 )); (( start < LO )) && start=$LO; (( start > HI )) && start=$LO
 echo "worker $TASK ($OWNER) start $(date '+%F %T'), rows $LO-$HI from $start"
 n=0
 # env/redo_rows.txt (2026-12-29): rows requeued after a cut retry ladder (logs/requeued_cut_ladder_2026-12-28.txt), far below
 # the frontier; taken first so every 2^k design prefix fills in now rather than in the final sweep
-rowseq() { cat $G/env/redo_rows.txt 2>/dev/null; awk -v s=$start -v lo=$LO '$1 >= lo && $1 < s' $G/env/freeeos_rows.txt; seq $start $HI; seq $LO $HI; }
+# Outage redo pass (2026-12-30): rows written off during the input outage (end=none, kept=none, mc_read=0, status written
+# between OUT_LO and OUT_HI epoch; env/redo_range.txt = "RLO RHI OUT_LO OUT_HI") are redone first, in design order from
+# RLO, with their own frontier (progress2/), so every 2^k design prefix fills in before the rows above RHI. The worker that
+# reaches such a row moves its status to status_bad/<blk>/<row>.outage.txt (rename: only one worker can), frees the old
+# claim and runs the row. Missed claims are released hourly by status.py --release.
+RLO=""
+if [ -s $G/env/redo_range.txt ]; then
+  read RLO RHI OUT_LO OUT_HI < $G/env/redo_range.txt; mkdir -p progress2
+  h2=$(find progress2 -maxdepth 1 -type f -exec cat {} + 2>/dev/null | sort -n | tail -1); h2=${h2:-$RLO}
+  s2=$(( h2 - 4096 )); (( s2 < RLO )) && s2=$RLO
+  echo "worker $TASK: outage redo pass rows $RLO-$RHI from $s2"
+fi
+outage_row() {   # 0 = row $row was written off in the outage and is now ours to redo (status moved aside, claim freed)
+  [ -n "$RLO" ] || return 1
+  grep -q " end=none kept=none .*mc_read=0 " status/$blk/$row.txt 2>/dev/null || return 1
+  local m; m=$(stat -c %Y status/$blk/$row.txt 2>/dev/null) || return 1
+  [ $m -ge $OUT_LO ] && [ $m -le $OUT_HI ] || return 1
+  mkdir -p status_bad/$blk
+  mv status/$blk/$row.txt status_bad/$blk/$row.outage.txt 2>/dev/null || return 1
+  rm -rf claims/$blk/$row/take
+  if [ -n "${FE[$row]:-}" ]; then echo "reserved_freeeos $(date '+%F %T') (outage redo, $OWNER)" > claims/$blk/$row/owner
+  else rm -rf claims/$blk/$row; fi
+}
+rowseq() { cat $G/env/redo_rows.txt 2>/dev/null; [ -n "$RLO" ] && seq $s2 $RHI
+           awk -v s=$start -v lo=$LO '$1 >= lo && $1 < s' $G/env/freeeos_rows.txt; seq $start $HI; seq $LO $HI; }
+nonone=0; wait_inputs
 while read -r row <&3; do   # rows on fd 3, so nothing inside the loop can read them from stdin
     [ $(( DEADLINE - $(date +%s) )) -lt $MINLEFT ] && { echo "worker $TASK: time limit near, stopping after $n rows"; exit 0; }
     blk=$(printf '%03d' $((row / 1024)))
-    [ -s status/$blk/$row.txt ] && continue
+    if [ -s status/$blk/$row.txt ]; then outage_row || continue; fi
     claim_row || continue
+    [ -n "$RLO" ] && [ $row -ge $RLO ] && [ $row -le $RHI ] && echo $row > progress2/$TASK
     rm -rf work/att_${row}_* work/run_$row.*.txt work/r${row}_*    # leftovers of a cancelled earlier run of this row
     if [ -n "${FE[$row]:-}" ]; then TMO=${FE_TMO_H}h; else TMO=${DSEP_TIMEOUT:-3h}; fi
     TMO_S=$(awk -v t=$TMO 'BEGIN{print int(t + 0) * (t ~ /h$/ ? 3600 : (t ~ /m$/ ? 60 : 1))}')
@@ -140,13 +196,16 @@ while read -r row <&3; do   # rows on fd 3, so nothing inside the loop can read 
       if awk -v a=$age -v b=$bestage 'BEGIN{exit !(a > b)}'; then best=$v; bestage=$age; bestend=$e; fi
       [ -n "$to" ] && break   # timed out while still running: smaller-step retries would be slower still
     done
-    if [ -n "$defer" ]; then
-      echo "worker $TASK: row $row handed back unfinished after ${att:-no attempts} (not enough time left for the next attempt)"
-      rm -rf work/run_$row.*.txt work/att_${row}_* claims/$blk/$row/take $mine
-      if [ -n "${FE[$row]:-}" ]; then echo "reserved_freeeos $(date '+%F %T') (handed back by $OWNER)" > claims/$blk/$row/owner
-      else rm -rf claims/$blk/$row; fi
-      continue
-    fi
+    if [ -n "$defer" ]; then hand_back "not enough time left for the next attempt"; continue; fi
+    if [ -z "$best" ]; then   # no attempt left a track: missing inputs, or a real failure
+      if ! inputs_ok > /dev/null 2>&1; then hand_back "inputs missing"; wait_inputs; continue; fi
+      nonone=$((nonone + 1))
+      if [ $nonone -ge 3 ]; then
+        echo "$(date '+%F %T') $OWNER: 3 rows in a row with no track on any attempt (last: row $row, $att), inputs present" >> logs/worker_halts.log
+        hand_back "third row in a row with no track on any attempt"
+        echo "worker $TASK: stopping after $n rows: 3 rows in a row with no track on any attempt (see logs/worker_halts.log)"; exit 1
+      fi
+    else nonone=0; fi
     mcread=0; [ -n "$best" ] && grep -q "MC var file read (Zfinal lines): [1-9]" work/run_$row.$best.txt && mcread=1
     if [ -n "$best" ] && [ -s work/att_${row}_$best/$blk/m$mc.gz ]; then
       mv -f work/att_${row}_$best/$blk/m$mc.gz tracks/$blk/

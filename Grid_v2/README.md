@@ -424,3 +424,50 @@ restarts (SLURM_RESTART_COUNT; MaxBatchRequeue is 5), then runs without a ticket
 no ticket, 4 restarts, outside Slurm). Takes effect for every task that starts after 14:47 (worker.sh is copied at task
 start; the 480 queued standard tasks keep their old worker.sbatch, which needs no change). Workers already running
 without a ticket keep going.
+
+## 2026-12-30: input outage (scratch purge), 376k rows written off; fixed 17:49, redo pass
+
+**What happened.** The physics namelists (env/nml, env/nml_careful) still named the opacity tables under
+`/dartfs-hpc/scratch/f007058/M15/dsep4/env/DSEPmisc/` (copied there 2026-11-18), although Grid_v2/env/DSEPmisc had its
+own copy (2026-12-28) and run_one.sh used it for everything else. The 45-day scratch purge emptied the M15 tree from
+2026-12-29 16:03 on (gradually; the last folders emptied about 12:56 12-30). Every run that needed a deleted file STOPped
+at once ("READ_OPAL_DUMP: dumpfile not found ... OPAL_GS98.bin") or aborted later, and each worker went through its
+5-attempt ladder in about a minute and wrote the row off: 376,255 rows with end=none kept=none mc_read=0 (rows
+37,319–448,122, 4,639 FreeEOS) in 26 h, instead of about 1,550 good rows per hour. No finished track was lost.
+
+**Fix (17:49 12-30).** The 40 namelists now name `Grid_v2/env/DSEPmisc` (backup of the old ones:
+scratchpad nml_bak_1750). All 63 named files exist there. Two finished rows (21438, 22818) rerun with the new namelists
+give byte-identical tracks in all three formats, so the copy matches the purged files. Since 17:52 rows end as before
+(first check: 119 tip, 7 endage, 9 none from runs started before the fix).
+
+**Rows finished during the outage.** 10,535 rows ended tip/endage/early between 12-29 16:00 and 12-30 17:55. Their kept
+attempts' DSEP logs have no "not found"/"cannot open" message, and their message mix matches 600 rows from the day
+before, so the complete tracks (tip, endage) stand. The 830 that ended early were requeued
+(`logs/requeued_outage_early_2026-12-30.txt`, statuses in `status_bad/<blk>/<row>.outage_early.txt`): their retries had
+failed for the missing files (FreeEOS rows ended early 19.9% of the time in the outage, 5.0% before), so a retry might have
+completed them.
+
+**Redo pass (worker.sh 18:19).** `env/redo_range.txt` = "37319 448122 OUT_LO OUT_HI" (status written 12-29 16:00 –
+12-30 17:55). Workers started after 18:19 redo those rows first, in design order from row 37,319 with their own frontier
+(`progress2/`), so every 2^k prefix fills in before the rows above 448,122: the first worker to reach such a row moves its
+status to `status_bad/<blk>/<row>.outage.txt` (a rename: only one worker can), frees the old claim (FreeEOS rows go back
+to reserved) and runs it. Mock-tested (in/out of the window, finished rows, FreeEOS, two workers racing). Workers started
+earlier keep filling rows above 448,122. Missed claims are released hourly by status.py --release.
+
+**Safeguards (worker.sh 18:16).** `inputs_ok` checks every file the namelists name, the binary, design, columns, the
+DSEPmisc folders and the python. A worker checks before its first row and whenever a row leaves no track on any attempt;
+if anything is missing it hands the row back and waits, rechecking every 15 min (`logs/input_missing.log`), instead of
+writing rows off. Three rows in a row with no track while the inputs are present: the worker hands the third back and stops
+(`logs/worker_halts.log`). Mock-tested.
+
+**Progress after the outage.** About 71,400 rows complete or skipped (13.6%) at 18:30; about 452,900 to go at about 1,550/h,
+so the finish moves to about 2027-01-12. The health report's "rows with status" counted the written-off rows; use its
+end counts (tip/endage/early) until the redo pass has moved them.
+
+**Purge dates.** Grid_v2 was created 2026-12-28 (purge about 02-11). The python (envs/fidanka-env) was restored 12-17
+(about 01-31). dsep4_upstream (source and builds, 12-06) goes about 01-20; the grid runs its own copy of the binary
+(env/bin), and the patch is env/bin/mc_grid_fixes.diff.
+
+**Minor, older.** 15 of 37,814 rows before the outage had an attempt that ran > 10 min yet left no track, and their attempt
+logs were sometimes gone ("grep: work/run_<row>.<v>.txt: No such file"). Probably clean_work.py removing a live
+attempt's files; not yet traced.
