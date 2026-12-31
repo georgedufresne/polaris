@@ -35,7 +35,10 @@ D = np.load(f"{G}/env/design.npy", mmap_mode="r")
 im, iz, ife = cols.index("mass"), cols.index("Z"), cols.index("FeH")
 rows = {}
 for f in glob.glob(f"{G}/status/*/*.txt"):
-    s = open(f).read().split()
+    try:  # the worker's outage redo moves stale statuses to status_bad/ while this runs
+        s = open(f).read().split()
+    except FileNotFoundError:
+        continue
     if not s:
         continue
     r = int(s[0])

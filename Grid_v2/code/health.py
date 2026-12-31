@@ -21,8 +21,11 @@ im = c.index("mass")
 now = time.time()
 S = []
 for f in glob.glob(f"{G}/status/*/*.txt"):
-    t = os.path.getmtime(f)
-    s = open(f).read().split()
+    try:  # the worker's outage redo moves stale statuses to status_bad/ while this runs
+        t = os.path.getmtime(f)
+        s = open(f).read().split()
+    except FileNotFoundError:
+        continue
     d = dict(x.split("=", 1) for x in s[1:] if "=" in x); d["row"] = int(s[0]); d["t"] = t
     S.append(d)
 new = [d for d in S if d["t"] >= a.since]

@@ -28,7 +28,11 @@ export HOME=/dartfs-hpc/scratch/f007058
 # auks cannot fetch the ticket from inside the job (it needs a ticket to authenticate), so requeue the task and let auks
 # try again at the next start; after KRB_REQUEUE_MAX restarts (Slurm MaxBatchRequeue is 5) run without a ticket.
 KRB_HOME=${KRB_HOME:-/dartfs-hpc/rc/home/8/f007058}
-if [ -n "${SLURM_JOB_ID:-}" ] && ! { timeout 60 ls $KRB_HOME && timeout 60 head -c 1 $KRB_HOME/.bashrc; } > /dev/null 2>&1; then
+# 2026-12-31: home listing and .bashrc reads can still succeed without a ticket ("krb5 cred : unable to read credential cache",
+# centurion06 12-30: 3 workers passed the old check, then rm failed), so also run the rm first on PATH (a no-op rm -f on scratch).
+# Called by bash itself, as the worker does: "timeout rm" would use execvp, which skips an unexecutable rm and finds /usr/bin/rm.
+if [ -n "${SLURM_JOB_ID:-}" ] && ! { timeout 60 ls $KRB_HOME && timeout 60 head -c 1 $KRB_HOME/.bashrc \
+     && rm -f /dartfs-hpc/scratch/f007058/Grid_v2/work/.krbcheck_$SLURM_JOB_ID; } > /dev/null 2>&1; then
   if [ ${SLURM_RESTART_COUNT:-0} -lt ${KRB_REQUEUE_MAX:-4} ]; then
     echo "worker $1: no Kerberos ticket on $(hostname -s) (auks failed at job start; restart ${SLURM_RESTART_COUNT:-0}), requeueing $(date '+%F %T')"
     sleep $(( RANDOM % 60 ))   # spread the retries out

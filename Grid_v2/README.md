@@ -471,3 +471,20 @@ end counts (tip/endage/early) until the redo pass has moved them.
 **Minor, older.** 15 of 37,814 rows before the outage had an attempt that ran > 10 min yet left no track, and their attempt
 logs were sometimes gone ("grep: work/run_<row>.<v>.txt: No such file"). Probably clean_work.py removing a live
 attempt's files; not yet traced.
+
+## Check 2026-12-31 00:00: redo pass running, two small fixes
+
+**Redo pass.** 359 workers on it; frontier at row 60,215 (from 37,319). Rows 37,319–60,215 have no written-off status left:
+17,615 tip, 3,462 endage, 1,295 early, 171 skipped_z (most were finished before the outage; 1,475 rewritten since the fix).
+1,710 outage statuses moved to status_bad/ so far. `logs/input_missing.log` and `logs/worker_halts.log` do not exist (no
+input wait, no halt). All 480 physics CPUs (169 standard + 311 gpu_preempt) and 32 free CPUs busy.
+
+**status.py / health.py crashed (fixed).** The redo pass renames status files while the hourly scans read them; the 23:49
+status and 23:50 health runs died on FileNotFoundError, so no claim release that hour. Both now skip a file that vanishes.
+
+**Kerberos check too weak (fixed).** 158 of 769 worker logs touched since 12-30 18:00 have an auks failure. None requeued:
+in most the home check passed and nothing failed. But 3 workers on centurion06 (started 12-30 12:33, "krb5 cred : unable to
+read credential cache") could list home and read .bashrc yet not run the rm in ~/.claude (mode 700): rm Permission denied,
+leaving work files and claims (tracks unaffected). The check now also runs that rm (`rm -f work/.krbcheck_<job>`, called by
+bash directly; `timeout rm` would fall through to /usr/bin/rm). Mock-tested: rm exec fails → requeue; normal; 4 restarts;
+outside Slurm.
