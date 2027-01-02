@@ -501,3 +501,15 @@ centurion08 and l40sx4, 129 workers (about 45% of theirs) lost home access late 
 (the auks line is mid-log in 58 of them: renewal failed): the rm in ~/.claude then fails with Permission denied, leaving work
 files and claims (tracks and statuses fine). worker.sh now checks before claiming rows (at most once a minute) that rm still
 runs, and stops if not, so the CPUs go to a fresh job with a new ticket. Mock-tested.
+
+## 2027-01-02: retry ladder cut to three attempts
+
+User: "drop attempts 4 and 5, but keep 1, 2 & 3". LADDER = std, careful_c370, careful_dsee. In a sample of 24,363 finished
+rows (24 random blocks below row 119k) 85.5% finished on the first attempt, 7.5% needed 2, 1% needed 3-4 and 6% ran all five
+(96% of those still ended early). Retries took 30% of all CPU; attempts 4 and 5 (careful_std, careful_c374) took 8% and gave
+the complete track for 87 rows (0.36%). Rows from now on therefore have at most three attempts; statuses written before keep
+their five. Workers run from a per-job copy of code/, so jobs already running keep the old ladder until they end (<= 24 h).
+
+Physics check the same day: the var file is read after the namelists (DSEP4 parmin.f90 214-252), so its values replace the
+defaults; the iso header, written only with Monte Carlo on, holds the values in memory and matched the design for row
+120647; each multiplier is applied in the source (alex2, opal95, engeb/rates, neut, condopac/mainopac, setup_grsett, oversh).

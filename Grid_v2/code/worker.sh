@@ -58,7 +58,9 @@ claim_row() {   # claim $row (block $blk): 0 = ours. FreeEOS rows only with FE_N
 }
 # retry ladder: attempt name -> run_one.sh settings (START: pre-MS seed; NML: namelist set). env/nml_careful = env/nml with
 # ATIME(2,3,8-11) halved, FCORR0 0.8 -> 0.5 and ATIME(13) 1.01 (smaller, more damped steps). Chosen from tests/retry1.
-LADDER=${LADDER:-"std careful_c370 careful_dsee careful_std careful_c374"}
+# 2027-01-02 (user: "drop attempts 4 and 5, but keep 1, 2 & 3"): careful_std and careful_c374 took 8% of all CPU and gave
+# the complete track for 0.36% of rows (87 of 24,363 sampled); 96% of rows that ran all five still ended early.
+LADDER=${LADDER:-"std careful_c370 careful_dsee"}
 ladder_env() {
   case $1 in
     std) ;;
