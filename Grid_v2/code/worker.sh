@@ -159,8 +159,18 @@ outage_row() {   # 0 = row $row was written off in the outage and is now ours to
 rowseq() { cat $G/env/redo_rows.txt 2>/dev/null; [ -n "$RLO" ] && seq $s2 $RHI
            awk -v s=$start -v lo=$LO '$1 >= lo && $1 < s' $G/env/freeeos_rows.txt; seq $start $HI; seq $LO $HI; }
 nonone=0; wait_inputs
+# 2027-01-01: on some gpu nodes (centurion06, centurion08, l40sx4; ~45% of their workers) home access is lost late in the job
+# (auks renewal fails: "Auks API request failed" mid-log), after the start check passed. The rm first on PATH (in home) then
+# fails: work files stay and claims are not released (tracks and statuses are fine). So before claiming rows (at most once a
+# minute) check that rm still runs; if not, stop, so the CPUs go to a fresh job with a new ticket.
+krb_t=0
 while read -r row <&3; do   # rows on fd 3, so nothing inside the loop can read them from stdin
     [ $(( DEADLINE - $(date +%s) )) -lt $MINLEFT ] && { echo "worker $TASK: time limit near, stopping after $n rows"; exit 0; }
+    if [ -n "${SLURM_JOB_ID:-}" ] && [ $SECONDS -ge $krb_t ]; then
+      krb_t=$((SECONDS + 60))
+      rm -f $G/work/.krbcheck_$SLURM_JOB_ID > /dev/null 2>&1 || {
+        echo "worker $TASK: rm (first on PATH, in home) no longer runs on $(hostname -s): Kerberos ticket lost mid-job; stopping after $n rows $(date '+%F %T')"; exit 0; }
+    fi
     blk=$(printf '%03d' $((row / 1024)))
     if [ -s status/$blk/$row.txt ]; then outage_row || continue; fi
     claim_row || continue

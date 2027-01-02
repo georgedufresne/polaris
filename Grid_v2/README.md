@@ -488,3 +488,16 @@ read credential cache") could list home and read .bashrc yet not run the rm in ~
 leaving work files and claims (tracks unaffected). The check now also runs that rm (`rm -f work/.krbcheck_<job>`, called by
 bash directly; `timeout rm` would fall through to /usr/bin/rm). Mock-tested: rm exec fails → requeue; normal; 4 restarts;
 outside Slurm.
+
+## Check 2027-01-01 19:00: 26% done, Kerberos loss mid-job on three gpu nodes
+
+**Progress (health 18:53).** 137,397 rows complete or skipped (26.2%): 105,527 tip, 20,896 endage, 7,469 early, 3,505
+skipped_z. Every kept attempt read its Monte Carlo var file. 1,564 rows in the last hour, about 1,350/h averaged since 12-30
+18:10; about 386,900 to go, so the finish is about 2027-01-12/13. Redo pass: frontier row 119,744, 60,574 outage statuses
+redone so far, 317,348 still to redo. No input waits or halts. All 480 physics + 32 free CPUs busy.
+
+**Kerberos.** In the last 600 worker logs auks failed only on gpu nodes (centurion06/07/08/09, l40sx4). On centurion06,
+centurion08 and l40sx4, 129 workers (about 45% of theirs) lost home access late in the job, after the start check had passed
+(the auks line is mid-log in 58 of them: renewal failed): the rm in ~/.claude then fails with Permission denied, leaving work
+files and claims (tracks and statuses fine). worker.sh now checks before claiming rows (at most once a minute) that rm still
+runs, and stops if not, so the CPUs go to a fresh job with a new ticket. Mock-tested.
