@@ -7,7 +7,10 @@ tip = Monte Carlo stop at log(L_3alpha/L) = -1.9 (RGB tip / He ignition), 21 Gyr
 numerical failure after every retry.
 
    plot_100_tracks.py [--n 100] [--seed 20261229] [--before "2026-12-29 00:00"]
-   Output (this folder): example_tracks_100.png, example_tracks_100.txt (the table of plotted rows)"""
+   Output (this folder): example_tracks_100.png, example_tracks_100.txt (the table of plotted rows)
+   plot_100_tracks.py --last [--n 100]   (user 2027-01-01: "the last 100 tracks that have ran")
+   the N most recently finished rows with a track instead (status files in blocks changed in the last 3 h, newest first)
+   Output: last_tracks_100.png, last_tracks_100.txt"""
 import argparse
 import gzip
 import json
@@ -47,19 +50,35 @@ def main():
     ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--seed", type=int, default=20261229)
     ap.add_argument("--before", default="2026-12-29 00:00")
+    ap.add_argument("--last", action="store_true", help="the N most recently finished rows, not a random sample")
     a = ap.parse_args()
     before = time.mktime(time.strptime(a.before, "%Y-%m-%d %H:%M"))
     cols = json.load(open(f"{G}/env/columns.json"))
     D = np.load(f"{G}/env/design.npy", mmap_mode="r")
     c = {k: cols.index(k) for k in ["mass", "FeH", "AlphaFe", "He Abundance", "delta_Y", "Mixing Length"]}
 
-    cand = []
-    for b in sorted(os.listdir(f"{G}/tracks")):
+    cand, tfin = [], {}
+    if a.last:
+        import sys
+        from concurrent.futures import ThreadPoolExecutor
+        sys.path.insert(0, f"{G}/code")
+        from statusread import read_statuses
+        root = f"{G}/status"
+        bl = sorted(os.listdir(root))
+        with ThreadPoolExecutor(48) as ex:
+            mt = list(ex.map(lambda b: os.stat(f"{root}/{b}").st_mtime, bl))
+        recent = [b for b, t in zip(bl, mt) if t >= time.time() - 3 * 3600]
+        st = sorted(((t, int(s[0])) for s, t in read_statuses(G, with_mtime=True, blocks=recent)), reverse=True)
+        tfin = {r: t for t, r in st}
+        cand = [r for t, r in st]
+        before = time.time() + 1
+    for b in ([] if a.last else sorted(os.listdir(f"{G}/tracks"))):
         for f in os.listdir(f"{G}/tracks/{b}"):
             if f.startswith("m") and f.endswith(".gz"):
                 cand.append(int(f[1:-3]) - 8388608)
-    rng = np.random.default_rng(a.seed)
-    rng.shuffle(cand)
+    if not a.last:
+        rng = np.random.default_rng(a.seed)
+        rng.shuffle(cand)
     sel = []
     for row in cand:
         p = f"{G}/status/{row // 1024:03d}/{row}.txt"
@@ -70,13 +89,13 @@ def main():
         if d.get("end") not in ENDS:
             continue
         att = [x for x in d.get("attempts", "").split(",") if x]
-        if d["end"] == "early" and len(att) < 5 and not att[-1].endswith(":timeout"):
+        if not a.last and d["end"] == "early" and len(att) < 5 and not att[-1].endswith(":timeout"):
             continue   # ladder cut short by the 12-28 deadline rule (fixed 21:05); these rows are being redone
         h = read_hist(row, 8388608 + row)
         L = 10 ** h["log_L"]
         ok = h["log_LH"] / L >= 0.99
         iz = int(np.argmax(ok)) if ok.any() else 0
-        sel.append(dict(row=row, end=d["end"], kept=d.get("kept"), iz=iz, zams=bool(ok.any()),
+        sel.append(dict(row=row, end=d["end"], t=tfin.get(row, 0.0), kept=d.get("kept"), iz=iz, zams=bool(ok.any()),
                         age=h["star_age"][iz:] / 1e9, logL=h["log_L"][iz:], logT=h["log_Teff"][iz:],
                         **{k: float(D[row, i]) for k, i in c.items()}))
         if len(sel) == a.n:
@@ -122,12 +141,17 @@ def main():
                       label=f"{ENDS[e][1]}: {n_end[e]}") for e in ENDS]
     ax[0].legend(handles=handles, loc="lower left", frameon=False, fontsize=8.5, title="track end",
                  title_fontsize=8.5, labelcolor=INK)
-    fig.suptitle(f"{len(sel)} random Grid_v2 tracks (DSEP4, Monte Carlo on; rows finished before {a.before}, "
-                 f"seed {a.seed}), drawn from the ZAMS to the last model", fontsize=11.5, color=INK, x=0.01, ha="left")
-    fig.savefig(f"{OUT}/example_tracks_100.png", dpi=160)
+    tag = "last_tracks" if a.last else "example_tracks"
+    if a.last:
+        t0, t1 = (time.strftime("%b %d %H:%M", time.localtime(x)) for x in (min(q["t"] for q in sel), max(q["t"] for q in sel)))
+        what = f"the {len(sel)} most recently finished Grid_v2 tracks (DSEP4, Monte Carlo on; finished {t0} to {t1})"
+    else:
+        what = f"{len(sel)} random Grid_v2 tracks (DSEP4, Monte Carlo on; rows finished before {a.before}, seed {a.seed})"
+    fig.suptitle(f"{what}, drawn from the ZAMS to the last model", fontsize=11.5, color=INK, x=0.01, ha="left")
+    fig.savefig(f"{OUT}/{tag}_100.png", dpi=160)
 
-    with open(f"{OUT}/example_tracks_100.txt", "w") as fh:
-        fh.write(f"# {len(sel)} random Grid_v2 rows (seed {a.seed}, finished before {a.before}); ends {n_end}\n")
+    with open(f"{OUT}/{tag}_100.txt", "w") as fh:
+        fh.write(f"# {what}; ends {n_end}\n")
         fh.write("#   row    mass   [Fe/H] [a/Fe]     Y   delta_Y   MLT  end     kept           zams_age  end_age  "
                  "end_logL end_logTeff\n")
         for q in sorted(sel, key=lambda q: q["row"]):

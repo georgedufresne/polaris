@@ -20,12 +20,8 @@ c = json.load(open(f"{G}/env/columns.json")); D = np.load(f"{G}/env/design.npy",
 im = c.index("mass")
 now = time.time()
 S = []
-for f in glob.glob(f"{G}/status/*/*.txt"):
-    try:  # the worker's outage redo moves stale statuses to status_bad/ while this runs
-        t = os.path.getmtime(f)
-        s = open(f).read().split()
-    except FileNotFoundError:
-        continue
+from statusread import read_statuses  # noqa: E402  (threaded; skips files the outage redo moves mid-scan)
+for s, t in read_statuses(G, with_mtime=True):
     d = dict(x.split("=", 1) for x in s[1:] if "=" in x); d["row"] = int(s[0]); d["t"] = t
     S.append(d)
 new = [d for d in S if d["t"] >= a.since]

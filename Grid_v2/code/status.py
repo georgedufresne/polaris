@@ -34,13 +34,8 @@ cols = json.load(open(f"{G}/env/columns.json"))
 D = np.load(f"{G}/env/design.npy", mmap_mode="r")
 im, iz, ife = cols.index("mass"), cols.index("Z"), cols.index("FeH")
 rows = {}
-for f in glob.glob(f"{G}/status/*/*.txt"):
-    try:  # the worker's outage redo moves stale statuses to status_bad/ while this runs
-        s = open(f).read().split()
-    except FileNotFoundError:
-        continue
-    if not s:
-        continue
+from statusread import read_statuses  # noqa: E402  (threaded; skips files the outage redo moves mid-scan)
+for s, _ in read_statuses(G):
     r = int(s[0])
     if a.lo <= r <= a.hi:
         rows[r] = dict(kv.split("=", 1) for kv in s[1:] if "=" in kv)
